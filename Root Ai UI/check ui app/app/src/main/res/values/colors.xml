@@ -1,0 +1,7 @@
+<resources>
+    <color name="root_background">#08121F</color>
+    <color name="root_surface">#101E2F</color>
+    <color name="root_primary">#42A5FF</color>
+    <color name="root_green">#39C99A</color>
+    <color name="root_icon_bg">#0C1D30</color>
+</resources>
