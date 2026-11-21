@@ -30,12 +30,29 @@ if(DEFINED ANDROID_ABI)
     endif()
 endif()
 
-# Android Vulkan backend: use the Vulkan loader/headers and shader compiler
-# shipped with the active Android NDK. No SDK downloads are required.
+# Android Vulkan backend: use the loader and shader compiler from the NDK,
+# SPIR-V headers from the NDK, and the matching Khronos Vulkan-Headers release
+# for Vulkan-Hpp (the NDK does not ship vulkan/vulkan.hpp).
 if(ANDROID)
     set(GGML_VULKAN ON CACHE BOOL "Enable ggml Vulkan backend for Android" FORCE)
     if(NOT CMAKE_ANDROID_NDK)
         message(FATAL_ERROR "GGML_VULKAN requires CMAKE_ANDROID_NDK to locate Android Vulkan headers and tools.")
+    endif()
+
+    # Vulkan-Hpp is a header-only C++ API and is not included in Android NDK.
+    # Fetch a pinned Khronos Vulkan-Headers revision so CI and local builds use
+    # the same, reproducible header set. Keep the NDK Vulkan loader stub below.
+    include(FetchContent)
+    set(VULKAN_HEADERS_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
+    set(VULKAN_HEADERS_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+    set(VULKAN_HEADERS_ENABLE_MODULE OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(rootai_vulkan_headers
+        GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
+        GIT_TAG d277a0a3cda9c682708c93279f0c72cd6b0ae3f3
+    )
+    FetchContent_MakeAvailable(rootai_vulkan_headers)
+    if(NOT EXISTS "${rootai_vulkan_headers_SOURCE_DIR}/include/vulkan/vulkan.hpp")
+        message(FATAL_ERROR "Khronos Vulkan-Headers checkout does not contain vulkan/vulkan.hpp")
     endif()
     if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
         set(_rootai_vulkan_host "windows-x86_64")
@@ -118,7 +135,7 @@ if(ANDROID)
         message(FATAL_ERROR "Android NDK Vulkan loader stub was not found for ABI=${ANDROID_ABI}, API=${_rootai_vulkan_api}: ${_rootai_vulkan_library}")
     endif()
     message(STATUS "Root AI Vulkan target API: ${_rootai_vulkan_api}")
-    set(Vulkan_INCLUDE_DIR "${_rootai_vulkan_sysroot}/usr/include" CACHE PATH "Android NDK Vulkan headers" FORCE)
+    set(Vulkan_INCLUDE_DIR "${rootai_vulkan_headers_SOURCE_DIR}/include" CACHE PATH "Khronos Vulkan-Hpp and Vulkan headers" FORCE)
     set(Vulkan_LIBRARY "${_rootai_vulkan_library}" CACHE FILEPATH "Android NDK Vulkan loader stub" FORCE)
     set(Vulkan_GLSLC_EXECUTABLE "${_rootai_vulkan_glslc}" CACHE FILEPATH "Android NDK GLSL compiler" FORCE)
     # NDK ships SPIR-V headers but not their CMake package config.
