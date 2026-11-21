@@ -647,3 +647,14 @@ This entry supersedes the previous session's separate MCP page design. The dedic
 - Local SDK configuration in the ignored Android `local.properties` remains unchanged. No SDK/NDK/CMake packages were downloaded or moved.
 - The Windows build had not produced a verified APK before this cleanup. The GitHub Actions workflow has been authored but has not yet been run; successful cloud compilation and APK output remain unverified.
 - For a future local offline build, point `GRADLE_USER_HOME` at `D:\Root Ai Project Dependence\LocalBuildCaches\.gradle-user-home` and use the moved init script if needed. Build caches may be regenerated if missing.
+
+
+### 2026-11-21 — Vulkan-Hpp dependency for Android native builds
+- Diagnosed the GitHub Actions native build failure: `ggml-vulkan-types.h` includes `<vulkan/vulkan.hpp>`, which is not shipped by Android NDK 27.2.12479018. The NDK does provide the Vulkan loader stub, C headers, SPIR-V headers and `glslc`, but not Vulkan-Hpp.
+- Added KhronosGroup/Vulkan-Headers as a CMake FetchContent dependency, pinned to commit `d277a0a3cda9c682708c93279f0c72cd6b0ae3f3` for reproducible builds. Vulkan-Hpp and its matching Vulkan C headers are taken from that checkout; the Android NDK remains the source of the ABI-specific `libvulkan.so` stub, `glslc`, and SPIR-V headers.
+- Disabled upstream Vulkan-Headers tests, install rules and C++ module generation for this embedded dependency.
+- Kept `GGML_VULKAN=ON`; no CPU-only fallback or removal of Vulkan functionality was introduced.
+- Validation so far: inspected the failed Actions compiler command and confirmed the missing header; verified the pinned upstream commit exists and the upstream CMake project exposes headers under `include`. A fresh Android build is required to validate CMake integration and compilation.
+- Not performed: local PC dependency download, local build, APK install, or physical-device Vulkan test.
+- Modified files: `Engine/llama.cpp/examples/llama.android/lib/src/main/cpp/CMakeLists.txt`; this guide.
+- Next: run the GitHub Actions Android build; inspect any subsequent compiler/linker errors; after a successful APK, verify artifact upload before sharing a download link.
