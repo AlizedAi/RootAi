@@ -338,6 +338,17 @@ static bool decode_audio_from_buf(const unsigned char * buf_in, size_t len, int 
         return false;
     }
 
+#ifdef __ANDROID__
+    // Bound decoded PCM memory before resizing the vector. A small compressed
+    // audio file can expand to hundreds of megabytes of float samples.
+    constexpr ma_uint64 max_android_pcm_bytes = 16ULL * 1024ULL * 1024ULL;
+    if (frame_count > max_android_pcm_bytes / sizeof(float)) {
+        LOG_ERR("Audio duration exceeds the Android decoded PCM memory limit\n");
+        ma_decoder_uninit(&decoder);
+        return false;
+    }
+#endif
+
     pcmf32_mono.resize(frame_count);
     result = ma_decoder_read_pcm_frames(&decoder, pcmf32_mono.data(), frame_count, &frames_read);
     if (result != MA_SUCCESS) {

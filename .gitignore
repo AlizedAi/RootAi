@@ -1,0 +1,26 @@
+# Android / Gradle generated files
+**/.gradle/
+**/.kotlin/
+**/build/
+**/.cxx/
+**/.externalNativeBuild/
+**/local.properties
+
+# Local SDK / build caches
+.android-sdk-home/
+.android-user-home/
+.build-temp/
+.gradle-ro-cache/
+.gradle-user-home/
+.kotlin-daemon/
+
+# Local build outputs and diagnostics
+*.apk
+*.aab
+*.log
+*.tmp
+*.hprof
+*.iml
+.idea/
+.DS_Store
+Thumbs.db

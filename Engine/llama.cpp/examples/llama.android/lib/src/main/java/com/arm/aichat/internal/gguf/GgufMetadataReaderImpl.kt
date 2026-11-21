@@ -326,7 +326,8 @@ internal class GgufMetadataReaderImpl(
             dimensions = dimensions,
             attention = attention,
             rope = rope,
-            experts = experts
+            experts = experts,
+            allMetadata = m.mapValues { (_, value) -> value.toPrimitive() }
         )
     }
 

@@ -7,10 +7,32 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Interface defining the core LLM inference operations.
  */
+data class ModelInferenceConfig(
+    val contextSize: Int = 8192,
+    val threads: Int = 4,
+    val temperature: Float = 0.3f,
+    val topK: Int = 40,
+    val topP: Float = 0.95f,
+    val repeatPenalty: Float = 1.05f,
+    val seed: Int = -1,
+    val maxTokens: Int = 512,
+    val systemPrompt: String = "",
+    val computeMode: String = "cpu",
+    val gpuLayers: Int = 20,
+)
+
 interface InferenceEngine {
     /**
      * Current state of the inference engine
      */
+    fun backendInfo(): String
+
+    /** Probe an imported mmproj against the currently loaded text model using libmtmd. */
+    suspend fun probeMultimodal(mmprojPath: String): String
+
+    /** Send one user turn with image/audio file bytes decoded by libmtmd. */
+    fun sendUserPromptWithMedia(message: String, mmprojPath: String, mediaItems: List<ByteArray>, predictLength: Int = DEFAULT_PREDICT_LENGTH): Flow<String>
+
     val state: StateFlow<State>
 
     /**
@@ -18,7 +40,7 @@ interface InferenceEngine {
      *
      * @throws UnsupportedArchitectureException if model architecture not supported
      */
-    suspend fun loadModel(pathToModel: String)
+    suspend fun loadModel(pathToModel: String, config: ModelInferenceConfig = ModelInferenceConfig())
 
     /**
      * Sends a system prompt to the loaded model

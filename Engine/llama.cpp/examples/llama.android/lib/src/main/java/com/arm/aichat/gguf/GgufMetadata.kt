@@ -24,7 +24,8 @@ data class GgufMetadata(
     val dimensions: DimensionsInfo? = null,
     val attention: AttentionInfo? = null,
     val rope: RopeInfo? = null,
-    val experts: ExpertsInfo? = null
+    val experts: ExpertsInfo? = null,
+    val allMetadata: Map<String, Any> = emptyMap()
 ) {
     enum class GgufVersion(val code: Int, val label: String) {
         /** First public draft; little‑endian only, no alignment key. */

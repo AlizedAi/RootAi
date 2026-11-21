@@ -3,6 +3,7 @@ package com.arm.aichat.internal
 import android.content.Context
 import android.util.Log
 import com.arm.aichat.InferenceEngine
+import com.arm.aichat.ModelInferenceConfig
 import com.arm.aichat.UnsupportedArchitectureException
 import com.arm.aichat.internal.InferenceEngineImpl.Companion.getInstance
 import dalvik.annotation.optimization.FastNative
@@ -83,13 +84,22 @@ internal class InferenceEngineImpl private constructor(
     private external fun init(nativeLibDir: String)
 
     @FastNative
-    private external fun load(modelPath: String): Int
+    private external fun load(modelPath: String, gpuLayers: Int): Int
 
     @FastNative
-    private external fun prepare(): Int
+    private external fun prepare(contextSize: Int, threads: Int, temperature: Float, topK: Int, topP: Float, repeatPenalty: Float, seed: Int): Int
 
     @FastNative
     private external fun systemInfo(): String
+
+    @FastNative
+    private external fun backendInfoNative(): String
+
+    @FastNative
+    private external fun probeMultimodalNative(mmprojPath: String): String
+
+    @FastNative
+    private external fun processUserPromptWithMedia(userPrompt: String, mmprojPath: String, mediaItems: Array<ByteArray>, predictLength: Int): Int
 
     @FastNative
     private external fun benchModel(pp: Int, tg: Int, pl: Int, nr: Int): String
@@ -144,10 +154,17 @@ internal class InferenceEngineImpl private constructor(
         }
     }
 
+    override fun backendInfo(): String = try { backendInfoNative() } catch (_: Exception) { "Unavailable" }
+
+    override suspend fun probeMultimodal(mmprojPath: String): String = withContext(llamaDispatcher) {
+        check(_state.value is InferenceEngine.State.ModelReady) { "A model must be loaded before probing multimodal support" }
+        probeMultimodalNative(mmprojPath)
+    }
+
     /**
      * Load the LLM
      */
-    override suspend fun loadModel(pathToModel: String) =
+    override suspend fun loadModel(pathToModel: String, config: ModelInferenceConfig) =
         withContext(llamaDispatcher) {
             check(_state.value is InferenceEngine.State.Initialized) {
                 "Cannot load model in ${_state.value.javaClass.simpleName}!"
@@ -164,11 +181,24 @@ internal class InferenceEngineImpl private constructor(
                 Log.i(TAG, "Loading model... \n$pathToModel")
                 _readyForSystemPrompt = false
                 _state.value = InferenceEngine.State.LoadingModel
-                load(pathToModel).let {
-                    // TODO-han.yin: find a better way to pass other error codes
+                val gpuLayers = when (config.computeMode.lowercase()) {
+                    "gpu" -> -1
+                    "hybrid" -> config.gpuLayers.coerceIn(1, 999)
+                    else -> 0
+                }
+                load(pathToModel, gpuLayers).let {
+                    if (it == 2) throw IOException("GPU execution was selected, but this llama.cpp build has no compatible GPU backend. Rebuild with Vulkan support or choose CPU.")
                     if (it != 0) throw UnsupportedArchitectureException()
                 }
-                prepare().let {
+                prepare(
+                    config.contextSize.coerceIn(512, 32768),
+                    config.threads.coerceIn(1, 16),
+                    config.temperature.coerceIn(0f, 2f),
+                    config.topK.coerceIn(0, 200),
+                    config.topP.coerceIn(0.01f, 1f),
+                    config.repeatPenalty.coerceIn(1f, 2f),
+                    config.seed,
+                ).let {
                     if (it != 0) throw IOException("Failed to prepare resources")
                 }
                 Log.i(TAG, "Model loaded!")
@@ -254,6 +284,42 @@ internal class InferenceEngineImpl private constructor(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Error during generation!", e)
+            _state.value = InferenceEngine.State.Error(e)
+            throw e
+        }
+    }.flowOn(llamaDispatcher)
+
+    override fun sendUserPromptWithMedia(
+        message: String,
+        mmprojPath: String,
+        mediaItems: List<ByteArray>,
+        predictLength: Int,
+    ): Flow<String> = flow {
+        require(mediaItems.isNotEmpty()) { "At least one image or audio attachment is required" }
+        require(mediaItems.size <= 4) { "Attach up to four media files per message" }
+        require(mmprojPath.isNotBlank()) { "A compatible multimodal projector is required" }
+        check(_state.value is InferenceEngine.State.ModelReady) {
+            "Media prompt discarded due to: ${_state.value.javaClass.simpleName}"
+        }
+
+        try {
+            Log.i(TAG, "Sending multimodal prompt; attachments=${mediaItems.size}, promptChars=${message.length}")
+            _readyForSystemPrompt = false
+            _state.value = InferenceEngine.State.ProcessingUserPrompt
+            val result = processUserPromptWithMedia(message, mmprojPath, mediaItems.toTypedArray(), predictLength)
+            if (result != 0) throw IOException("Multimodal input processing failed (code $result)")
+            _state.value = InferenceEngine.State.Generating
+            while (!_cancelGeneration) {
+                generateNextToken()?.let { token ->
+                    if (token.isNotEmpty()) emit(token)
+                } ?: break
+            }
+            _state.value = InferenceEngine.State.ModelReady
+        } catch (e: CancellationException) {
+            _state.value = InferenceEngine.State.ModelReady
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Error during multimodal generation", e)
             _state.value = InferenceEngine.State.Error(e)
             throw e
         }

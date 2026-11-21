@@ -10,6 +10,12 @@
 #include "chat.h"
 #include "common.h"
 #include "llama.h"
+#include "ggml-backend.h"
+#include "mtmd.h"
+#include "mtmd-helper.h"
+#include <sstream>
+#include <vector>
+#include <memory>
 
 template<class T>
 static std::string join(const std::vector<T> &values, const std::string &delim) {
@@ -21,17 +27,21 @@ static std::string join(const std::vector<T> &values, const std::string &delim) 
     return str.str();
 }
 
+static std::string get_backend(bool log_details = false);
+
 /**
  * LLama resources: context, model, batch and sampler
  */
-constexpr int   N_THREADS_MIN           = 2;
-constexpr int   N_THREADS_MAX           = 4;
-constexpr int   N_THREADS_HEADROOM      = 2;
-
-constexpr int   DEFAULT_CONTEXT_SIZE    = 8192;
 constexpr int   OVERFLOW_HEADROOM       = 4;
-constexpr int   BATCH_SIZE              = 512;
-constexpr float DEFAULT_SAMPLER_TEMP    = 0.3f;
+
+static int                              g_context_size = 8192;
+static int                              g_batch_size = 512;
+static int                              g_threads = 4;
+static float                            g_temperature = 0.3f;
+static int                              g_top_k = 40;
+static float                            g_top_p = 0.95f;
+static float                            g_repeat_penalty = 1.05f;
+static uint32_t                         g_seed = LLAMA_DEFAULT_SEED;
 
 static llama_model                      * g_model;
 static llama_context                    * g_context;
@@ -42,8 +52,10 @@ static common_sampler                   * g_sampler;
 extern "C"
 JNIEXPORT void JNICALL
 Java_com_arm_aichat_internal_InferenceEngineImpl_init(JNIEnv *env, jobject /*unused*/, jstring nativeLibDir) {
-    // Set llama log handler to Android
+    // Route ggml, llama.cpp and libmtmd helper diagnostics to Android logcat.
+    ggml_log_set(aichat_android_log_callback, nullptr);
     llama_log_set(aichat_android_log_callback, nullptr);
+    mtmd_helper_log_set(aichat_android_log_callback, nullptr);
 
     // Loading all CPU backend variants
     const auto *path_to_backend = env->GetStringUTFChars(nativeLibDir, 0);
@@ -53,13 +65,36 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_init(JNIEnv *env, jobject /*unu
 
     // Initialize backends
     llama_backend_init();
-    LOGi("Backend initiated; Log handler set.");
+    // Re-assert all callbacks after backend initialization so engine and mtmd
+    // diagnostics continue to reach the app's persistent logcat collector.
+    ggml_log_set(aichat_android_log_callback, nullptr);
+    llama_log_set(aichat_android_log_callback, nullptr);
+    mtmd_helper_log_set(aichat_android_log_callback, nullptr);
+    const std::string inventory = get_backend(true);
+    LOGi("Backend initialization complete. Runtime inventory: %s", inventory.c_str());
+    LOGi("llama.cpp, ggml and libmtmd log handlers are connected to Android logcat.");
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_arm_aichat_internal_InferenceEngineImpl_load(JNIEnv *env, jobject, jstring jmodel_path) {
+Java_com_arm_aichat_internal_InferenceEngineImpl_load(JNIEnv *env, jobject, jstring jmodel_path, jint gpu_layers) {
     llama_model_params model_params = llama_model_default_params();
+    if (gpu_layers != 0) {
+        bool gpu_backend = false;
+        for (size_t i = 0; i < ggml_backend_reg_count(); ++i) {
+            auto * reg = ggml_backend_reg_get(i);
+            const char * name = ggml_backend_reg_name(reg);
+            const size_t device_count = ggml_backend_reg_dev_count(reg);
+            LOGi("Backend %s reports %zu available device(s)", name ? name : "unknown", device_count);
+            if (name && std::string(name) != "CPU" && device_count > 0) { gpu_backend = true; break; }
+        }
+        if (!gpu_backend) {
+            LOGe("GPU requested but no non-CPU ggml backend is loaded");
+            return 2;
+        }
+    }
+    model_params.n_gpu_layers = gpu_layers;
+    LOGi("Model load requested; gpu_layers=%d", gpu_layers);
 
     const auto *model_path = env->GetStringUTFChars(jmodel_path, 0);
     LOGd("%s: Loading model from: \n%s\n", __func__, model_path);
@@ -67,22 +102,69 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_load(JNIEnv *env, jobject, jstr
     auto *model = llama_model_load_from_file(model_path, model_params);
     env->ReleaseStringUTFChars(jmodel_path, model_path);
     if (!model) {
+        LOGe("llama_model_load_from_file returned null; model load failed.");
         return 1;
     }
+    LOGi("GGUF model loaded successfully; GPU layers requested=%d", gpu_layers);
     g_model = model;
     return 0;
 }
 
-static llama_context *init_context(llama_model *model, const int n_ctx = DEFAULT_CONTEXT_SIZE) {
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_arm_aichat_internal_InferenceEngineImpl_probeMultimodalNative(
+        JNIEnv *env, jobject /*unused*/, jstring jmmproj_path) {
+    if (!g_model || !jmmproj_path) {
+        return env->NewStringUTF("{\"compatible\":false,\"vision\":false,\"audio\":false,\"video\":false,\"reason\":\"No loaded text model or projector path\"}");
+    }
+
+    const char *mmproj_path = env->GetStringUTFChars(jmmproj_path, nullptr);
+    mtmd_context_params params = mtmd_context_params_default();
+    params.use_gpu = false;
+    params.n_threads = std::max(1, std::min(g_threads, (int) sysconf(_SC_NPROCESSORS_ONLN)));
+    params.print_timings = false;
+    params.warmup = false;
+    mtmd_context *candidate = mtmd_init_from_file(mmproj_path, g_model, params);
+    env->ReleaseStringUTFChars(jmmproj_path, mmproj_path);
+
+    if (!candidate) {
+        LOGw("libmtmd rejected projector compatibility probe");
+        return env->NewStringUTF("{\"compatible\":false,\"vision\":false,\"audio\":false,\"video\":false,\"reason\":\"Projector could not be loaded with the active model\"}");
+    }
+
+    const mtmd_helper_cap capabilities = mtmd_helper_get_capabilities(g_model, candidate);
+    const bool vision = capabilities.vision && mtmd_support_vision(candidate);
+    const bool audio = capabilities.audio && mtmd_support_audio(candidate) && mtmd_get_audio_sample_rate(candidate) > 0;
+    const bool video = capabilities.video;
+    const bool chat = capabilities.chat;
+    const bool text_gen = capabilities.text_gen;
+
+    // This is a probe only: release projector weights immediately to avoid
+    // retaining a second large model in RAM until the media input path is used.
+    mtmd_free(candidate);
+    LOGi("libmtmd projector probe: compatible=%d vision=%d audio=%d video=%d chat=%d text_gen=%d",
+         ((vision || audio) && chat && text_gen), vision, audio, video, chat, text_gen);
+
+    std::ostringstream result;
+    result << "{\"compatible\":" << ((vision || audio) && chat && text_gen ? "true" : "false")
+           << ",\"vision\":" << (vision ? "true" : "false")
+           << ",\"audio\":" << (audio ? "true" : "false")
+           << ",\"video\":" << (video ? "true" : "false")
+           << ",\"chat\":" << (chat ? "true" : "false")
+           << ",\"textGeneration\":" << (text_gen ? "true" : "false")
+           << ",\"reason\":\"Capability report from libmtmd using the active text model and this projector\"}";
+    return env->NewStringUTF(result.str().c_str());
+}
+
+static llama_context *init_context(llama_model *model, const int n_ctx) {
     if (!model) {
         LOGe("%s: model cannot be null", __func__);
         return nullptr;
     }
 
-    // Multi-threading setup
-    const int n_threads = std::max(N_THREADS_MIN, std::min(N_THREADS_MAX,
-                                                     (int) sysconf(_SC_NPROCESSORS_ONLN) -
-                                                     N_THREADS_HEADROOM));
+    // Thread count is configured per model and clamped by the Kotlin boundary.
+    const int available_threads = std::max(1, (int) sysconf(_SC_NPROCESSORS_ONLN));
+    const int n_threads = std::max(1, std::min(g_threads, available_threads));
     LOGi("%s: Using %d threads", __func__, n_threads);
 
     // Context parameters setup
@@ -93,8 +175,8 @@ static llama_context *init_context(llama_model *model, const int n_ctx = DEFAULT
              __func__, trained_context_size, n_ctx);
     }
     ctx_params.n_ctx = n_ctx;
-    ctx_params.n_batch = BATCH_SIZE;
-    ctx_params.n_ubatch = BATCH_SIZE;
+    ctx_params.n_batch = g_batch_size;
+    ctx_params.n_ubatch = g_batch_size;
     ctx_params.n_threads = n_threads;
     ctx_params.n_threads_batch = n_threads;
     auto *context = llama_init_from_model(g_model, ctx_params);
@@ -104,40 +186,106 @@ static llama_context *init_context(llama_model *model, const int n_ctx = DEFAULT
     return context;
 }
 
-static common_sampler *new_sampler(float temp) {
+static common_sampler *new_sampler() {
     common_params_sampling sparams;
-    sparams.temp = temp;
+    sparams.seed = g_seed;
+    sparams.temp = g_temperature;
+    sparams.top_k = g_top_k;
+    sparams.top_p = g_top_p;
+    sparams.penalty_repeat = g_repeat_penalty;
+    sparams.samplers = {
+        COMMON_SAMPLER_TYPE_PENALTIES,
+        COMMON_SAMPLER_TYPE_TOP_K,
+        COMMON_SAMPLER_TYPE_TOP_P,
+        COMMON_SAMPLER_TYPE_TEMPERATURE,
+    };
     return common_sampler_init(g_model, sparams);
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_arm_aichat_internal_InferenceEngineImpl_prepare(JNIEnv * /*env*/, jobject /*unused*/) {
-    auto *context = init_context(g_model);
+Java_com_arm_aichat_internal_InferenceEngineImpl_prepare(
+        JNIEnv * /*env*/, jobject /*unused*/,
+        jint context_size, jint threads, jfloat temperature,
+        jint top_k, jfloat top_p, jfloat repeat_penalty, jint seed) {
+    g_context_size = std::max(512, std::min(32768, (int) context_size));
+    g_threads = std::max(1, std::min(16, (int) threads));
+    g_temperature = std::max(0.0f, std::min(2.0f, (float) temperature));
+    g_top_k = std::max(0, std::min(200, (int) top_k));
+    g_top_p = std::max(0.01f, std::min(1.0f, (float) top_p));
+    g_repeat_penalty = std::max(1.0f, std::min(2.0f, (float) repeat_penalty));
+    g_seed = seed < 0 ? LLAMA_DEFAULT_SEED : (uint32_t) seed;
+    LOGi("Inference config: context=%d threads=%d temperature=%.3f top_k=%d top_p=%.3f repeat_penalty=%.3f seed=%u",
+         g_context_size, g_threads, g_temperature, g_top_k, g_top_p, g_repeat_penalty, g_seed);
+
+    auto *context = init_context(g_model, g_context_size);
     if (!context) { return 1; }
     g_context = context;
     g_batch = common_batch(context);
     g_chat_templates = common_chat_templates_init(g_model, "");
-    g_sampler = new_sampler(DEFAULT_SAMPLER_TEMP);
+    g_sampler = new_sampler();
     return 0;
 }
 
-static std::string get_backend() {
+static std::string get_backend(bool log_details) {
     std::vector<std::string> backends;
-    for (size_t i = 0; i < ggml_backend_reg_count(); i++) {
-        auto *reg = ggml_backend_reg_get(i);
-        std::string name = ggml_backend_reg_name(reg);
-        if (name != "CPU") {
-            backends.push_back(ggml_backend_reg_name(reg));
+    const size_t registry_count = ggml_backend_reg_count();
+    if (log_details) LOGi("Enumerating %zu registered ggml backend(s)", registry_count);
+
+    for (size_t i = 0; i < registry_count; ++i) {
+        auto * reg = ggml_backend_reg_get(i);
+        const char * raw_name = ggml_backend_reg_name(reg);
+        const std::string name = raw_name ? raw_name : "unknown";
+        const size_t device_count = ggml_backend_reg_dev_count(reg);
+        if (log_details) LOGi("Backend registry: name=%s devices=%zu", name.c_str(), device_count);
+
+        for (size_t j = 0; j < device_count; ++j) {
+            auto * device = ggml_backend_reg_dev_get(reg, j);
+            const char * raw_device_name = ggml_backend_dev_name(device);
+            const char * raw_description = ggml_backend_dev_description(device);
+            const std::string device_name = raw_device_name ? raw_device_name : "unknown";
+            const std::string description = raw_description ? raw_description : "";
+            size_t free_memory = 0;
+            size_t total_memory = 0;
+            ggml_backend_dev_memory(device, &free_memory, &total_memory);
+
+            if (log_details) LOGi("Backend device: backend=%s index=%zu name=%s description=%s free_bytes=%zu total_bytes=%zu",
+                 name.c_str(), j, device_name.c_str(), description.c_str(), free_memory, total_memory);
+
+            if (name != "CPU") {
+                std::ostringstream item;
+                item << name << " [" << device_name;
+                if (!description.empty() && description != device_name) item << " / " << description;
+                if (total_memory > 0) {
+                    item << " / " << std::fixed << std::setprecision(2)
+                         << (static_cast<double>(free_memory) / 1073741824.0)
+                         << "/" << (static_cast<double>(total_memory) / 1073741824.0) << " GiB free/total";
+                }
+                item << "]";
+                backends.push_back(item.str());
+            }
         }
     }
-    return backends.empty() ? "CPU" : join(backends, ",");
+
+    if (backends.empty()) {
+        if (log_details) LOGw("No non-CPU ggml backend device is registered; CPU inference remains available.");
+        return "CPU";
+    }
+    return join(backends, ", ");
 }
 
 extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_arm_aichat_internal_InferenceEngineImpl_systemInfo(JNIEnv *env, jobject /*unused*/) {
     return env->NewStringUTF(llama_print_system_info());
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_arm_aichat_internal_InferenceEngineImpl_backendInfoNative(JNIEnv *env, jobject /*unused*/) {
+    const std::string inventory = get_backend();
+    const std::string result = inventory == "CPU" ? "CPU only" : inventory;
+    return env->NewStringUTF(result.c_str());
 }
 
 extern "C"
@@ -293,7 +441,7 @@ static std::string chat_add_and_format(const std::string &role, const std::strin
     auto formatted = common_chat_format_single(
             g_chat_templates.get(), chat_msgs, new_msg, role == ROLE_USER, /* use_jinja */ false);
     chat_msgs.push_back(new_msg);
-    LOGi("%s: Formatted and added %s message: \n%s\n", __func__, role.c_str(), formatted.c_str());
+    LOGi("%s: Formatted and added %s message (%zu chars)", __func__, role.c_str(), formatted.size());
     return formatted;
 }
 
@@ -321,13 +469,13 @@ static int decode_tokens_in_batches(
         const bool compute_last_logit = false) {
     // Process tokens in batches using the global batch
     LOGd("%s: Decode %d tokens starting at position %d", __func__, (int) tokens.size(), start_pos);
-    for (int i = 0; i < (int) tokens.size(); i += BATCH_SIZE) {
-        const int cur_batch_size = std::min((int) tokens.size() - i, BATCH_SIZE);
+    for (int i = 0; i < (int) tokens.size(); i += g_batch_size) {
+        const int cur_batch_size = std::min((int) tokens.size() - i, g_batch_size);
         batch.clear();
         LOGv("%s: Preparing a batch size of %d starting at: %d", __func__, cur_batch_size, i);
 
         // Shift context if current batch cannot fit into the context
-        if (start_pos + i + cur_batch_size >= DEFAULT_CONTEXT_SIZE - OVERFLOW_HEADROOM) {
+        if (start_pos + i + cur_batch_size >= g_context_size - OVERFLOW_HEADROOM) {
             LOGw("%s: Current batch won't fit into context! Shifting...", __func__);
             shift_context();
         }
@@ -363,7 +511,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processSystemPrompt(
 
     // Obtain system prompt from JEnv
     const auto *system_prompt = env->GetStringUTFChars(jsystem_prompt, nullptr);
-    LOGd("%s: System prompt received: \n%s", __func__, system_prompt);
+    LOGd("%s: System prompt received (%zu bytes)", __func__, std::char_traits<char>::length(system_prompt));
     std::string formatted_system_prompt(system_prompt);
 
     // Format system prompt if applicable
@@ -376,12 +524,10 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processSystemPrompt(
     // Tokenize system prompt
     const auto system_tokens = common_tokenize(g_context, formatted_system_prompt,
                                                has_chat_template, has_chat_template);
-    for (auto id: system_tokens) {
-        LOGv("token: `%s`\t -> `%d`", common_token_to_piece(g_context, id).c_str(), id);
-    }
+    LOGd("%s: Tokenized system prompt into %zu tokens", __func__, system_tokens.size());
 
     // Handle context overflow
-    const int max_batch_size = DEFAULT_CONTEXT_SIZE - OVERFLOW_HEADROOM;
+    const int max_batch_size = g_context_size - OVERFLOW_HEADROOM;
     if ((int) system_tokens.size() > max_batch_size) {
         LOGe("%s: System prompt too long for context! %d tokens, max: %d",
              __func__, (int) system_tokens.size(), max_batch_size);
@@ -412,7 +558,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
 
     // Obtain and tokenize user prompt
     const auto *const user_prompt = env->GetStringUTFChars(juser_prompt, nullptr);
-    LOGd("%s: User prompt received: \n%s", __func__, user_prompt);
+    LOGd("%s: User prompt received (%zu bytes)", __func__, std::char_traits<char>::length(user_prompt));
     std::string formatted_user_prompt(user_prompt);
 
     // Format user prompt if applicable
@@ -424,13 +570,11 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
 
     // Decode formatted user prompts
     auto user_tokens = common_tokenize(g_context, formatted_user_prompt, has_chat_template, has_chat_template);
-    for (auto id: user_tokens) {
-        LOGv("token: `%s`\t -> `%d`", common_token_to_piece(g_context, id).c_str(), id);
-    }
+    LOGd("%s: Tokenized user prompt into %zu tokens", __func__, user_tokens.size());
 
     // Ensure user prompt doesn't exceed the context size by truncating if necessary.
     const int user_prompt_size = (int) user_tokens.size();
-    const int max_batch_size = DEFAULT_CONTEXT_SIZE - OVERFLOW_HEADROOM;
+    const int max_batch_size = g_context_size - OVERFLOW_HEADROOM;
     if (user_prompt_size > max_batch_size) {
         const int skipped_tokens = user_prompt_size - max_batch_size;
         user_tokens.resize(max_batch_size);
@@ -445,7 +589,172 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
 
     // Update position
     current_position += user_prompt_size;
-    stop_generation_position = current_position + user_prompt_size + n_predict;
+    stop_generation_position = current_position + n_predict;
+    return 0;
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPromptWithMedia(
+        JNIEnv *env, jobject /*unused*/, jstring juser_prompt, jstring jmmproj_path,
+        jobjectArray jmedia_items, jint n_predict) {
+    if (!g_model || !g_context || !jmmproj_path || !jmedia_items) {
+        LOGe("Multimodal prompt rejected: model, context, projector path or media array is missing");
+        return 10;
+    }
+    const jsize media_count = env->GetArrayLength(jmedia_items);
+    if (media_count < 1 || media_count > 4) {
+        LOGe("Multimodal prompt rejected: attachment count=%d (allowed 1..4)", media_count);
+        return 11;
+    }
+
+    const char *projector_chars = env->GetStringUTFChars(jmmproj_path, nullptr);
+    const std::string projector_path(projector_chars ? projector_chars : "");
+    if (projector_chars) env->ReleaseStringUTFChars(jmmproj_path, projector_chars);
+    if (projector_path.empty()) return 12;
+
+    mtmd_context_params params = mtmd_context_params_default();
+    params.use_gpu = false;
+    params.n_threads = std::max(1, std::min(g_threads, (int) sysconf(_SC_NPROCESSORS_ONLN)));
+    params.print_timings = false;
+    params.warmup = false;
+    // Keep the large projector alive only for preprocessing/evaluation of this turn.
+    // The unique_ptr releases it on every return path, before token generation begins.
+    std::unique_ptr<mtmd_context, void (*)(mtmd_context *)> media_context(
+        mtmd_init_from_file(projector_path.c_str(), g_model, params), mtmd_free);
+    if (!media_context) {
+        LOGe("Could not initialize libmtmd with projector: %s", projector_path.c_str());
+        return 13;
+    }
+    const mtmd_helper_cap caps = mtmd_helper_get_capabilities(g_model, media_context.get());
+    if (!caps.chat || !caps.text_gen || (!caps.vision && !caps.audio)) {
+        LOGe("Projector does not support chat text generation with image/audio input");
+        return 14;
+    }
+    LOGi("Loaded multimodal projector for this turn; vision=%d audio=%d", caps.vision, caps.audio);
+
+    const char *user_chars = env->GetStringUTFChars(juser_prompt, nullptr);
+    std::string content = user_chars ? user_chars : "";
+    if (user_chars) env->ReleaseStringUTFChars(juser_prompt, user_chars);
+    const std::string marker = mtmd_default_marker();
+    for (jsize i = 0; i < media_count; ++i) {
+        if (!content.empty()) content += "\n\n";
+        content += marker;
+    }
+    if (content.empty()) content = marker;
+
+    std::vector<mtmd_bitmap *> owned_bitmaps;
+    std::vector<const mtmd_bitmap *> bitmap_ptrs;
+    size_t total_decoded_bytes = 0;
+    owned_bitmaps.reserve(media_count);
+    bitmap_ptrs.reserve(media_count);
+    for (jsize i = 0; i < media_count; ++i) {
+        auto item = static_cast<jbyteArray>(env->GetObjectArrayElement(jmedia_items, i));
+        if (!item) {
+            LOGe("Multimodal attachment %d is null", i);
+            for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+            return 15;
+        }
+        const jsize length = env->GetArrayLength(item);
+        if (length <= 0 || length > 10 * 1024 * 1024) {
+            env->DeleteLocalRef(item);
+            for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+            LOGe("Multimodal attachment %d has invalid size=%d", i, length);
+            return 16;
+        }
+        std::vector<unsigned char> bytes((size_t) length);
+        env->GetByteArrayRegion(item, 0, length, reinterpret_cast<jbyte *>(bytes.data()));
+        env->DeleteLocalRef(item);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+            return 17;
+        }
+
+        mtmd_helper_init_opt options = mtmd_helper_init_opt_default();
+        mtmd_helper_bitmap_wrapper wrapper = mtmd_helper_bitmap_init_from_buf(
+            media_context.get(), bytes.data(), bytes.size(), false, options);
+        if (!wrapper.bitmap) {
+            for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+            LOGe("libmtmd could not decode attachment %d", i);
+            return 18;
+        }
+        const bool is_audio = mtmd_bitmap_is_audio(wrapper.bitmap);
+        const size_t decoded_bytes = mtmd_bitmap_get_n_bytes(wrapper.bitmap);
+        total_decoded_bytes += decoded_bytes;
+        if ((is_audio && decoded_bytes > 16U * 1024U * 1024U) ||
+            total_decoded_bytes > 64U * 1024U * 1024U ||
+            (!is_audio && (uint64_t) mtmd_bitmap_get_nx(wrapper.bitmap) *
+                (uint64_t) mtmd_bitmap_get_ny(wrapper.bitmap) > 16U * 1024U * 1024U)) {
+            mtmd_bitmap_free(wrapper.bitmap);
+            for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+            LOGe("Attachment %d exceeds decoded media safety limits", i);
+            return 25;
+        }
+        if ((is_audio && !mtmd_support_audio(media_context.get())) ||
+            (!is_audio && !mtmd_support_vision(media_context.get()))) {
+            mtmd_bitmap_free(wrapper.bitmap);
+            for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+            LOGe("Attachment %d type is not supported by the loaded projector", i);
+            return 19;
+        }
+        owned_bitmaps.push_back(wrapper.bitmap);
+        bitmap_ptrs.push_back(wrapper.bitmap);
+    }
+
+    reset_short_term_states();
+    const bool has_chat_template = common_chat_templates_was_explicit(g_chat_templates.get());
+    std::string formatted_prompt = content;
+    if (has_chat_template) formatted_prompt = chat_add_and_format(ROLE_USER, content);
+    mtmd_input_text input_text{
+        formatted_prompt.c_str(), formatted_prompt.size(),
+        has_chat_template, has_chat_template
+    };
+    mtmd_input_chunks *chunks = mtmd_input_chunks_init();
+    if (!chunks) {
+        for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+        return 20;
+    }
+    const int tokenize_result = mtmd_tokenize(
+        media_context.get(), chunks, &input_text, bitmap_ptrs.data(), bitmap_ptrs.size());
+    for (auto * bitmap : owned_bitmaps) mtmd_bitmap_free(bitmap);
+    if (tokenize_result != 0) {
+        mtmd_input_chunks_free(chunks);
+        LOGe("libmtmd tokenization failed with code=%d", tokenize_result);
+        return 21;
+    }
+
+    const llama_pos required_positions = mtmd_helper_get_n_pos(chunks);
+    const size_t prompt_tokens = mtmd_helper_get_n_tokens(chunks);
+    if (required_positions <= 0 || required_positions >= g_context_size - OVERFLOW_HEADROOM) {
+        mtmd_input_chunks_free(chunks);
+        LOGe("Multimodal prompt is too large for the configured context; positions=%d tokens=%zu",
+             (int) required_positions, prompt_tokens);
+        return 22;
+    }
+    while (current_position + required_positions >= g_context_size - OVERFLOW_HEADROOM) {
+        if (current_position - system_prompt_position < 2) {
+            mtmd_input_chunks_free(chunks);
+            LOGe("Multimodal prompt cannot fit without discarding the system prompt");
+            return 23;
+        }
+        shift_context();
+    }
+
+    llama_pos next_position = current_position;
+    const int eval_result = mtmd_helper_eval_chunks(
+        media_context.get(), g_context, chunks, current_position, 0,
+        g_batch_size, true, &next_position);
+    mtmd_input_chunks_free(chunks);
+    if (eval_result != 0 || next_position <= current_position) {
+        LOGe("Multimodal chunk evaluation failed with code=%d", eval_result);
+        return 24;
+    }
+
+    current_position = next_position;
+    stop_generation_position = current_position + std::max(1, (int) n_predict);
+    LOGi("Multimodal prompt evaluated successfully; attachments=%d promptTokens=%zu positions=%d",
+         media_count, prompt_tokens, (int) required_positions);
     return 0;
 }
 
@@ -490,7 +799,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_generateNextToken(
         jobject /*unused*/
 ) {
     // Infinite text generation via context shifting
-    if (current_position >= DEFAULT_CONTEXT_SIZE - OVERFLOW_HEADROOM) {
+    if (current_position >= g_context_size - OVERFLOW_HEADROOM) {
         LOGw("%s: Context full! Shifting...", __func__);
         shift_context();
     }
@@ -531,7 +840,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_generateNextToken(
     jstring result = nullptr;
     if (is_valid_utf8(cached_token_chars.c_str())) {
         result = env->NewStringUTF(cached_token_chars.c_str());
-        LOGv("id: %d,\tcached: `%s`,\tnew: `%s`", new_token_id, cached_token_chars.c_str(), new_token_chars.c_str());
+        LOGv("Generated token id=%d bytes=%zu", new_token_id, cached_token_chars.size());
 
         assistant_ss << cached_token_chars;
         cached_token_chars.clear();

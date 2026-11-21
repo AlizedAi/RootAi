@@ -9,17 +9,16 @@
 
 #pragma once
 #include <android/log.h>
+#include "ggml.h"
 
 #ifndef LOG_TAG
 #define LOG_TAG "ai-chat"
 #endif
 
 #ifndef LOG_MIN_LEVEL
-#if defined(NDEBUG)
-#define LOG_MIN_LEVEL ANDROID_LOG_INFO
-#else
+// Keep verbose/debug diagnostics in release builds too; the app log archive
+// rotates to a bounded size, so detailed engine failures remain inspectable.
 #define LOG_MIN_LEVEL ANDROID_LOG_VERBOSE
-#endif
 #endif
 
 static inline int ai_should_log(int prio) {
