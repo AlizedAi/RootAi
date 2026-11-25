@@ -1,0 +1,85 @@
+:root{
+ --ui-font:"Exo 2",Roboto,"Segoe UI",Arial,sans-serif;
+ --text:#F1F7FF;--muted:#A9C6DF;--cyan:#70DFFF;--blue:#178CFF;
+ --glass-rgb:160,194,235;--glass-border:rgba(190,225,255,.48);
+ --glass-blur:3px;--glass-opacity:.23;--button-glass-rgb:135,182,236;--button-glass-opacity:.33;
+}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#020a1a;color:var(--text);font-family:var(--ui-font)}
+#app{width:100%;height:100dvh;display:grid;place-items:center}
+#stage{position:relative;width:min(100vw,calc(100dvh * 360 / 772));height:auto;aspect-ratio:360/772;overflow:hidden;background:#020a1a url("background.png") center center/100% 100% no-repeat}
+@media(min-aspect-ratio:360/772){#stage{height:100dvh;width:auto}}
+.screen{position:absolute;inset:0}.screen[hidden]{display:none}
+.brand-mark{position:absolute;z-index:2;left:38.6%;top:2.5%;width:23.5%;height:7.2%;filter:drop-shadow(0 0 7px #008cff)}
+.brand-mark svg{width:100%;height:100%;overflow:visible}
+.page-head{position:absolute;left:5.83%;top:17.75%;width:65.83%;height:4.65%;display:flex;align-items:center;justify-content:center;border:1px solid var(--glass-border);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.34),rgba(94,138,193,.17));box-shadow:inset 0 1px 7px rgba(255,255,255,.16),0 0 12px rgba(29,142,255,.2);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur))}
+.head-title{font-size:clamp(15px,5.4vw,23px);font-weight:400;color:#9bcaff;text-shadow:0 0 7px #147eff;letter-spacing:.2px}
+.head-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:29px;height:29px;display:grid;place-items:center;color:#31e5ff;font-size:25px;filter:drop-shadow(0 0 5px #00aaff)}
+.glass-panel{position:absolute;border:1px solid rgba(185,220,255,.38);border-radius:17px;background:linear-gradient(135deg,rgba(var(--glass-rgb),var(--glass-opacity)),rgba(64,111,171,calc(var(--glass-opacity)*.65)));box-shadow:inset 0 1px 8px rgba(255,255,255,.13),0 0 12px rgba(0,114,255,.18);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur))}
+.main-panel{left:5.83%;top:24.61%;width:65.83%;height:66.1%}
+.side-nav{position:absolute;right:3.9%;top:58.7%;width:19.5%;height:247px;display:block}
+.nav-pill{position:absolute;left:0;top:calc(var(--slot, 0) * 53px);height:35px;width:100%;padding:4px;border-radius:22px;border:1px solid rgba(190,220,255,.4);background:linear-gradient(110deg,rgba(var(--button-glass-rgb),var(--button-glass-opacity)),rgba(76,124,180,calc(var(--button-glass-opacity)*.55)));box-shadow:inset 0 1px 6px rgba(255,255,255,.15),0 0 10px rgba(0,130,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;cursor:pointer}
+.nav-pill svg{width:28px;height:28px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
+.nav-pill:active{background:rgba(75,170,255,.5);transform:scale(.97)}
+.api-panel{left:9.15%;top:24.61%;width:59%;height:35.4%;border-radius:16px}
+.field-row{position:absolute;left:7%;right:7%;top:8%;height:18%;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(155,191,231,.17);border:1px solid rgba(198,225,255,.22);color:#c8e5ff;font-size:20px}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.field-row input{width:calc(100% - 52px);height:100%;opacity:1;position:static;background:transparent;border:0;outline:0;text-align:center;color:#eaf7ff;font:20px var(--ui-font);min-width:0}
+.field-row input::placeholder{color:#c8e5ff;opacity:1}
+.switch{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:43px;height:23px;border:0;border-radius:20px;background:#27658f;box-shadow:inset 0 1px 4px #07182b;cursor:pointer}
+.switch:after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#d7f6ff;box-shadow:0 0 6px #fff;transition:left .15s}
+.switch.on{background:#168fe8}.switch.on:after{left:23px}
+.action-generate{position:absolute;left:23%;top:78%;width:54%;height:16%;border-radius:20px;border:1px solid rgba(208,231,255,.42);background:rgba(161,191,224,.26);color:#7dff55;font:16px var(--ui-font);text-shadow:0 0 5px #42ff00}
+.mcp-row{position:absolute;left:9.15%;top:61.3%;width:59%;height:4.7%;border:1px solid rgba(190,220,255,.35);border-radius:18px;background:rgba(135,176,226,.24);display:flex;align-items:center;justify-content:center;color:#a9d5ff;font-size:21px;backdrop-filter:blur(8px)}
+.mcp-row .switch{right:5px}
+.api-secondary{left:9.15%;top:66.2%;width:59%;height:25.2%}
+.chat-panel{left:5.83%;top:24.61%;width:65.83%;height:66.1%}
+.chat-top{position:absolute;left:6%;right:6%;top:2%;height:8%;display:flex;align-items:center;gap:12px;color:#f2f8ff;font-size:16px}
+.chat-top span:first-child{font-size:21px}.chat-top button{margin-left:auto;background:none;border:0;color:#fff;font:26px var(--ui-font)}
+.conversation-bar{position:absolute;left:5.83%;bottom:9.29%;width:65.83%;height:5%;border:1px solid rgba(194,222,255,.4);border-radius:22px;background:rgba(147,183,225,.28);display:flex;align-items:center;justify-content:space-between;color:#d8edff;font-size:18px;backdrop-filter:blur(8px)}
+.conversation-bar button{height:100%;min-width:32px;border:0;background:transparent;color:white;font:28px var(--ui-font)}
+.import-models{position:absolute;left:10%;top:2%;background:none;border:0;border-bottom:1px solid rgba(225,241,255,.7);color:#f5fbff;font:22px var(--ui-font);text-shadow:0 0 7px #5dbdff}
+.import-models span{margin-left:9px}
+.log-wordmark{position:absolute;top:8.7%;left:0;width:100%;text-align:center;font-size:42px;font-weight:700;color:#f4f8ff;text-shadow:0 0 8px #48aaff;cursor:pointer}
+.log-wordmark span{color:#00eaff}
+.log-head{position:absolute;left:8.9%;top:26.4%;width:82.2%;height:5%;display:grid;place-items:center;border:1px solid rgba(192,222,255,.38);border-radius:14px;background:rgba(140,180,225,.25);color:#ff9b9b;font-size:22px;backdrop-filter:blur(8px)}
+.log-panel{left:8.9%;top:31.4%;width:82.2%;height:64%;border-radius:17px}
+button{font-family:var(--ui-font)}
+
+.dashboard-key{
+ position:absolute;left:76%;top:17.75%;width:19.5%;height:4.65%;
+ display:grid;place-items:center;padding:3px;
+ border:1px solid rgba(190,220,255,.46);border-radius:18px;
+ background:linear-gradient(110deg,rgba(var(--button-glass-rgb),var(--button-glass-opacity)),rgba(76,124,180,calc(var(--button-glass-opacity)*.55)));
+ box-shadow:inset 0 1px 6px rgba(255,255,255,.15),0 0 10px rgba(0,130,255,.24);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;
+}
+.dashboard-key svg{width:27px;height:27px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
+.dashboard-key:active{background:rgba(75,170,255,.5);transform:scale(.97)}
+
+/* Fixed five-slot navigation: Settings always occupies the bottom slot. */
+.side-nav{top:auto!important;bottom:9.29%;height:275px}
+.nav-pill{top:calc(var(--slot,0) * 55px)}
+.log-logo{
+ position:absolute;z-index:3;left:38.6%;top:2.5%;width:23.5%;height:7.2%;
+ display:block;filter:drop-shadow(0 0 7px #008cff);cursor:pointer;
+}
+.log-logo svg{width:100%;height:100%;overflow:visible}
+.dashboard-key{
+ position:absolute;left:76%;top:17.75%;width:19.5%;height:4.65%;
+ display:grid;place-items:center;padding:3px;border:1px solid rgba(190,220,255,.46);
+ border-radius:18px;background:linear-gradient(110deg,rgba(var(--button-glass-rgb),var(--button-glass-opacity)),rgba(76,124,180,calc(var(--button-glass-opacity)*.55)));
+ box-shadow:inset 0 1px 6px rgba(255,255,255,.15),0 0 10px rgba(0,130,255,.24);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;
+}
+.dashboard-key svg{width:27px;height:27px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
+.dashboard-key:active,.log-logo:active{transform:scale(.97)}
+
+/* API content scrolls inside the large frame instead of spilling over it. */
+.side-nav{height:255px}
+.api-main-panel{overflow:hidden}
+.api-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;border-radius:inherit;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.api-scroll::-webkit-scrollbar{display:none}
+.api-content{position:relative;width:100%;height:110%;min-height:110%}
+.api-content .api-panel{left:5.04%;top:0;width:89.63%;height:48.73%}
+.api-content .mcp-row{left:5.04%;top:50.47%;width:89.63%;height:6.48%}
+.api-content .api-secondary{left:5.04%;top:57.27%;width:89.63%;height:34.66%}
