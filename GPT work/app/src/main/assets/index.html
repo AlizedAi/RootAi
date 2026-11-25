@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06101f">
+<title>Root AI</title>
+<style>
+:root{color-scheme:dark;--blue:#24a9ff;--cyan:#42d9ff;--ink:#06101f;--glass:rgba(5,17,34,.78);--line:rgba(76,171,255,.48);--text:#eff8ff;--muted:#9ebbd5;--green:#57e3a5;--red:#ff7c91}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#020711;color:var(--text);font:12px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;touch-action:manipulation}
+body{position:fixed;inset:0}
+#stage{position:absolute;left:50%;top:50%;width:360px;height:772px;transform:translate(-50%,-50%);transform-origin:center center;overflow:hidden;background:#020711}
+#artboard{position:absolute;inset:0;width:360px;height:772px;object-fit:fill;pointer-events:none;user-select:none}
+#navHotspots{position:absolute;inset:0;pointer-events:none}
+.nav-hit{position:absolute;border:0;background:transparent;padding:0;opacity:0;pointer-events:auto}
+.nav-hit:focus-visible{outline:1px solid #7ed8ff;outline-offset:-2px;border-radius:8px}
+#panel{position:absolute;left:20px;top:190px;width:239px;height:520px;overflow:hidden;border:1px solid rgba(88,174,255,.35);border-radius:17px;background:rgba(3,14,29,.55);box-shadow:0 0 18px rgba(0,126,255,.13);backdrop-filter:blur(5px)}
+#panel.logs{left:30px;top:235px;width:300px;height:478px;border-radius:16px}
+#pageHeader{height:48px;display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-bottom:1px solid rgba(88,174,255,.22);background:rgba(4,17,35,.54)}
+#pageHeader .head-title{font-size:13px;font-weight:700;color:#dff5ff}
+#panel.model #pageHeader{height:48px;justify-content:center;background:rgba(6,20,40,.72)}
+#panel.model #pageHeader .head-title{font-size:13px}
+#panel.model #headerActions button{min-width:25px;height:25px}
+#panel.api #scrollArea{padding-top:28px}
+#scrollArea{height:calc(100% - 48px);overflow-y:auto;overscroll-behavior:contain;padding:8px 9px 14px;scrollbar-width:none}
+#scrollArea::-webkit-scrollbar{display:none}
+#panel.no-header #pageHeader{display:none}
+#panel.no-header #scrollArea{height:100%}
+#panel.chat{background:rgba(3,14,29,.2);border-color:transparent;box-shadow:none;backdrop-filter:none}
+#panel.chat #pageHeader{height:35px;border:0;background:rgba(5,17,34,.7);border-radius:12px 12px 0 0}
+#panel.chat #scrollArea{height:calc(100% - 82px);padding:7px 9px}
+#panel.chat #composer{position:absolute;left:9px;right:9px;bottom:8px;height:37px;display:flex;gap:5px;align-items:center;padding:4px 6px;border:1px solid var(--line);border-radius:20px;background:rgba(16,42,72,.92)}
+.card{border:1px solid rgba(84,169,255,.4);border-radius:13px;background:rgba(7,24,47,.82);padding:9px;margin:0 0 8px;box-shadow:inset 0 0 14px rgba(25,129,255,.06)}
+.card-title{font-weight:700;color:#e5f6ff;font-size:12px;margin-bottom:6px}
+.muted{color:var(--muted);font-size:10px}
+.value{color:#fff;font-weight:600;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:5px 0}
+.row.wrap{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.metric{padding:8px;border:1px solid rgba(83,163,244,.3);border-radius:10px;background:rgba(10,31,58,.8);min-width:0}
+.metric strong{display:block;font-size:14px;color:#8edbff;margin-top:2px;overflow-wrap:anywhere}
+button,.btn{font:inherit;color:var(--text);cursor:pointer}
+.btn{border:1px solid rgba(83,180,255,.65);border-radius:9px;padding:6px 9px;background:linear-gradient(135deg,rgba(15,100,174,.92),rgba(20,49,90,.96));font-size:10px;min-height:27px}
+.btn.secondary{background:rgba(16,36,63,.88);border-color:rgba(100,154,208,.4)}
+.btn.danger{border-color:rgba(255,124,145,.55);background:rgba(105,31,51,.7)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.small{padding:4px 7px;min-height:23px}
+.field{display:flex;flex-direction:column;gap:3px;margin:7px 0}
+.field label{color:#b7d8f1;font-size:10px}
+input,select,textarea{width:100%;border:1px solid rgba(87,164,233,.42);border-radius:8px;background:rgba(3,13,28,.92);color:#f2f9ff;padding:7px 8px;font:inherit;outline:none;min-height:30px}
+textarea{resize:vertical;min-height:55px}
+input:focus,select:focus,textarea:focus{border-color:#5dcaff;box-shadow:0 0 0 2px rgba(44,166,255,.14)}
+input[type=checkbox]{width:16px;min-height:16px;accent-color:#2aaaff}
+input[type=range]{padding:0;min-height:18px;accent-color:#2aaaff}
+.switch{width:36px;height:20px;position:relative;display:inline-block;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;border-radius:20px;background:#30445c;border:1px solid #68809a;transition:.15s}
+.switch span:before{content:"";position:absolute;width:14px;height:14px;top:2px;left:2px;border-radius:50%;background:#d8e8f5;transition:.15s}
+.switch input:checked+span{background:#087cc9;border-color:#5bc8ff;box-shadow:0 0 9px #138de777}
+.switch input:checked+span:before{transform:translateX(16px);background:#fff}
+.switch input:disabled+span{opacity:.4}
+.badge{display:inline-block;border:1px solid rgba(83,172,255,.4);border-radius:20px;padding:2px 7px;color:#a9ddff;font-size:9px}
+.badge.ok{color:var(--green);border-color:rgba(87,227,165,.4)}
+.badge.warn{color:#ffd28a;border-color:rgba(255,210,138,.4)}
+hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
+.empty{text-align:center;padding:25px 10px;color:var(--muted);font-size:11px}
+.notice{padding:7px 8px;border-radius:9px;background:rgba(24,66,104,.5);border:1px solid rgba(80,160,225,.28);color:#c7e8ff;font-size:10px;margin:6px 0}
+.notice.warn{background:rgba(90,55,21,.3);border-color:rgba(255,192,94,.3);color:#ffe0aa}
+.notice.error{background:rgba(89,26,41,.35);border-color:rgba(255,124,145,.35);color:#ffd4dc}
+.chat-bubble{max-width:94%;padding:8px 10px;border-radius:12px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+.chat-bubble.user{margin-right:auto;background:rgba(18,91,145,.78);border:1px solid rgba(91,196,255,.4);border-bottom-right-radius:3px}
+.chat-bubble.assistant{margin-left:auto;background:rgba(11,31,55,.92);border:1px solid rgba(85,160,230,.35);border-bottom-left-radius:3px}
+.chat-tools{display:grid;grid-template-columns:1.2fr .72fr 1fr;gap:4px;align-items:end;margin:3px 0 7px;padding:6px;border:1px solid rgba(84,169,255,.25);border-radius:10px;background:rgba(7,24,47,.66)}
+.chat-tool{display:flex;flex-direction:column;gap:3px;min-width:0;color:#b7d8f1;font-size:9px}
+.chat-tools select{min-width:0;width:100%;min-height:25px;padding:3px 4px;font-size:9px}
+.chat-tools .btn{width:100%;min-height:25px;padding:3px 4px;font-size:9px}
+.chat-memory{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:25px}
+.chat-memory .switch{transform:scale(.86);transform-origin:right center}
+#chatInput{flex:1;min-width:0;border:0;background:transparent;padding:5px 7px;min-height:26px;max-height:70px}
+#chatInput:focus{box-shadow:none}
+#sendButton{width:31px;height:29px;padding:0;border-radius:50%;font-size:15px}
+#sessionButton{min-width:68px;padding:4px 5px;font-size:8px}
+#mediaButton{min-width:25px;width:25px;padding:0;font-size:14px}
+#toast{position:absolute;left:8px;right:8px;bottom:55px;z-index:20;padding:8px 12px;text-align:center;background:rgba(4,18,36,.96);border:1px solid #379de9;border-radius:10px;color:#e8f7ff;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#modelDetails{margin-top:7px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:10px;margin:4px 0}
+#pageHeader .header-actions{display:flex;gap:5px}
+#pageHeader .header-actions button{min-width:25px;height:25px;padding:0 6px}
+#pageHeader .header-actions select{width:72px;min-height:25px;padding:3px 4px;font-size:9px}
+#panel.logs #pageHeader{padding:4px 7px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Root AI">
+<img id="artboard" src="artboards/dashboard.png" alt="">
+<div id="navHotspots"></div>
+<section id="panel">
+  <header id="pageHeader"><span class="head-title" id="panelTitle">Dashboard</span><span class="header-actions" id="headerActions"></span></header>
+  <div id="scrollArea"></div>
+  <div id="composer" hidden><button class="btn small secondary" id="mediaButton" type="button" data-action="mediaPlaceholder" aria-label="Attach media">＋</button><button class="btn small secondary" id="sessionButton" type="button">Conversations</button><input id="chatInput" type="text" placeholder="پیام خود را بنویسید..." autocomplete="off"><button class="btn" id="sendButton" type="button">➤</button></div>
+  <div id="toast" role="status"></div>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+const PAGES=["dashboard","chat","model","server","api","settings","logs"];
+const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API Tools",settings:"Setting",logs:"Log"};
+const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:""};
+const $=id=>document.getElementById(id);
+const panel=$("panel"),scroll=$("scrollArea"),art=$("artboard");
+const fallback={
+ getSnapshot:()=>JSON.stringify({models:[],logs:[],settings:{},engineState:"Preview only",backend:"Not connected",availableRam:0,totalRam:0,cpuCores:8,serverProfiles:[],activeServerId:""}),
+ pickModel:()=>toast("انتخاب مدل فقط در نسخه اندروید فعال است"),
+ loadModel:()=>toast("موتور اندروید در پیش‌نمایش مرورگر در دسترس نیست"),
+ unloadModel:()=>{},deleteModel:()=>{},pickProjector:()=>toast("انتخاب Projector فقط در نسخه اندروید فعال است"),probeMultimodal:()=>toast("بررسی قابلیت چندرسانه‌ای به موتور اندروید نیاز دارد"),resetConversation:()=>window.RootApp?.onNativeEvent("conversationReset",{}),sendMessage:()=>toast("گفت‌وگو به Bridge اندروید نیاز دارد"),
+ saveSettings:()=>{},saveModelSettings:()=>{},saveServerProfiles:()=>{},testServer:()=>toast("آزمون سرور در نسخه اندروید انجام می‌شود"),
+ generateApiKey:()=>("preview-"+Math.random().toString(36).slice(2)),copyText:t=>navigator.clipboard?.writeText(t),getLogs:()=> "[]",clearLogs:()=>{}
+};
+const native=window.RootAI||fallback;
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function bytes(n){if(!n)return "—";const u=["B","KB","MB","GB"];let i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}return v.toFixed(i?1:0)+" "+u[i];}
+function toast(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),2600);}
+function loadLocal(){
+ try{state.settings=Object.assign({},JSON.parse(localStorage.getItem("rootai.settings")||"{}"),state.snapshot.settings||{});}catch(_){state.settings=state.snapshot.settings||{};}
+ try{const storedProfiles=JSON.parse(localStorage.getItem("rootai.profiles")||"[]");state.profiles=storedProfiles.length?storedProfiles:(state.snapshot.serverProfiles||[]);}catch(_){state.profiles=state.snapshot.serverProfiles||[];}
+ try{state.messages=JSON.parse(localStorage.getItem("rootai.messages")||"[]");}catch(_){state.messages=[];}
+ try{state.sessions=JSON.parse(localStorage.getItem("rootai.sessions")||"[]");}catch(_){state.sessions=[];}
+ state.currentSessionId=localStorage.getItem("rootai.currentSessionId")||"";
+ const current=state.sessions.find(x=>x.id===state.currentSessionId);if(current&&Array.isArray(current.messages))state.messages=current.messages;
+ try{state.modelSettings=Object.assign({},JSON.parse(localStorage.getItem("rootai.modelSettings")||"{}"),state.snapshot.modelSettings||{});}catch(_){state.modelSettings=state.snapshot.modelSettings||{};}
+ state.apiKey=state.snapshot.generatedApiKey||state.apiKey||"";
+ state.logs=state.snapshot.logs||[];
+ state.activeServerId=state.snapshot.activeServerId||localStorage.getItem("rootai.activeServerId")||"";
+}
+function saveSettings(){
+ localStorage.setItem("rootai.settings",JSON.stringify(state.settings));
+ native.saveSettings(JSON.stringify(state.settings));
+}
+function saveProfiles(){
+ localStorage.setItem("rootai.profiles",JSON.stringify(state.profiles));
+ localStorage.setItem("rootai.activeServerId",state.activeServerId);
+ native.saveServerProfiles(JSON.stringify(state.profiles),state.activeServerId);
+}
+function refreshSnapshot(){
+ try{state.snapshot=JSON.parse(native.getSnapshot()||"{}");}catch(_){state.snapshot={models:[],logs:[],settings:{}};}
+ loadLocal();
+}
+function navigate(page){
+ if(!PAGES.includes(page))return;
+ state.page=page;
+ history.pushState({page},"","#"+page);
+ render();
+}
+function fit(){
+ const scale=Math.min(window.innerWidth/360,window.innerHeight/772);
+ $("stage").style.transform="translate(-50%,-50%) scale("+scale+")";
+}
+function drawNavigation(){
+ $("navHotspots").replaceChildren();
+ if(state.page==="logs"){
+  addHit(106,37,148,97,"dashboard","بازگشت به داشبورد");
+  return;
+ }
+ const links=[["model",276,461],["chat",276,514],["server",276,567],["api",276,620],["settings",276,673]];
+ links.forEach(([page,x,y])=>addHit(x,y,70,35,page,"Open "+page));
+ addHit(139,22,85.6677,56,"logs","Open logs");
+ if(state.page!=="dashboard")addHit(276,137,70,35,"dashboard","Open dashboard");
+}
+function addHit(x,y,w,h,page,label){
+ const b=document.createElement("button");b.className="nav-hit";b.style.cssText="left:"+x+"px;top:"+y+"px;width:"+w+"px;height:"+h+"px";b.setAttribute("aria-label",label);b.addEventListener("click",()=>navigate(page));$("navHotspots").appendChild(b);
+}
+function panelMode(page){
+ panel.className=page==="logs"?"logs":page==="chat"?"chat":page==="model"?"model":page==="api"?"api":"";
+ if(["dashboard","settings","server","api"].includes(page))panel.classList.add("no-header");
+ $("panelTitle").textContent=page==="model"?"Import Models":(TITLES[page]||page);
+ $("headerActions").innerHTML="";
+ $("composer").hidden=page!=="chat"||state.showSessions;
+ if(page==="model"){
+  $("headerActions").innerHTML='<button class="btn small" data-action="pickModel" aria-label="Import model">＋</button>';
+ }
+ if(page==="chat"){
+  $("panelTitle").textContent="Chat With Model";
+  $("headerActions").innerHTML='<button class="btn small secondary" data-action="chatSessions">~</button><button class="btn small secondary" data-action="newChat">＋</button>';
+ }
+}
+function card(title,body,extra=""){return '<section class="card '+extra+'">'+(title?'<div class="card-title">'+title+'</div>':"")+body+'</section>';}
+function switchRow(label,key,disabled=false,description=""){
+ const on=!!state.settings[key];
+ return '<div class="row"><div><div>'+esc(label)+'</div>'+(description?'<div class="muted">'+esc(description)+'</div>':"")+'</div><label class="switch"><input type="checkbox" data-setting="'+esc(key)+'" '+(on?"checked":"")+(disabled?" disabled":"")+'><span></span></label></div>';
+}
+function renderDashboard(){
+ const s=state.snapshot,available=s.availableRam||0,total=s.totalRam||0,used=total?Math.max(0,total-available):0;
+ const pct=total?Math.round(used/total*100):0;
+ const active=s.activeModel||"بدون مدل فعال";
+ const mode=state.settings.agentMode||"hybrid";
+ const recommendation=available>5*1024**3?"Local":available>2*1024**3?"Hybrid":"Cloud";
+ return card("وضعیت دستگاه",'<div class="grid2"><div class="metric"><span class="muted">RAM available</span><strong>'+bytes(available)+'</strong></div><div class="metric"><span class="muted">RAM used</span><strong>'+(total?pct+"%":"—")+'</strong></div><div class="metric"><span class="muted">CPU cores</span><strong>'+esc(s.cpuCores||"—")+'</strong></div><div class="metric"><span class="muted">Engine</span><strong>'+esc(s.engineState||"—")+'</strong></div></div><div class="kv"><span>Backend</span><b>'+esc(s.backend||"Not available")+'</b></div>')+
+ card("مدل و سرور فعال",'<div class="kv"><span>Model</span><b>'+esc(active)+'</b></div><div class="kv"><span>Server</span><b>'+esc(s.activeServerName||"Not selected")+'</b></div><div class="row"><button class="btn secondary" data-go="model">مدیریت مدل‌ها</button><button class="btn secondary" data-go="server">مدیریت سرور</button></div>')+
+ card("Agent Mode Advisor",'<div class="row"><span>حالت انتخابی</span><span class="badge">'+esc(mode.toUpperCase())+'</span></div><div class="kv"><span>پیشنهاد براساس RAM</span><b>'+recommendation+'</b></div><div class="muted">این فقط پیشنهاد است و حالت انتخابی شما را تغییر نمی‌دهد.</div><button class="btn secondary" data-go="settings">تنظیم Agent</button>')+
+ card("دسترسی سریع",'<div class="grid2"><button class="btn secondary" data-go="chat">Chat</button><button class="btn secondary" data-go="api">API & Tools</button><button class="btn secondary" data-go="settings">Settings</button><button class="btn secondary" data-go="logs">Logs</button></div>')+
+ card("Resource telemetry",'<div class="grid2"><div class="metric"><span class="muted">CPU load</span><strong>Not measured</strong></div><div class="metric"><span class="muted">Thermal state</span><strong>Not connected</strong></div></div><div class="notice warn">پایش لحظه‌ای CPU/دما و Resource Governor هنوز به این نسخه متصل نشده‌اند.</div>');
+}
+function modelConfig(name){
+ return Object.assign({temperature:.3,topP:.95,topK:40,repeatPenalty:1.05,contextSize:8192,threads:4,maxTokens:Number(state.settings.maxTokens||512),seed:-1,systemPrompt:"",computeMode:"cpu",gpuLayers:20},state.modelSettings[name]||{});
+}
+function rangeField(label,key,value,min,max,step){return '<div class="field"><label>'+label+': <b data-range-value="'+key+'">'+value+'</b></label><input type="range" data-model-field="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></div>';}
+function numberField(label,key,value,min,max){return '<div class="field"><label>'+label+'</label><input type="number" data-model-field="'+key+'" min="'+min+'" max="'+max+'" value="'+value+'"></div>';}
+function renderModel(){
+ const models=state.snapshot.models||[];
+ let html='<div class="muted" style="margin:0 0 7px">فایل‌های GGUF ذخیره‌شده در حافظه خصوصی برنامه</div>';
+ if(!models.length)html+='<div class="empty">هنوز مدلی وارد نشده است.<br>برای افزودن مدل، Import را بزنید.</div>';
+ models.forEach(m=>{
+  const cfg=modelConfig(m.name),meta=m.metadata||{},active=!!m.active,loading=state.loadingModel===m.name;
+  html+=card("",'<div class="row"><b style="max-width:145px;overflow-wrap:anywhere">'+esc(m.name)+'</b><span class="badge '+(active?"ok":loading?"warn":"")+'">'+(loading?"Loading…":active?"Loaded":"Imported")+'</span></div>'+
+   '<div class="kv"><span>File size</span><b>'+bytes(m.size)+'</b></div>'+
+   '<div class="row wrap"><button class="btn" '+(loading?"disabled":"")+' data-action="'+(active?"unload":"load")+'" data-name="'+esc(m.name)+'">'+(loading?"Loading…":active?"Unload":"Load")+'</button><button class="btn secondary" data-action="modelSettings" data-name="'+esc(m.name)+'">Settings</button><button class="btn danger small" data-action="deleteModel" data-name="'+esc(m.name)+'">Delete</button></div>'+
+   (state.selectedModel===m.name?'<div id="modelDetails"><hr><div class="card-title">Model parameters</div>'+
+   rangeField("Temperature","temperature",cfg.temperature,0,2,.05)+rangeField("Top P","topP",cfg.topP,.01,1,.01)+numberField("Top K","topK",cfg.topK,0,200)+rangeField("Repeat penalty","repeatPenalty",cfg.repeatPenalty,1,2,.01)+numberField("Context length","contextSize",cfg.contextSize,512,32768)+numberField("CPU threads","threads",cfg.threads,1,16)+numberField("Max output tokens","maxTokens",cfg.maxTokens,16,8192)+numberField("Seed","seed",cfg.seed,-1,2147483647)+
+   '<div class="field"><label>System prompt</label><textarea data-model-field="systemPrompt">'+esc(cfg.systemPrompt)+'</textarea></div><div class="field"><label>Compute mode</label><select data-model-field="computeMode"><option value="cpu">CPU (available)</option><option value="gpu" disabled>GPU (backend not built)</option><option value="hybrid" disabled>CPU + GPU (backend not built)</option></select></div><div class="notice warn">GPU و Hybrid تا زمان آماده‌سازی و تست backend فعال نیستند.</div><hr><div class="card-title">GGUF model metadata</div><div class="kv"><span>Architecture</span><b>'+esc(meta.architecture||"Unknown")+'</b></div><div class="kv"><span>Quantization</span><b>'+esc(meta.quantization||"Unknown")+'</b></div><div class="kv"><span>Model size label</span><b>'+esc(meta.sizeLabel||"Not provided")+'</b></div><div class="kv"><span>Trained context</span><b>'+esc(meta.contextLength||"Unknown")+'</b></div><div class="kv"><span>Layers / blocks</span><b>'+esc(meta.blockCount||"Unknown")+'</b></div><div class="kv"><span>Embedding size</span><b>'+esc(meta.embeddingSize||"Unknown")+'</b></div><div class="kv"><span>Vocabulary</span><b>'+esc(meta.vocabSize||"Unknown")+'</b></div><div class="kv"><span>Tensors</span><b>'+esc(meta.tensorCount||"Unknown")+'</b></div><div class="notice">این اطلاعات مستقیماً از metadata فایل GGUF خوانده شده‌اند؛ پشتیبانی چندرسانه‌ای جداگانه و با projector فعال بررسی می‌شود.</div><button class="btn" data-action="saveModelSettings" data-name="'+esc(m.name)+'">Save model settings</button></div>':""),"model-card");
+ });
+ html+='<div class="notice">فقط فایل GGUF اصلی قابل بارگذاری است. فایل‌های projector در این فهرست به‌عنوان مدل متنی بارگذاری نمی‌شوند.</div>';
+ return html;
+}
+function renderServer(){
+ let html='<div class="row"><b>Server profiles</b><button class="btn" data-action="newServer">＋ Add</button></div>';
+ if(!state.profiles.length)html+='<div class="empty">هنوز سروری ثبت نشده است.</div>';
+ state.profiles.forEach(p=>{
+  const active=p.id===state.activeServerId;
+  html+=card("",'<div class="row"><b>'+esc(p.name||"Unnamed server")+'</b><span class="badge '+(active?"ok":"")+'">'+(active?"Active":"Saved")+'</span></div><div class="muted" style="overflow-wrap:anywhere">'+esc(p.url||"")+'</div><div class="row wrap"><button class="btn" data-action="activateServer" data-id="'+esc(p.id)+'">Select</button><button class="btn secondary" data-action="testServer" data-id="'+esc(p.id)+'">Test</button><button class="btn secondary" data-action="editServer" data-id="'+esc(p.id)+'">Edit</button><button class="btn danger small" data-action="deleteServer" data-id="'+esc(p.id)+'">Delete</button></div>');
+ });
+ if(state.editingServer){
+  const p=state.editingServer;
+  html+=card("Server profile",'<div class="field"><label>Name</label><input id="serverName" value="'+esc(p.name||"")+'"></div><div class="field"><label>Base URL</label><input id="serverUrl" placeholder="http://192.168.1.10:8080" value="'+esc(p.url||"")+'"></div><div class="field"><label>Model ID</label><input id="serverModel" value="'+esc(p.model||"")+'"></div><div class="field"><label>API key (optional)</label><input id="serverKey" type="password" value="'+esc(p.apiKey||"")+'"></div><div class="row"><button class="btn" data-action="saveServer">Save profile</button><button class="btn secondary" data-action="cancelServer">Cancel</button></div>');
+ }
+ html+='<div class="notice">اتصال راه دور از API سازگار با OpenAI در مسیر /v1/chat/completions استفاده می‌کند. فقط پروفایل انتخاب‌شده فعال است.</div>';
+ html+=card("Advanced connection settings",'<div class="field"><label>Additional HTTP headers (JSON) · Planned</label><textarea disabled placeholder="{ &quot;Header&quot;: &quot;value&quot; }"></textarea></div><div class="grid2"><div class="field"><label>Connect timeout</label><input disabled value="15 seconds"></div><div class="field"><label>Read timeout</label><input disabled value="60 seconds"></div></div><div class="notice warn">این گزینه‌ها طراحی شده‌اند اما هنوز به درخواست‌های شبکه متصل نیستند.</div>');
+ return html;
+}
+function renderApi(){
+ const apiOn=!!state.settings.apiKeyEnabled,mcpOn=!!state.settings.mcpEnabled,toolsOn=!!state.settings.toolsEnabled;
+ const key=state.apiKey||"";
+ const addr=state.settings.mcpAddress||"Not configured in Settings";
+ return card("API Key",'<div class="row"><span>کلید محلی</span><label class="switch"><input type="checkbox" data-setting="apiKeyEnabled" '+(apiOn?"checked":"")+'><span></span></label></div><div class="field"><label>Generated key</label><input id="apiKeyDisplay" readonly type="password" value="'+esc(key)+'" placeholder="No key generated"></div>')+
+ card("Key management",'<div class="row"><button class="btn" data-action="generateKey">Generate</button><button class="btn secondary" data-action="showKey">Show / Hide</button><button class="btn secondary" data-action="copyKey">Copy</button></div><div class="notice warn">این نسخه هنوز Local REST API را ارائه نمی‌کند؛ کلید فعلاً ذخیره می‌شود و endpoint قابل فراخوانی نیست.</div>')+
+ card("MCP",'<div class="row"><b>Enable MCP</b><label class="switch"><input type="checkbox" data-setting="mcpEnabled" '+(mcpOn?"checked":"")+'><span></span></label></div><div class="muted">فقط وضعیت روشن/خاموش در این صفحه کنترل می‌شود.</div>')+
+ card("MCP connection details",'<div class="kv"><span>Server address</span><b style="max-width:130px;text-align:left;overflow-wrap:anywhere">'+esc(addr)+'</b></div><div class="muted">Transport، احراز هویت و مجوزها در Settings تنظیم می‌شوند.</div><div class="notice warn">MCP client/transport هنوز به موتور متصل نشده است؛ آدرس و تنظیمات ذخیره می‌شوند اما اتصال واقعی انجام نمی‌شود.</div><button class="btn secondary" data-go="settings">Open MCP settings</button>')+
+ card("Tools",'<div class="row"><b>Enable Tools</b><label class="switch"><input type="checkbox" data-setting="toolsEnabled" '+(toolsOn?"checked":"")+'><span></span></label></div><div class="row"><span class="muted">Saved preference</span><span class="badge warn" data-setting-status="toolsEnabled">Preference: '+(toolsOn?"On":"Off")+'</span></div><div class="kv"><span>Runtime status</span><b class="badge warn">Not connected</b></div><hr><b>Tool access information</b><div class="kv"><span>Web & Research</span><b>Network access · planned</b></div><div class="kv"><span>Phone files</span><b>User-selected files · planned</b></div><div class="kv"><span>Media & Apps</span><b>Model-dependent · planned</b></div><div class="kv"><span>Device & System</span><b>Read-only first · planned</b></div><div class="notice warn">این کلید فعلاً فقط ترجیح کاربر را ذخیره می‌کند. تا زمان پیاده‌سازی Tool Registry هیچ ابزاری اجرا نمی‌شود و هیچ دسترسی‌ای به دستگاه داده نمی‌شود.</div><button class="btn secondary" data-go="settings">Manage permissions</button>');
+}
+function renderChat(){
+ const mode=state.settings.chatMode||"local";
+ if(state.showSessions){
+  const rows=state.sessions.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(s=>'<div class="card"><div class="row"><b>'+esc(s.title||"New conversation")+'</b><span class="muted">'+new Date(s.updatedAt||Date.now()).toLocaleDateString()+'</span></div><button class="btn secondary" data-action="openSession" data-id="'+esc(s.id)+'">Open conversation</button></div>').join("");
+  return '<div class="row"><b>Conversations</b><button class="btn small secondary" data-action="backToChat">Back</button></div>'+(rows||'<div class="empty">No saved conversations.</div>');
+ }
+ const msgs=state.messages.map(m=>'<div class="chat-bubble '+(m.role==="user"?"user":"assistant")+'">'+esc(m.text||"")+'</div>').join("");
+ const agentMode=state.settings.agentMode||"hybrid";
+ const chatTools='<div class="chat-tools"><label class="chat-tool">Agent mode<select data-setting-select="agentMode" aria-label="Agent mode"><option value="local" '+(agentMode==="local"?"selected":"")+'>Local</option><option value="hybrid" '+(agentMode==="hybrid"?"selected":"")+'>Hybrid</option><option value="cloud" '+(agentMode==="cloud"?"selected":"")+'>Cloud</option></select></label><button class="btn secondary" data-action="micPlaceholder" type="button">Mic</button><div class="chat-tool"><span>Chat memory</span><div class="chat-memory"><span class="muted" data-setting-status="chatMemory">'+(state.settings.chatMemory?"On":"Off")+'</span><label class="switch"><input type="checkbox" data-setting="chatMemory" '+(state.settings.chatMemory?"checked":"")+' aria-label="Chat memory"><span></span></label></div></div></div><div class="muted" style="margin:0 0 6px">Agent execution and speech input are not connected. Chat memory currently stores a preference only.</div>';
+ return chatTools+'<div class="row"><span class="badge">'+(mode==="local"?"Local model":"Remote server")+'</span><span class="muted">'+esc(state.snapshot.activeModel||"No model loaded")+'</span></div>'+(msgs||'<div class="empty">گفت‌وگو را شروع کنید.<br>برای حالت محلی ابتدا یک مدل بارگذاری کنید.</div>');
+}
+function renderSettings(){
+ const s=state.settings,probe=state.snapshot.multimodalProbe||{},projector=state.snapshot.projectorName||"",probeModel=state.snapshot.multimodalProbeModel||"",probeProjector=state.snapshot.multimodalProbeProjector||"",hasProbe=Object.keys(probe).length>0&&probeModel===(state.snapshot.activeModel||"")&&probeProjector===projector;
+ const probeStatus=hasProbe?(probe.compatible?"Compatible":"Not compatible"):"Not checked";
+ const capability=(key)=>hasProbe?(probe[key]?"Supported":"Not supported"):"Not tested";
+ return card("Application",'<div class="field"><label>Language preference</label><select data-setting-select="language"><option value="auto">Automatic</option><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ru">Русский</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="ko">한국어</option></select></div><div class="field"><label>Text direction</label><select data-setting-select="direction"><option value="auto">Automatic</option><option value="rtl">RTL</option><option value="ltr">LTR</option></select></div>'+switchRow("Save conversations","saveConversations",false,"Keep local chat history on this device")+switchRow("Chat memory","chatMemory",false,"Planned — archived turns are not injected into inference yet")+'<div class="field"><label>Always-on context</label><textarea data-setting-text="alwaysOnContext" placeholder="Context added to each new local model load...">'+esc(s.alwaysOnContext||"")+'</textarea></div>')+
+ card("Model & generation",'<div class="field"><label>Chat execution</label><select data-setting-select="chatMode"><option value="local">Local llama.cpp</option><option value="remote">Remote server</option></select></div><div class="field"><label>Default output tokens</label><input type="number" data-setting-number="maxTokens" min="16" max="8192" value="'+esc(s.maxTokens||512)+'"></div><div class="notice">پارامترهای پیشرفته هر مدل در صفحه Models و در تنظیمات همان مدل قرار دارند. چت راه دور فعلاً درخواست غیرجریانی می‌فرستد.</div>')+
+ card("Device protection",switchRow("Automatic resource protection","resourceProtection",false,"Preference only — runtime resource governor is not connected in this build")+switchRow("RAM warning","ramWarning",false,"UI preference only — runtime warning is not connected")+switchRow("Thermal warning","thermalWarning",false,"UI preference only — runtime warning is not connected")+switchRow("Large model warning","largeModelWarning",false,"UI preference only — import warning is not connected")+switchRow("Per-button haptics","haptics",false,"UI preference only — native haptics are not connected"))+
+ card("Agent",'<div class="field"><label>Agent execution mode</label><select data-setting-select="agentMode"><option value="local">Local</option><option value="hybrid">Hybrid</option><option value="cloud">Cloud</option></select></div><div class="field"><label>Approval policy</label><select data-setting-select="approvalPolicy"><option value="sensitive">Sensitive actions</option><option value="all">Every external action</option><option value="none">No automatic approvals (manual only)</option></select></div><div class="notice warn">Agent planner، ابزارها و چرخه اجرا هنوز به مدل متصل نشده‌اند؛ این بخش فعلاً تنظیمات ذخیره‌شونده است.</div>')+
+ card("MCP configuration",'<div class="field"><label>MCP server address</label><input data-setting-text="mcpAddress" value="'+esc(s.mcpAddress||"")+'" placeholder="http://host:port or https://host"></div><div class="field"><label>Transport</label><select data-setting-select="mcpTransport"><option value="streamable-http">Streamable HTTP</option><option value="sse">SSE</option><option value="stdio">Local stdio (not available on Android)</option></select></div><div class="field"><label>Authentication token</label><input data-setting-text="mcpToken" type="password" value="'+esc(s.mcpToken||"")+'"></div><div class="notice warn">MCP transport هنوز پیاده‌سازی نشده؛ اطلاعات فقط به‌صورت محلی ذخیره می‌شوند.</div>')+
+ card("Multimedia capability",'<div class="kv"><span>Text model</span><b>'+esc(state.snapshot.activeModel||"Load a model first")+'</b></div><div class="kv"><span>Projector file</span><b>'+esc(projector||"Not imported")+'</b></div><div class="kv"><span>Compatibility</span><b>'+esc(probeStatus)+'</b></div><div class="kv"><span>Images / Vision</span><b>'+esc(capability("vision"))+'</b></div><div class="kv"><span>Audio</span><b>'+esc(capability("audio"))+'</b></div><div class="kv"><span>Video</span><b>Disabled in this build</b></div><div class="kv"><span>Documents</span><b>Not handled by libmtmd</b></div><div class="row wrap"><button class="btn" data-action="pickProjector">Import projector</button><button class="btn secondary" data-action="probeMultimodal" '+(!projector||!state.snapshot.activeModel?"disabled":"")+'>Check compatibility</button></div><div class="notice warn">این بررسی با مدل متنی فعال و فایل Projector واقعی انجام می‌شود. بارگذاری موقت Projector ممکن است RAM قابل‌توجهی مصرف کند. نتیجه فقط قابلیت اعلام‌شده توسط libmtmd را نشان می‌دهد؛ انتخاب و ارسال رسانه در Chat هنوز متصل نشده است.</div>')+
+ card("Tools permissions",'<div class="kv"><span>Web & Research</span><b>Network · planned</b></div><div class="kv"><span>Phone files</span><b>Scoped files · planned</b></div><div class="kv"><span>Media & Apps</span><b>Media sessions · planned</b></div><div class="kv"><span>Device & System</span><b>Read-only first · planned</b></div><div class="notice">هیچ ابزار خارجی بدون مجوز محدود و تأیید کاربر اجرا نخواهد شد.</div>')+
+ card("About",'<div class="kv"><span>Application</span><b>Root AI</b></div><div class="kv"><span>Engine</span><b>llama.cpp</b></div><div class="kv"><span>Workspace</span><b>GPT work · 0.2.0</b></div>')+
+ '<div class="row"><button class="btn" data-action="saveAllSettings">Save settings</button><span class="muted">ذخیره خودکار هنگام تغییر</span></div>';
+}
+function renderLogs(){
+ const logs=state.snapshot.logs||state.logs||[];
+ const filtered=logs.filter(x=>state.logFilter==="ALL"||String(x.level||"INFO").toUpperCase()===state.logFilter);
+ const rows=filtered.slice().reverse().map(x=>'<div class="card"><div class="row"><span class="badge '+(x.level==="ERROR"?"warn":"")+'">'+esc(x.level||"INFO")+'</span><span class="muted">'+new Date(x.time||Date.now()).toLocaleString()+'</span></div><div style="overflow-wrap:anywhere">'+esc(x.message||"")+'</div></div>').join("");
+ $("panelTitle").textContent="Log entries";
+ $("headerActions").innerHTML='<select id="logFilter" aria-label="Filter logs"><option value="ALL">All</option><option value="INFO">Info</option><option value="WARN">Warning</option><option value="ERROR">Error</option></select><button class="btn small secondary" data-action="refreshLogs">↻</button><button class="btn small danger" data-action="clearLogs">Clear</button><button class="btn small secondary" data-action="copyLogs">Copy</button><button class="btn small secondary" data-action="exportLogs">Export</button>';
+ $("logFilter").value=state.logFilter;
+ return rows||'<div class="empty">No matching logs.</div>';
+}
+function render(){
+ art.src="artboards/"+state.page+".png";
+ panelMode(state.page);drawNavigation();
+ if(state.page==="chat"){scroll.innerHTML=renderChat();scroll.scrollTop=scroll.scrollHeight;}
+ else if(state.page==="dashboard")scroll.innerHTML=renderDashboard();
+ else if(state.page==="model")scroll.innerHTML=renderModel();
+ else if(state.page==="server")scroll.innerHTML=renderServer();
+ else if(state.page==="api")scroll.innerHTML=renderApi();
+ else if(state.page==="settings"){
+  scroll.innerHTML=renderSettings();
+  document.querySelectorAll("[data-setting-select]").forEach(el=>{const k=el.dataset.settingSelect;const defaults={language:"auto",direction:"auto",chatMode:"local",agentMode:"hybrid",approvalPolicy:"sensitive",mcpTransport:"streamable-http"};el.value=state.settings[k]??defaults[k]??"";});
+ }
+ else scroll.innerHTML=renderLogs();
+}
+function updateSetting(key,value){state.settings[key]=value;saveSettings();}
+function selectedProfile(id){return state.profiles.find(p=>p.id===id);}
+function handleAction(action,el){
+ const name=el.dataset.name,id=el.dataset.id;
+ if(action==="pickModel"){native.pickModel();return;}
+ if(action==="pickProjector"){native.pickProjector();return;}
+ if(action==="probeMultimodal"){native.probeMultimodal();toast("در حال بررسی سازگاری Projector...");return;}
+ if(action==="load"){native.loadModel(name);toast("بارگذاری مدل شروع شد");return;}
+ if(action==="unload"){native.unloadModel();return;}
+ if(action==="deleteModel"){if(confirm("Delete "+name+"?"))native.deleteModel(name);return;}
+ if(action==="modelSettings"){state.selectedModel=state.selectedModel===name?"":name;render();return;}
+ if(action==="saveModelSettings"){
+  const cfg=modelConfig(name);document.querySelectorAll("[data-model-field]").forEach(input=>{const k=input.dataset.modelField;cfg[k]=input.type==="number"||input.type==="range"?Number(input.value):input.value;});
+  state.modelSettings[name]=cfg;localStorage.setItem("rootai.modelSettings",JSON.stringify(state.modelSettings));native.saveModelSettings(name,JSON.stringify(cfg));toast("تنظیمات مدل ذخیره شد");return;
+ }
+ if(action==="newServer"){state.editingServer={id:"srv-"+Date.now(),name:"",url:"",model:"",apiKey:""};render();return;}
+ if(action==="editServer"){state.editingServer=Object.assign({},selectedProfile(id));render();return;}
+ if(action==="cancelServer"){state.editingServer=null;render();return;}
+ if(action==="saveServer"){
+  const p=state.editingServer||{};p.name=$("serverName").value.trim();p.url=$("serverUrl").value.trim();p.model=$("serverModel").value.trim();p.apiKey=$("serverKey").value.trim();
+  if(!p.name||!p.url){toast("نام و آدرس سرور لازم است");return;}
+  const i=state.profiles.findIndex(x=>x.id===p.id);if(i>=0)state.profiles[i]=p;else state.profiles.push(p);
+  if(!state.activeServerId)state.activeServerId=p.id;state.editingServer=null;saveProfiles();render();return;
+ }
+ if(action==="activateServer"){state.activeServerId=id;saveProfiles();render();toast("سرور فعال تغییر کرد");return;}
+ if(action==="deleteServer"){if(confirm("Delete this server profile?")){state.profiles=state.profiles.filter(p=>p.id!==id);if(state.activeServerId===id)state.activeServerId=state.profiles[0]?.id||"";saveProfiles();render();}return;}
+ if(action==="testServer"){const p=selectedProfile(id);if(p)native.testServer(p.url,p.apiKey||"");return;}
+ if(action==="generateKey"){state.apiKey=native.generateApiKey();$("apiKeyDisplay").value=state.apiKey;toast("کلید ساخته شد؛ endpoint محلی هنوز ارائه نمی‌شود");return;}
+ if(action==="showKey"){const f=$("apiKeyDisplay");if(f)f.type=f.type==="password"?"text":"password";return;}
+ if(action==="copyKey"){const f=$("apiKeyDisplay");if(f&&f.value)native.copyText(f.value);return;}
+ if(action==="saveAllSettings"){saveSettings();toast("تنظیمات ذخیره شد");return;}
+ if(action==="clearLogs"){if(confirm("Clear all logs?"))native.clearLogs();return;}
+ if(action==="refreshLogs"){refreshSnapshot();render();return;}
+ if(action==="copyLogs"){native.copyText(JSON.stringify(state.snapshot.logs||[],null,2));toast("Logs copied");return;}
+ if(action==="exportLogs"){toast("Export/share برای Logs هنوز پیاده‌سازی نشده است");return;}
+ if(action==="mediaPlaceholder"){toast("ورودی تصویر/صوت هنوز فعال نیست؛ ابتدا تشخیص قابلیت مدل و مسیر پردازش رسانه باید تکمیل شود");return;}
+ if(action==="micPlaceholder"){toast("ورودی صوتی و تشخیص گفتار هنوز به موتور متصل نشده است");return;}
+ if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
+ if(action==="chatSessions"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();return;}
+ if(action==="backToChat"){state.showSessions=false;render();return;}
+ if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];localStorage.setItem("rootai.currentSessionId",id);state.showSessions=false;render();}return;}
+}
+function persistMessages(){
+ if(state.settings.saveConversations===false){localStorage.removeItem("rootai.messages");localStorage.removeItem("rootai.sessions");state.sessions=[];return;}
+ if(!state.currentSessionId){state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);}
+ const messages=state.messages.slice(-120);
+ localStorage.setItem("rootai.messages",JSON.stringify(messages));
+ const first=messages.find(m=>m.role==="user"&&m.text);
+ const entry={id:state.currentSessionId,title:(first?.text||"New conversation").slice(0,54),updatedAt:Date.now(),messages};
+ const index=state.sessions.findIndex(x=>x.id===entry.id);
+ if(index>=0)state.sessions[index]=entry;else state.sessions.push(entry);
+ state.sessions=state.sessions.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100);
+ localStorage.setItem("rootai.sessions",JSON.stringify(state.sessions));
+}
+function sendChat(){
+ const input=$("chatInput"),text=input.value.trim();if(state.awaitingReset){toast("در حال آماده‌سازی گفت‌وگوی جدید...");return;}if(state.generating){toast("پاسخ قبلی هنوز در حال تولید است");return;}if(!text)return;
+ state.messages.push({role:"user",text});state.messages.push({role:"assistant",text:""});
+ persistMessages();input.value="";render();native.sendMessage(text);
+}
+function onNativeEvent(event,data){
+ if(event==="messageStart"){
+  state.generating=true;
+  if(!state.messages.length||state.messages[state.messages.length-1].role!=="assistant")state.messages.push({role:"assistant",text:""});
+  else state.messages[state.messages.length-1].text="";
+  render();
+ }else if(event==="token"){
+  const last=state.messages[state.messages.length-1];if(last&&last.role==="assistant"){last.text+=(data.token||"");persistMessages();if(state.page==="chat"){scroll.innerHTML=renderChat();scroll.scrollTop=scroll.scrollHeight;}}
+ }else if(event==="messageComplete"){state.generating=false;persistMessages();refreshSnapshot();}
+ else if(event==="conversationReset"){state.awaitingReset=false;}
+ else if(event==="conversationResetFailed"){toast(data.message||"Conversation reset failed");}
+ else if(event==="modelImported"||event==="modelLoaded"||event==="modelUnloaded"||event==="snapshot"||event==="projectorImported"||event==="multimodalProbe"){state.loadingModel="";if(event==="modelLoaded")state.awaitingReset=false;refreshSnapshot();render();toast(event==="modelLoaded"?"مدل بارگذاری شد":event==="modelImported"?"مدل وارد شد":event==="projectorImported"?"Projector وارد شد":event==="multimodalProbe"?"بررسی قابلیت‌ها کامل شد":"به‌روزرسانی شد");}
+ else if(event==="error"){state.generating=false;const last=state.messages[state.messages.length-1];if(last&&last.role==="assistant"&&!last.text){last.text="خطا: "+(data.message||"نامشخص");persistMessages();if(state.page==="chat")render();}toast(data.message||"خطا");}
+ else if(event==="serverTest"){toast(data.ok?"اتصال سرور موفق بود":("خطا در اتصال: "+(data.message||"unknown")));}
+ else if(event==="logsCleared"){refreshSnapshot();render();}
+ else if(event==="settingsSaved"){refreshSnapshot();}
+ else if(event==="modelStatus"){if(data.status==="loading"){state.loadingModel=data.name||"";toast("در حال بارگذاری مدل...");render();}else{state.loadingModel="";render();}}
+}
+window.RootApp={onNativeEvent,back:function(){if(state.page!=="dashboard")navigate("dashboard");},navigate};
+window.addEventListener("popstate",e=>{state.page=e.state?.page||location.hash.replace("#","")||"dashboard";render();});
+window.addEventListener("resize",fit);
+document.addEventListener("click",e=>{
+ const go=e.target.closest("[data-go]");if(go){navigate(go.dataset.go);return;}
+ const action=e.target.closest("[data-action]");if(action){handleAction(action.dataset.action,action);return;}
+});
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.dataset.setting){updateSetting(t.dataset.setting,t.checked);const status=document.querySelector('[data-setting-status="'+t.dataset.setting+'"]');if(status)status.textContent=t.dataset.setting==="chatMemory"?(t.checked?"On":"Off"):"Preference: "+(t.checked?"On":"Off")+" · saved";}
+ if(t.dataset.settingSelect){updateSetting(t.dataset.settingSelect,t.value);if(t.dataset.settingSelect==="language"||t.dataset.settingSelect==="direction"){const lang=state.settings.language||"auto";document.documentElement.dir=(state.settings.direction==="auto"?(lang==="fa"||lang==="ar"?"rtl":"ltr"):state.settings.direction);}}
+ if(t.dataset.settingNumber){updateSetting(t.dataset.settingNumber,Number(t.value));}
+ if(t.dataset.settingText){updateSetting(t.dataset.settingText,t.value);}
+ if(t.id==="logFilter"){state.logFilter=t.value;render();}
+ if(t.dataset.modelField&&t.type==="range"){const out=document.querySelector('[data-range-value="'+t.dataset.modelField+'"]');if(out)out.textContent=t.value;}
+});
+$("sendButton").addEventListener("click",sendChat);
+$("sessionButton").addEventListener("click",()=>{if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();});
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});
+refreshSnapshot();
+state.page=PAGES.includes(location.hash.replace("#",""))?location.hash.replace("#",""):"dashboard";
+if(state.settings.direction==="rtl"||(state.settings.direction==="auto"&&["fa","ar"].includes(state.settings.language)))document.documentElement.dir="rtl";
+else if(state.settings.direction==="ltr")document.documentElement.dir="ltr";
+fit();render();
+})();
+</script>
+</body>
+</html>

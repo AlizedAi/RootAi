@@ -1,0 +1,590 @@
+package com.rootai.mobile
+
+import android.app.ActivityManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.provider.OpenableColumns
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import com.arm.aichat.AiChat
+import com.arm.aichat.InferenceEngine
+import com.arm.aichat.ModelInferenceConfig
+import com.arm.aichat.gguf.FileType
+import com.arm.aichat.gguf.GgufMetadataReader
+import com.arm.aichat.isModelLoaded
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.SecureRandom
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var webView: WebView
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val prefs by lazy { getSharedPreferences("root_ai_gpt_work", Context.MODE_PRIVATE) }
+    private val modelsDir by lazy { File(filesDir, "models").apply { mkdirs() } }
+    private val projectorsDir by lazy { File(filesDir, "projectors").apply { mkdirs() } }
+    @Volatile private var inference: InferenceEngine? = null
+    @Volatile private var sending = false
+
+    private val modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch(Dispatchers.IO) { importModel(uri) }
+    }
+
+    private val projectorPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch(Dispatchers.IO) { importProjector(uri) }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enterImmersiveMode()
+        webView = WebView(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = true
+            settings.allowContentAccess = false
+            settings.allowFileAccessFromFileURLs = true
+            settings.allowUniversalAccessFromFileURLs = false
+            webChromeClient = WebChromeClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
+                    !url.startsWith("file:///android_asset/")
+            }
+            addJavascriptInterface(RootBridge(), "RootAI")
+        }
+        setContentView(webView)
+        webView.loadUrl("file:///android_asset/index.html")
+        appendLog("INFO", "Application started")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun enterImmersiveMode() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            )
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enterImmersiveMode()
+    }
+
+    private fun emit(event: String, data: JSONObject = JSONObject()) {
+        val js = "window.RootApp&&window.RootApp.onNativeEvent(" +
+            JSONObject.quote(event) + "," + data.toString() + ");"
+        if (::webView.isInitialized) webView.post { webView.evaluateJavascript(js, null) }
+    }
+
+    private fun appendLog(level: String, message: String) {
+        val rows = try { JSONArray(prefs.getString("logs", "[]")) } catch (_: Exception) { JSONArray() }
+        rows.put(JSONObject().put("time", System.currentTimeMillis()).put("level", level).put("message", message.take(1200)))
+        val trimmed = JSONArray()
+        for (i in (rows.length() - 300).coerceAtLeast(0) until rows.length()) trimmed.put(rows.getJSONObject(i))
+        prefs.edit().putString("logs", trimmed.toString()).apply()
+    }
+
+    private fun engine(): InferenceEngine {
+        return inference ?: synchronized(this) {
+            inference ?: AiChat.getInferenceEngine(applicationContext).also { inference = it }
+        }
+    }
+
+    private suspend fun readyEngine(): InferenceEngine {
+        val current = engine()
+        withTimeout(120_000) {
+            current.state.first {
+                it is InferenceEngine.State.Initialized ||
+                    it is InferenceEngine.State.ModelReady ||
+                    it is InferenceEngine.State.Error
+            }
+        }
+        val state = current.state.value
+        if (state is InferenceEngine.State.Error) throw state.exception
+        return current
+    }
+
+    private fun modelSettings(name: String): JSONObject {
+        val all = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
+        return all.optJSONObject(name) ?: JSONObject()
+    }
+
+    private fun inferenceConfig(name: String): ModelInferenceConfig {
+        val m = modelSettings(name)
+        return ModelInferenceConfig(
+            contextSize = m.optInt("contextSize", 8192).coerceIn(512, 32768),
+            threads = m.optInt("threads", 4).coerceIn(1, 16),
+            temperature = m.optDouble("temperature", 0.3).toFloat().coerceIn(0f, 2f),
+            topK = m.optInt("topK", 40).coerceIn(0, 200),
+            topP = m.optDouble("topP", 0.95).toFloat().coerceIn(0.01f, 1f),
+            repeatPenalty = m.optDouble("repeatPenalty", 1.05).toFloat().coerceIn(1f, 2f),
+            seed = m.optInt("seed", -1),
+            maxTokens = m.optInt("maxTokens", settings().optInt("maxTokens", 512)).coerceIn(16, 8192),
+            systemPrompt = m.optString("systemPrompt", ""),
+            computeMode = m.optString("computeMode", "cpu"),
+            gpuLayers = m.optInt("gpuLayers", 20).coerceIn(1, 999)
+        )
+    }
+
+    private suspend fun importModel(uri: Uri) {
+        try {
+            val displayName = queryDisplayName(uri) ?: "model.gguf"
+            if (!displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
+                emit("error", JSONObject().put("message", "Only GGUF model files can be imported."))
+                return
+            }
+            if (displayName.lowercase(Locale.ROOT).startsWith("mmproj")) {
+                emit("error", JSONObject().put("message", "A projector file cannot be imported as the main text model."))
+                return
+            }
+
+            // Reuse the existing streaming GGUF parser before copying a potentially huge file.
+            val metadata = contentResolver.openInputStream(uri)?.use {
+                GgufMetadataReader.create().readStructuredMetadata(it)
+            } ?: throw IllegalStateException("Android could not open the selected file.")
+            val metadataJson = JSONObject()
+                .put("version", metadata.version.label)
+                .put("architecture", metadata.architecture?.architecture ?: JSONObject.NULL)
+                .put("quantization", FileType.fromCode(metadata.architecture?.fileType).label)
+                .put("sizeLabel", metadata.basic.sizeLabel ?: JSONObject.NULL)
+                .put("contextLength", metadata.dimensions?.contextLength ?: JSONObject.NULL)
+                .put("embeddingSize", metadata.dimensions?.embeddingSize ?: JSONObject.NULL)
+                .put("blockCount", metadata.dimensions?.blockCount ?: JSONObject.NULL)
+                .put("vocabSize", metadata.architecture?.vocabSize ?: JSONObject.NULL)
+                .put("tensorCount", metadata.tensorCount)
+                .put("metadataEntries", metadata.kvCount)
+
+            val safeName = displayName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+            var target = File(modelsDir, safeName)
+            if (target.exists()) target = File(modelsDir, "${target.nameWithoutExtension}-${System.currentTimeMillis()}.gguf")
+            contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().buffered().use { output -> input.copyTo(output, 1024 * 1024) }
+            } ?: throw IllegalStateException("Android could not open the selected file.")
+            require(target.length() > 8) { "The selected GGUF file is empty or incomplete." }
+
+            val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+            allMetadata.put(target.name, metadataJson)
+            prefs.edit().putString("modelMetadata", allMetadata.toString()).apply()
+
+            appendLog("INFO", "Imported and parsed GGUF model ${target.name} (${target.length()} bytes)")
+            emit("modelImported", JSONObject().put("name", target.name).put("size", target.length()).put("snapshot", snapshot()))
+        } catch (e: Exception) {
+            appendLog("ERROR", "Model import failed: ${e.message}")
+            emit("error", JSONObject().put("message", e.message ?: "Model import failed"))
+        }
+    }
+
+    private suspend fun importProjector(uri: Uri) {
+        try {
+            val displayName = queryDisplayName(uri) ?: "mmproj.gguf"
+            require(displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
+                "Projector must be a GGUF file (usually named mmproj-*.gguf)."
+            }
+            val safeName = displayName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+            val target = File(projectorsDir, safeNameWithoutCollision(safeName, projectorsDir))
+            contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().buffered().use { output -> input.copyTo(output, 1024 * 1024) }
+            } ?: throw IllegalStateException("Android could not open the selected projector.")
+            require(target.length() > 8) { "The selected projector file is empty or incomplete." }
+
+            // Keep previously imported projectors intact; only switch the active selection.
+            prefs.edit().putString("projectorPath", target.absolutePath)
+                .putString("projectorName", target.name).remove("multimodalProbe")
+                .remove("multimodalProbeModel").remove("multimodalProbeProjector").apply()
+            appendLog("INFO", "Imported multimodal projector ${target.name} (${target.length()} bytes)")
+            emit("projectorImported", snapshot())
+        } catch (e: Exception) {
+            appendLog("ERROR", "Projector import failed: ${e.message}")
+            emit("error", JSONObject().put("message", e.message ?: "Projector import failed"))
+        }
+    }
+
+    private fun safeNameWithoutCollision(name: String, directory: File): String {
+        val candidate = File(directory, name)
+        return if (!candidate.exists()) name else "${candidate.nameWithoutExtension}-${System.currentTimeMillis()}.gguf"
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        var cursor: Cursor? = null
+        return try {
+            cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            if (cursor != null && cursor.moveToFirst()) cursor.getString(0) else null
+        } finally { cursor?.close() }
+    }
+
+    private suspend fun loadModel(name: String) {
+        if (sending) throw IllegalStateException("Wait until the current generation finishes.")
+        val file = File(modelsDir, name)
+        require(file.exists() && file.isFile) { "The selected model file no longer exists." }
+        val engine = engine()
+        withTimeout(120_000) {
+            engine.state.first {
+                it is InferenceEngine.State.Initialized ||
+                    it is InferenceEngine.State.ModelReady ||
+                    it is InferenceEngine.State.Error
+            }
+        }
+        if (engine.state.value.isModelLoaded || engine.state.value is InferenceEngine.State.Error) engine.cleanUp()
+        emit("modelStatus", JSONObject().put("status", "loading").put("name", name))
+        val config = inferenceConfig(name)
+        engine.loadModel(file.absolutePath, config)
+        val appSettings = settings()
+        val alwaysOn = appSettings.optString("alwaysOnContext", "")
+        val systemPrompt = listOf(alwaysOn, config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+        if (systemPrompt.isNotBlank()) engine.setSystemPrompt(systemPrompt)
+        prefs.edit().putString("activeModel", name).apply()
+        appendLog("INFO", "Loaded model ${name} using ${config.computeMode.uppercase(Locale.ROOT)}")
+        emit("modelLoaded", JSONObject().put("name", name).put("snapshot", snapshot()))
+    }
+
+    private suspend fun unloadModel() {
+        val engine = inference
+        if (engine?.state?.value?.isModelLoaded == true) engine.cleanUp()
+        prefs.edit().remove("activeModel").apply()
+        appendLog("INFO", "Model unloaded")
+        emit("modelUnloaded", snapshot())
+    }
+
+    private suspend fun resetConversation() {
+        if (sending) throw IllegalStateException("Wait until the current generation finishes.")
+        val engine = inference
+        if (engine?.state?.value?.isModelLoaded == true) {
+            engine.resetConversation()
+            val activeName = prefs.getString("activeModel", "") ?: ""
+            if (activeName.isNotBlank()) {
+                val config = inferenceConfig(activeName)
+                val alwaysOn = settings().optString("alwaysOnContext", "")
+                val prompt = listOf(alwaysOn, config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+                if (prompt.isNotBlank()) engine.setSystemPrompt(prompt)
+            }
+        }
+        appendLog("INFO", "Conversation context reset")
+        emit("conversationReset", JSONObject())
+    }
+
+    private fun settings(): JSONObject =
+        try { JSONObject(prefs.getString("settings", "{}")) } catch (_: Exception) { JSONObject() }
+
+    private fun profiles(): JSONArray =
+        try { JSONArray(prefs.getString("serverProfiles", "[]")) } catch (_: Exception) { JSONArray() }
+
+    private fun activeProfile(): JSONObject? {
+        val id = prefs.getString("activeServerId", null) ?: return null
+        val list = profiles()
+        for (i in 0 until list.length()) {
+            val item = list.optJSONObject(i) ?: continue
+            if (item.optString("id") == id) return item
+        }
+        return null
+    }
+
+    private fun snapshot(): JSONObject {
+        val modelRows = JSONArray()
+        val lastModel = prefs.getString("activeModel", "") ?: ""
+        val loaded = inference?.state?.value?.isModelLoaded == true
+        val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+        modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf", true) }?.sortedBy { it.name.lowercase(Locale.ROOT) }?.forEach {
+            modelRows.put(JSONObject()
+                .put("name", it.name)
+                .put("size", it.length())
+                .put("active", loaded && it.name == lastModel)
+                .put("metadata", allMetadata.optJSONObject(it.name) ?: JSONObject()))
+        }
+        val memory = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val mem = ActivityManager.MemoryInfo()
+        memory.getMemoryInfo(mem)
+        val profile = activeProfile()
+        val engineState = inference?.state?.value?.javaClass?.simpleName ?: "NotInitialized"
+        val result = JSONObject()
+            .put("models", modelRows)
+            .put("activeModel", if (loaded) lastModel else "")
+            .put("lastModel", lastModel)
+            .put("engineState", engineState)
+            .put("backend", try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" })
+            .put("availableRam", mem.availMem)
+            .put("totalRam", mem.totalMem)
+            .put("cpuCores", Runtime.getRuntime().availableProcessors())
+            .put("serverProfiles", profiles())
+            .put("activeServerId", prefs.getString("activeServerId", ""))
+            .put("activeServerName", profile?.optString("name", "") ?: "")
+            .put("settings", settings())
+            .put("modelSettings", try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() })
+            .put("generatedApiKey", prefs.getString("generatedApiKey", ""))
+            .put("projectorName", prefs.getString("projectorName", ""))
+            .put("multimodalProbe", try { JSONObject(prefs.getString("multimodalProbe", "{}")) } catch (_: Exception) { JSONObject() })
+            .put("multimodalProbeModel", prefs.getString("multimodalProbeModel", ""))
+            .put("multimodalProbeProjector", prefs.getString("multimodalProbeProjector", ""))
+            .put("logs", JSONArray(prefs.getString("logs", "[]")))
+        return result
+    }
+
+    private suspend fun testServerNow(baseUrl: String, apiKey: String): JSONObject = withContext(Dispatchers.IO) {
+        val base = baseUrl.trim().trimEnd('/')
+        require(base.startsWith("http://") || base.startsWith("https://")) { "Server URL must start with http:// or https://" }
+        val candidates = listOf("$base/health", if (base.endsWith("/v1")) "$base/models" else "$base/v1/models")
+        var lastCode = -1
+        var lastMessage = "No response"
+        for (candidate in candidates) {
+            val connection = URL(candidate).openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 7000
+                connection.readTimeout = 7000
+                if (apiKey.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer $apiKey")
+                lastCode = connection.responseCode
+                lastMessage = if (lastCode in 200..299) "Connection successful" else "HTTP $lastCode"
+                if (lastCode in 200..299) return@withContext JSONObject().put("ok", true).put("code", lastCode).put("message", lastMessage)
+            } catch (e: Exception) {
+                lastMessage = e.message ?: "Connection failed"
+            } finally { connection.disconnect() }
+        }
+        JSONObject().put("ok", false).put("code", lastCode).put("message", lastMessage)
+    }
+
+    private suspend fun sendRemote(text: String) {
+        val profile = activeProfile() ?: throw IllegalStateException("Select a server profile first.")
+        val base = profile.optString("url").trim().trimEnd('/')
+        require(base.startsWith("http://") || base.startsWith("https://")) { "The active server URL is invalid." }
+        val endpoint = if (base.endsWith("/v1")) "$base/chat/completions" else "$base/v1/chat/completions"
+        val body = JSONObject()
+            .put("model", profile.optString("model", ""))
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", text)))
+            .put("stream", false)
+        val result = withContext(Dispatchers.IO) {
+            val connection = URL(endpoint).openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 15000
+                connection.readTimeout = 120000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                val key = profile.optString("apiKey", "")
+                if (key.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer $key")
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw IllegalStateException("Server returned HTTP $code: ${response.take(500)}")
+                val json = JSONObject(response)
+                json.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+                    ?: throw IllegalStateException("The server response did not contain choices[0].message.content")
+            } finally { connection.disconnect() }
+        }
+        emit("token", JSONObject().put("token", result))
+        emit("messageComplete", JSONObject())
+    }
+
+    inner class RootBridge {
+        @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
+
+        @JavascriptInterface fun pickModel() {
+            runOnUiThread { modelPicker.launch(arrayOf("*/*")) }
+        }
+
+        @JavascriptInterface fun pickProjector() {
+            runOnUiThread { projectorPicker.launch(arrayOf("*/*")) }
+        }
+
+        @JavascriptInterface fun probeMultimodal() {
+            scope.launch {
+                try {
+                    val path = prefs.getString("projectorPath", null)
+                        ?: throw IllegalStateException("Import a multimodal projector first.")
+                    val engine = inference ?: throw IllegalStateException("Load a text model before probing projector compatibility.")
+                    if (engine.state.value !is InferenceEngine.State.ModelReady) {
+                        throw IllegalStateException("The text model must be loaded and idle before probing.")
+                    }
+                    val result = withContext(Dispatchers.IO) { JSONObject(engine.probeMultimodal(path)) }
+                    val activeName = prefs.getString("activeModel", "") ?: ""
+                    val projectorName = prefs.getString("projectorName", "") ?: ""
+                    prefs.edit().putString("multimodalProbe", result.toString())
+                        .putString("multimodalProbeModel", activeName)
+                        .putString("multimodalProbeProjector", projectorName).apply()
+                    appendLog("INFO", "Multimodal capability probe completed: ${result.optString("reason")}")
+                    emit("multimodalProbe", snapshot())
+                } catch (e: Exception) {
+                    appendLog("WARN", "Multimodal capability probe failed: ${e.message}")
+                    emit("error", JSONObject().put("message", e.message ?: "Multimodal probe failed"))
+                }
+            }
+        }
+
+        @JavascriptInterface fun loadModel(name: String) {
+            scope.launch {
+                try { withContext(Dispatchers.IO) { this@MainActivity.loadModel(name) } }
+                catch (e: Exception) {
+                    appendLog("ERROR", "Model load failed: ${e.message}")
+                    emit("error", JSONObject().put("message", e.message ?: "Model load failed"))
+                    emit("modelStatus", JSONObject().put("status", "error").put("name", name))
+                }
+            }
+        }
+
+        @JavascriptInterface fun unloadModel() {
+            scope.launch {
+                try { withContext(Dispatchers.IO) { this@MainActivity.unloadModel() } }
+                catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Unload failed")) }
+            }
+        }
+
+        @JavascriptInterface fun resetConversation() {
+            scope.launch {
+                try { withContext(Dispatchers.IO) { this@MainActivity.resetConversation() } }
+                catch (e: Exception) { emit("conversationResetFailed", JSONObject().put("message", e.message ?: "Conversation reset failed")) }
+            }
+        }
+
+        @JavascriptInterface fun deleteModel(name: String) {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    if (prefs.getString("activeModel", null) == name) this@MainActivity.unloadModel()
+                    val file = File(modelsDir, name)
+                    require(file.canonicalFile.parentFile == modelsDir.canonicalFile) { "Invalid model path" }
+                    require(file.exists() && file.isFile) { "Model file not found" }
+                    require(file.delete()) { "Model file could not be deleted" }
+                    val metadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+                    metadata.remove(name)
+                    prefs.edit().putString("modelMetadata", metadata.toString()).apply()
+                    appendLog("INFO", "Deleted model $name")
+                    emit("snapshot", snapshot())
+                } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Delete failed")) }
+            }
+        }
+
+        @JavascriptInterface fun sendMessage(text: String) {
+            val message = text.trim()
+            if (message.isEmpty() || sending) return
+            sending = true
+            scope.launch(Dispatchers.IO) {
+                try {
+                    emit("messageStart", JSONObject())
+                    if (settings().optString("chatMode", "local") == "remote") {
+                        sendRemote(message)
+                    } else {
+                        if (inference?.state?.value?.isModelLoaded != true) {
+                            throw IllegalStateException("Load a GGUF model before starting a local chat.")
+                        }
+                        val engine = readyEngine()
+                        val activeName = prefs.getString("activeModel", "") ?: ""
+                        val maxTokens = if (activeName.isNotBlank()) inferenceConfig(activeName).maxTokens
+                            else settings().optInt("maxTokens", 512).coerceIn(16, 8192)
+                        engine.sendUserPrompt(message, maxTokens).collect { token ->
+                            emit("token", JSONObject().put("token", token))
+                        }
+                        emit("messageComplete", JSONObject())
+                    }
+                    appendLog("INFO", "Chat turn completed (${message.length} input characters)")
+                } catch (e: CancellationException) {
+                    emit("error", JSONObject().put("message", "Generation cancelled"))
+                    throw e
+                } catch (e: Exception) {
+                    appendLog("ERROR", "Chat failed: ${e.message}")
+                    emit("error", JSONObject().put("message", e.message ?: "Chat failed"))
+                } finally {
+                    sending = false
+                }
+            }
+        }
+
+        @JavascriptInterface fun saveSettings(json: String) {
+            try {
+                val value = JSONObject(json)
+                prefs.edit().putString("settings", value.toString()).apply()
+                appendLog("INFO", "Application settings saved")
+                emit("settingsSaved", snapshot())
+            } catch (e: Exception) { emit("error", JSONObject().put("message", "Settings could not be saved: ${e.message}")) }
+        }
+
+        @JavascriptInterface fun saveModelSettings(name: String, json: String) {
+            try {
+                val all = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
+                all.put(name, JSONObject(json))
+                prefs.edit().putString("modelSettings", all.toString()).apply()
+                appendLog("INFO", "Saved settings for $name")
+                emit("modelSettingsSaved", JSONObject().put("name", name))
+            } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Model settings could not be saved")) }
+        }
+
+        @JavascriptInterface fun saveServerProfiles(json: String, activeId: String) {
+            try {
+                val list = JSONArray(json)
+                require(list.length() <= 30) { "A maximum of 30 server profiles is supported." }
+                prefs.edit().putString("serverProfiles", list.toString()).putString("activeServerId", activeId).apply()
+                appendLog("INFO", "Server profiles saved")
+                emit("snapshot", snapshot())
+            } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Server profiles could not be saved")) }
+        }
+
+        @JavascriptInterface fun testServer(url: String, apiKey: String) {
+            scope.launch {
+                val result = try { withContext(Dispatchers.IO) { testServerNow(url, apiKey) } }
+                catch (e: Exception) { JSONObject().put("ok", false).put("message", e.message ?: "Connection failed") }
+                appendLog(if (result.optBoolean("ok")) "INFO" else "WARN", "Server test: ${result.optString("message")}")
+                emit("serverTest", result)
+            }
+        }
+
+        @JavascriptInterface fun generateApiKey(): String {
+            val bytes = ByteArray(32)
+            SecureRandom().nextBytes(bytes)
+            val key = bytes.joinToString("") { "%02x".format(it) }
+            prefs.edit().putString("generatedApiKey", key).apply()
+            appendLog("INFO", "Generated a local API key (endpoint is not exposed in this build)")
+            return key
+        }
+
+        @JavascriptInterface fun copyText(text: String) {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Root AI", text))
+        }
+
+        @JavascriptInterface fun getLogs(): String = JSONArray(prefs.getString("logs", "[]")).toString()
+
+        @JavascriptInterface fun clearLogs() {
+            prefs.edit().putString("logs", "[]").apply()
+            emit("logsCleared", JSONObject())
+        }
+    }
+
+    override fun onBackPressed() {
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.RootApp&&window.RootApp.back&&window.RootApp.back()", null)
+        } else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.removeJavascriptInterface("RootAI")
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+}
