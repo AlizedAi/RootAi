@@ -262,7 +262,7 @@ const fallback={
  pickChatImage:()=>toast("انتخاب تصویر فقط در نسخه اندروید فعال است"),clearChatImage:()=>{},sendMessageWithMedia:()=>toast("ارسال تصویر فقط در نسخه اندروید فعال است"),startVoiceInput:()=>toast("ورودی صوتی فقط در نسخه اندروید فعال است"),hasMicrophonePermission:()=>false,requestMicrophonePermission:()=>toast("دسترسی میکروفون فقط در نسخه اندروید فعال است"),
  loadModel:()=>toast("موتور اندروید در پیش‌نمایش مرورگر در دسترس نیست"),
  unloadModel:()=>{},deleteModel:()=>{},pickProjector:()=>toast("انتخاب Projector فقط در نسخه اندروید فعال است"),probeMultimodal:()=>toast("بررسی قابلیت چندرسانه‌ای به موتور اندروید نیاز دارد"),resetConversation:()=>window.RootApp?.onNativeEvent("conversationReset",{}),sendMessage:()=>toast("گفت‌وگو به Bridge اندروید نیاز دارد"),
- saveSettings:()=>{},saveModelSettings:()=>{},saveServerProfiles:()=>{},testServer:()=>toast("آزمون سرور در نسخه اندروید انجام می‌شود"),
+ saveSettings:()=>{},refreshBackendInfo:()=>toast("بررسی backend فقط در نسخه اندروید انجام می‌شود"),saveModelSettings:()=>{},saveServerProfiles:()=>{},testServer:()=>toast("آزمون سرور در نسخه اندروید انجام می‌شود"),
  generateApiKey:()=>("preview-"+Math.random().toString(36).slice(2)),copyText:t=>navigator.clipboard?.writeText(t),getLogs:()=> "[]",clearLogs:()=>{}
 };
 const native=window.RootAI||fallback;
@@ -365,7 +365,7 @@ function renderDashboard(){
   card("نکته‌ها",'<ul class="dash-steps"><li>فضای RAM آزاد و اندازه مدل روی سرعت و امکان بارگذاری اثر دارند.</li><li>تا زمانی که مدل بارگذاری نشده باشد، گفت‌وگوی محلی در دسترس نیست.</li><li>برای اتصال به سرویس بیرونی، تنظیمات صفحه Server را بررسی کنید.</li></ul>');
  const dashboard=card("وضعیت حافظه",'<div class="grid2"><div class="metric"><span class="muted">RAM آزاد</span><strong>'+bytes(available)+'</strong></div><div class="metric"><span class="muted">RAM مصرف‌شده</span><strong>'+(total?bytes(used):"—")+'</strong></div><div class="metric"><span class="muted">RAM کل</span><strong>'+bytes(total)+'</strong></div><div class="metric"><span class="muted">درصد مصرف</span><strong>'+(total?pct+"%":"—")+'</strong></div></div>')+
   card("مدل بارگذاری‌شده",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>وضعیت</span><b>'+(modelActive?"Loaded":"بارگذاری نشده")+'</b></div><button class="btn secondary" data-go="model">مدیریت مدل‌ها</button>')+
-  card("حالت پردازش مدل",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>پردازش واقعی</span><b>'+esc(String(compute).toUpperCase())+'</b></div><div class="kv"><span>GPU layers</span><b>'+(s.activeGpuLayers===-1?"همه":(s.activeGpuLayers||0))+"</b></div><div class=\"kv\"><span>GPU backend</span><b>"+esc(s.backend||"نامشخص")+"</b></div><button class=\"btn secondary\" data-action=\"openComputeSettings\">تنظیمات پردازش</button>')+
+  card("حالت پردازش مدل",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>پردازش واقعی</span><b>'+esc(String(compute).toUpperCase())+'</b></div><div class="kv"><span>GPU layers target</span><b>'+(s.activeGpuLayers===-1?"همه":(s.activeGpuLayers||0))+"</b></div><div class=\"kv\"><span>GPU backend</span><b>"+esc(s.backend||"نامشخص")+"</b></div><button class=\"btn secondary\" data-action=\"openComputeSettings\">تنظیمات پردازش</button>')+
   card("وضعیت موتور",'<div class="kv"><span>Engine</span><b>'+esc(s.engineState||"نامشخص")+'</b></div><div class="kv"><span>Backend</span><b>'+esc(s.backend||"نامشخص")+'</b></div><div class="kv"><span>هسته‌های CPU</span><b>'+esc(s.cpuCores||"—")+'</b></div>')+
   '<div class="row"><button class="btn secondary" data-go="chat">رفتن به Chat</button><button class="btn secondary" data-go="server">تنظیم Server</button></div>';
  const pages=[{name:"About",body:about},{name:"HINT",body:hints},{name:"Dashboard",body:dashboard}];
@@ -647,7 +647,7 @@ function renderSettings(){
   number("CPU threads","cpuThreads",s.cpuThreads||s.defaultThreads||4,1,16)+
   switchRow("Fallback to CPU when GPU is unavailable","gpuFallbackToCpu",false,"Applies to Automatic and CPU + GPU modes; GPU-only remains strict")+
   '<div class="kv"><span>Detected backend</span><b>'+esc(state.snapshot.backend||"Not initialized")+'</b></div>'+
-  '<div class="kv"><span>GPU availability</span><b>'+((state.snapshot.gpuAvailable)?"Available":"Not detected")+'</b></div>'+
+  '<div class="kv"><span>GPU availability</span><b>'+(state.snapshot.engineState==="NotInitialized"?"Not checked":((state.snapshot.gpuAvailable)?"Available":"Not detected"))+'</b></div>'+
   '<div class="notice">Automatic selects Vulkan when a compatible backend is detected; otherwise it uses CPU. GPU-only requires a working Vulkan device. CPU + GPU offloads the selected number of model layers; the remaining work stays on CPU. Changes take effect the next time you load a model.</div>'+
   '<div class="row wrap"><button class="btn secondary" data-action="refreshComputeStatus">Refresh hardware status</button></div>');
  const deviceSection=group("DEVICE & RESOURCE MANAGEMENT",
@@ -732,7 +732,7 @@ function selectedProfile(id){return state.profiles.find(p=>p.id===id);}
 function handleAction(action,el){
  const name=el.dataset.name,id=el.dataset.id;
  if(action==="openComputeSettings"){state.settingsFocus="compute";navigate("settings");return;}
- if(action==="refreshComputeStatus"){refreshSnapshot();render();toast("وضعیت سخت‌افزار به‌روزرسانی شد");return;}
+ if(action==="refreshComputeStatus"){native.refreshBackendInfo();toast("در حال بررسی backend سخت‌افزاری...");return;}
  if(action==="pickModel"){native.pickModel();return;}
  if(action==="pickProjector"){native.pickProjector();return;}
  if(action==="probeMultimodal"){native.probeMultimodal();toast("در حال بررسی سازگاری Projector...");return;}
