@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
         val m = modelSettings(name)
         return ModelInferenceConfig(
             contextSize = m.optInt("contextSize", 8192).coerceIn(512, 32768),
-            threads = m.optInt("threads", 4).coerceIn(1, 16),
+            threads = settings().optInt("cpuThreads", settings().optInt("defaultThreads", 4)).coerceIn(1, 16),
             temperature = m.optDouble("temperature", 0.3).toFloat().coerceIn(0f, 2f),
             topK = m.optInt("topK", 40).coerceIn(0, 200),
             topP = m.optDouble("topP", 0.95).toFloat().coerceIn(0.01f, 1f),
@@ -169,8 +169,9 @@ class MainActivity : AppCompatActivity() {
             seed = m.optInt("seed", -1),
             maxTokens = m.optInt("maxTokens", settings().optInt("maxTokens", 512)).coerceIn(16, 8192),
             systemPrompt = m.optString("systemPrompt", ""),
-            computeMode = m.optString("computeMode", "cpu"),
-            gpuLayers = m.optInt("gpuLayers", 20).coerceIn(1, 999)
+            computeMode = settings().optString("computeMode", "auto"),
+            gpuLayers = settings().optInt("gpuLayers", 20).coerceIn(1, 999),
+            fallbackToCpu = settings().optBoolean("gpuFallbackToCpu", true)
         )
     }
 
@@ -280,7 +281,24 @@ class MainActivity : AppCompatActivity() {
         val alwaysOn = appSettings.optString("alwaysOnContext", "")
         val systemPrompt = listOf(alwaysOn, config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
         if (systemPrompt.isNotBlank()) engine.setSystemPrompt(systemPrompt)
-        prefs.edit().putString("activeModel", name).apply()
+        val backend = engine.backendInfo()
+        val gpuAvailable = backend.isNotBlank() && !backend.equals("CPU only", true) &&
+            !backend.equals("CPU", true) && !backend.equals("Unavailable", true) &&
+            !backend.equals("Not initialized", true)
+        val activeComputeMode = when (config.computeMode.lowercase(Locale.ROOT)) {
+            "gpu" -> "GPU"
+            "hybrid" -> "CPU + GPU"
+            "auto" -> if (gpuAvailable) "CPU + GPU" else "CPU"
+            else -> "CPU"
+        }
+        val activeGpuLayers = when (activeComputeMode) {
+            "GPU" -> -1
+            "CPU + GPU" -> config.gpuLayers
+            else -> 0
+        }
+        prefs.edit().putString("activeModel", name)
+            .putString("activeComputeMode", activeComputeMode)
+            .putInt("activeGpuLayers", activeGpuLayers).apply()
         appendLog("INFO", "Loaded model ${name} using ${config.computeMode.uppercase(Locale.ROOT)}")
         emit("modelLoaded", JSONObject().put("name", name).put("snapshot", snapshot()))
     }
@@ -288,7 +306,7 @@ class MainActivity : AppCompatActivity() {
     private suspend fun unloadModel() {
         val engine = inference
         if (engine?.state?.value?.isModelLoaded == true) engine.cleanUp()
-        prefs.edit().remove("activeModel").apply()
+        prefs.edit().remove("activeModel").remove("activeComputeMode").remove("activeGpuLayers").apply()
         appendLog("INFO", "Model unloaded")
         emit("modelUnloaded", snapshot())
     }
@@ -343,12 +361,17 @@ class MainActivity : AppCompatActivity() {
         memory.getMemoryInfo(mem)
         val profile = activeProfile()
         val engineState = inference?.state?.value?.javaClass?.simpleName ?: "NotInitialized"
+        val backendInfo = try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
+        val gpuAvailable = backendInfo.isNotBlank() && !backendInfo.equals("CPU only", true) && !backendInfo.equals("CPU", true) && !backendInfo.equals("Unavailable", true) && !backendInfo.equals("Not initialized", true)
         val result = JSONObject()
             .put("models", modelRows)
             .put("activeModel", if (loaded) lastModel else "")
             .put("lastModel", lastModel)
             .put("engineState", engineState)
-            .put("backend", try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" })
+            .put("backend", backendInfo)
+            .put("gpuAvailable", gpuAvailable)
+            .put("activeComputeMode", if (loaded) prefs.getString("activeComputeMode", "CPU") else "Not loaded")
+            .put("activeGpuLayers", if (loaded) prefs.getInt("activeGpuLayers", 0) else 0)
             .put("availableRam", mem.availMem)
             .put("totalRam", mem.totalMem)
             .put("cpuCores", Runtime.getRuntime().availableProcessors())
