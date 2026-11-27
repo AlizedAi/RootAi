@@ -7,12 +7,16 @@ android {
     namespace = "com.rootai.mobile"
     compileSdk = 36
 
+    val appVersionCode = providers.gradleProperty("appVersionCode").orElse("100").get().toInt()
+    val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0.100").get()
+
     defaultConfig {
         applicationId = "ai.root.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 81
-        versionName = "1.0.81"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        resValue("string", "app_name", "Root Ai $appVersionName")
 
         ndk {
             abiFilters += listOf("arm64-v8a")
