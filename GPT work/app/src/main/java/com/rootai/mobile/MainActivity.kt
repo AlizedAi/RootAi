@@ -470,7 +470,7 @@ class MainActivity : AppCompatActivity() {
                         ?: throw IllegalStateException("Import a multimodal projector and verify compatibility first.")
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: throw IllegalStateException("The selected image could not be opened.")
-                    require(bytes.isNotEmpty() && bytes.size <= 20 * 1024 * 1024) { "Image must be between 1 byte and 20 MB." }
+                    require(bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) { "Image must be between 1 byte and 10 MB." }
                     val engine = readyEngine()
                     val activeName = prefs.getString("activeModel", "") ?: ""
                     val maxTokens = if (activeName.isNotBlank()) inferenceConfig(activeName).maxTokens
