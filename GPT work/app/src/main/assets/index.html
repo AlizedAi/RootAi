@@ -144,6 +144,11 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 
 /* Model manager glass cards */
 #panel.model #scrollArea{overflow-x:hidden;overflow-y:auto;}
+#panel.model #scrollArea{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-height:0;}
+.model-settings-card{max-height:none;}
+.model-setting-section{padding:8px 0 2px;border-top:1px solid rgba(145,194,232,.2);}
+.model-setting-heading{font-size:11px;font-weight:700;color:#8fd5ff;margin:0 0 8px;letter-spacing:.25px;}
+.model-setting-check{padding:5px 0;border-bottom:1px solid rgba(145,194,232,.1);}
 .model-import-hint{color:#b9d7ef;font-size:10px;line-height:1.8;margin:0 1px 9px;text-align:center;}
 .model-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.53),rgba(5,17,34,.42));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:11px;}
 .model-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px;}
@@ -310,10 +315,38 @@ function renderDashboard(){
  return '<div class="dash-track" id="dashTrack" style="--dash-index:'+state.dashboardSlide+'">'+pages.map((p,i)=>'<section class="dash-page" aria-label="'+p.name+'"><div class="dash-page-title">'+p.name+'</div>'+p.body+'</section>').join("")+'</div><div class="dash-pagination" aria-label="Dashboard pages">'+pages.map((p,i)=>'<span class="dash-dot '+(i===state.dashboardSlide?"active":"")+'"></span>').join("")+'</div>';
 }
 function modelConfig(name){
- return Object.assign({temperature:.3,topP:.95,topK:40,repeatPenalty:1.05,contextSize:8192,threads:4,maxTokens:Number(state.settings.maxTokens||512),seed:-1,systemPrompt:"",computeMode:"cpu",gpuLayers:20},state.modelSettings[name]||{});
+ return Object.assign({
+  temperature:.3,topP:.95,topK:40,minP:.05,typicalP:1,
+  repeatPenalty:1.05,repeatLastN:64,presencePenalty:0,frequencyPenalty:0,penalizeNewline:false,
+  dynatempRange:0,dynatempExponent:1,mirostat:0,mirostatTau:5,mirostatEta:.1,
+  xtcProbability:0,xtcThreshold:.1,topNSigma:0,
+  dryMultiplier:0,dryBase:1.75,dryAllowedLength:2,dryPenaltyLastN: -1,
+  contextSize:8192,batchSize:512,ubatchSize:128,threads:4,threadsBatch:4,
+  maxTokens:Number(state.settings.maxTokens||512),seed:-1,systemPrompt:"",
+  computeMode:"cpu",gpuLayers:0,splitMode:"layer",mainGpu:0,tensorSplit:"",
+  flashAttention:false,cacheTypeK:"f16",cacheTypeV:"f16",mmap:true,mlock:false,
+  numa:"distribute",defragThreshold:.1,
+  ropeScaling:"none",ropeFrequencyBase:0,ropeFrequencyScale:1,
+  yarnOriginalContext:0,yarnExtFactor:1,yarnAttentionFactor:1,yarnBetaFast:32,yarnBetaSlow:1,
+  ignoreEos:false,stopSequences:"",grammar:"",jsonSchema:"",chatTemplate:"",
+  logitBias:"",cpuAffinity:""
+ },state.modelSettings[name]||{});
 }
-function rangeField(label,key,value,min,max,step){return '<div class="field"><label>'+label+': <b data-range-value="'+key+'">'+value+'</b></label><input type="range" data-model-field="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></div>';}
-function numberField(label,key,value,min,max){return '<div class="field"><label>'+label+'</label><input type="number" data-model-field="'+key+'" min="'+min+'" max="'+max+'" value="'+value+'"></div>';}
+function rangeField(label,key,value,min,max,step){
+ return '<div class="field"><label>'+label+': <b data-range-value="'+key+'">'+esc(value)+'</b></label><input type="range" data-model-field="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(value)+'"></div>';
+}
+function numberField(label,key,value,min,max,step="1"){
+ return '<div class="field"><label>'+label+'</label><input type="number" data-model-field="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(value)+'"></div>';
+}
+function selectField(label,key,value,options){
+ return '<div class="field"><label>'+label+'</label><select data-model-field="'+key+'">'+options.map(o=>'<option value="'+esc(o[0])+'" '+(String(value)===String(o[0])?"selected":"")+(o[2]?" disabled":"")+'>'+esc(o[1])+'</option>').join("")+'</select></div>';
+}
+function checkField(label,key,value,description=""){
+ return '<div class="row model-setting-check"><div><div>'+label+'</div>'+(description?'<div class="muted">'+description+'</div>':"")+'</div><label class="switch"><input type="checkbox" data-model-field="'+key+'" '+(value?"checked":"")+'><span></span></label></div>';
+}
+function textField(label,key,value,placeholder=""){
+ return '<div class="field"><label>'+label+'</label><textarea data-model-field="'+key+'" placeholder="'+esc(placeholder)+'">'+esc(value||"")+'</textarea></div>';
+}
 function renderModel(){
  const models=state.snapshot.models||[];
  let html='<div class="model-import-hint">برای افزودن مدل، علامت + را بزنید و فایل GGUF را از حافظه انتخاب کنید.</div>';
@@ -325,9 +358,93 @@ function renderModel(){
    html+=card("Imported model",'<div class="model-name-row"><div class="model-file-icon">GGUF</div><div class="model-name-wrap"><b class="model-file-name">'+esc(m.name)+'</b><span class="model-file-size">'+bytes(m.size)+'</span></div><span class="badge '+(loading?"warn":active?"ok":"")+'">'+(loading?"Loading…":active?"Loaded":"Imported")+'</span></div>'+
     '<div class="model-actions"><button class="btn model-action-primary" '+(loading?"disabled":"")+' data-action="'+(active?"unload":"load")+'" data-name="'+esc(m.name)+'">'+(loading?"Loading…":active?"Unload":"Load")+'</button><button class="btn secondary model-action-settings" '+(loading?"disabled":"")+' data-action="modelSettings" data-name="'+esc(m.name)+'">Settings</button></div>',"model-glass-card model-primary-card");
    if(selected){
-    html+=card("Model Settings",'<div class="model-settings-subtitle">تنظیمات اختصاصی مدل انتخاب‌شده</div>'+
-     rangeField("Temperature","temperature",cfg.temperature,0,2,.05)+rangeField("Top P","topP",cfg.topP,.01,1,.01)+numberField("Top K","topK",cfg.topK,0,200)+rangeField("Repeat penalty","repeatPenalty",cfg.repeatPenalty,1,2,.01)+numberField("Context length","contextSize",cfg.contextSize,512,32768)+numberField("CPU threads","threads",cfg.threads,1,16)+numberField("Max output tokens","maxTokens",cfg.maxTokens,16,8192)+numberField("Seed","seed",cfg.seed,-1,2147483647)+
-     '<div class="field"><label>System prompt</label><textarea data-model-field="systemPrompt">'+esc(cfg.systemPrompt)+'</textarea></div><div class="field"><label>Compute mode</label><select data-model-field="computeMode"><option value="cpu" '+(cfg.computeMode==="cpu"?"selected":"")+'>CPU (available)</option><option value="gpu" disabled>GPU (backend not built)</option><option value="hybrid" disabled>CPU + GPU (backend not built)</option></select></div><div class="notice warn">GPU و Hybrid تا زمان آماده‌سازی backend فعال نیستند.</div><hr><div class="card-title">GGUF model metadata</div><div class="kv"><span>Architecture</span><b>'+esc(meta.architecture||"Unknown")+'</b></div><div class="kv"><span>Quantization</span><b>'+esc(meta.quantization||"Unknown")+'</b></div><div class="kv"><span>Model size label</span><b>'+esc(meta.sizeLabel||"Not provided")+'</b></div><div class="kv"><span>Trained context</span><b>'+esc(meta.contextLength||"Unknown")+'</b></div><div class="kv"><span>Layers / blocks</span><b>'+esc(meta.blockCount||"Unknown")+'</b></div><div class="kv"><span>Embedding size</span><b>'+esc(meta.embeddingSize||"Unknown")+'</b></div><div class="kv"><span>Vocabulary</span><b>'+esc(meta.vocabSize||"Unknown")+'</b></div><div class="kv"><span>Tensors</span><b>'+esc(meta.tensorCount||"Unknown")+'</b></div><div class="notice">اطلاعات بالا از metadata فایل GGUF خوانده شده‌اند.</div><button class="btn model-save-button" data-action="saveModelSettings" data-name="'+esc(m.name)+'">Save Settings</button>',"model-glass-card model-settings-card");
+    const core=
+     rangeField("Temperature","temperature",cfg.temperature,0,2,.01)+
+     numberField("Top-K","topK",cfg.topK,0,1000)+
+     rangeField("Top-P","topP",cfg.topP,0,1,.01)+
+     rangeField("Min-P","minP",cfg.minP,0,1,.005)+
+     rangeField("Typical-P","typicalP",cfg.typicalP,0,1,.01)+
+     numberField("Max output tokens (n_predict)","maxTokens",cfg.maxTokens, -1,131072)+
+     numberField("Random seed (-1 = random)","seed",cfg.seed,-1,2147483647)+
+     textField("System prompt","systemPrompt",cfg.systemPrompt,"دستور سیستمی مدل...");
+    const penalties=
+     rangeField("Repeat penalty","repeatPenalty",cfg.repeatPenalty,0.5,2,.01)+
+     numberField("Repeat last-N","repeatLastN",cfg.repeatLastN,-1,131072)+
+     numberField("Presence penalty","presencePenalty",cfg.presencePenalty,-2,2,.01)+
+     numberField("Frequency penalty","frequencyPenalty",cfg.frequencyPenalty,-2,2,.01)+
+     checkField("Penalize newline","penalizeNewline",cfg.penalizeNewline)+
+     rangeField("Dynamic temperature range","dynatempRange",cfg.dynatempRange,0,2,.01)+
+     numberField("Dynamic temperature exponent","dynatempExponent",cfg.dynatempExponent,.1,5,.1);
+    const samplers=
+     selectField("Mirostat mode","mirostat",cfg.mirostat,[["0","Disabled"],["1","Mirostat v1"],["2","Mirostat v2"]])+
+     numberField("Mirostat tau","mirostatTau",cfg.mirostatTau,0,20,.1)+
+     numberField("Mirostat eta","mirostatEta",cfg.mirostatEta,0,1,.01)+
+     rangeField("XTC probability","xtcProbability",cfg.xtcProbability,0,1,.01)+
+     rangeField("XTC threshold","xtcThreshold",cfg.xtcThreshold,0,1,.01)+
+     numberField("Top-N sigma","topNSigma",cfg.topNSigma,0,10,.1)+
+     numberField("DRY multiplier","dryMultiplier",cfg.dryMultiplier,0,10,.1)+
+     numberField("DRY base","dryBase",cfg.dryBase,1,5,.05)+
+     numberField("DRY allowed length","dryAllowedLength",cfg.dryAllowedLength,1,32)+
+     numberField("DRY penalty last-N (-1 = context)","dryPenaltyLastN",cfg.dryPenaltyLastN,-1,131072);
+    const context=
+     numberField("Context length (n_ctx)","contextSize",cfg.contextSize,512,131072)+
+     numberField("Batch size (n_batch)","batchSize",cfg.batchSize,1,8192)+
+     numberField("Micro-batch size (n_ubatch)","ubatchSize",cfg.ubatchSize,1,4096)+
+     numberField("CPU threads","threads",cfg.threads,1,256)+
+     numberField("Batch CPU threads","threadsBatch",cfg.threadsBatch,1,256)+
+     textField("CPU affinity mask","cpuAffinity",cfg.cpuAffinity,"مثلاً 0-3 یا ماسک هگزادسیمال")+
+     selectField("NUMA strategy","numa",cfg.numa,[["distribute","Distribute"],["isolate","Isolate"],["numactl","Use numactl"],["disabled","Disabled"]])+
+     checkField("Flash Attention","flashAttention",cfg.flashAttention)+
+     selectField("K cache type","cacheTypeK",cfg.cacheTypeK,[["f16","F16"],["f32","F32"],["q8_0","Q8_0"],["q4_0","Q4_0"]])+
+     selectField("V cache type","cacheTypeV",cfg.cacheTypeV,[["f16","F16"],["f32","F32"],["q8_0","Q8_0"],["q4_0","Q4_0"]])+
+     checkField("Memory-map model file (mmap)","mmap",cfg.mmap)+
+     checkField("Lock model pages in RAM (mlock)","mlock",cfg.mlock)+
+     numberField("Context defragmentation threshold","defragThreshold",cfg.defragThreshold,-1,1,.05);
+    const gpu=
+     selectField("Compute backend","computeMode",cfg.computeMode,[["cpu","CPU"],["gpu","GPU (backend unavailable)",true],["hybrid","CPU + GPU (backend unavailable)",true]])+
+     numberField("GPU layers (n_gpu_layers)","gpuLayers",cfg.gpuLayers,0,999)+
+     selectField("GPU split mode","splitMode",cfg.splitMode,[["none","None"],["layer","Layer"],["row","Row"]])+
+     numberField("Main GPU index","mainGpu",cfg.mainGpu,0,16)+
+     textField("Tensor split weights","tensorSplit",cfg.tensorSplit,"مثلاً 1,1 برای دو GPU")+
+     '<div class="notice warn">گزینه‌های GPU به وجود backend سازگار در بیلد وابسته‌اند؛ در نسخه فعلی GPU فعال نیست.</div>';
+    const rope=
+     selectField("RoPE scaling type","ropeScaling",cfg.ropeScaling,[["none","None"],["linear","Linear"],["yarn","YaRN"]])+
+     numberField("RoPE frequency base","ropeFrequencyBase",cfg.ropeFrequencyBase,0,1000000)+
+     numberField("RoPE frequency scale","ropeFrequencyScale",cfg.ropeFrequencyScale,.001,100,.001)+
+     numberField("YaRN original context","yarnOriginalContext",cfg.yarnOriginalContext,0,131072)+
+     numberField("YaRN extension factor","yarnExtFactor",cfg.yarnExtFactor,0,32,.1)+
+     numberField("YaRN attention factor","yarnAttentionFactor",cfg.yarnAttentionFactor,0,32,.1)+
+     numberField("YaRN beta fast","yarnBetaFast",cfg.yarnBetaFast,0,128,.1)+
+     numberField("YaRN beta slow","yarnBetaSlow",cfg.yarnBetaSlow,0,128,.1);
+    const output=
+     checkField("Ignore EOS token","ignoreEos",cfg.ignoreEos)+
+     textField("Stop sequences (one per line)","stopSequences",cfg.stopSequences,"متن‌های توقف، هرکدام در یک خط")+
+     textField("Grammar (GBNF)","grammar",cfg.grammar,"قواعد GBNF...")+
+     textField("JSON schema","jsonSchema",cfg.jsonSchema,"ساختار JSON مورد انتظار...")+
+     textField("Chat template override","chatTemplate",cfg.chatTemplate,"قالب گفت‌وگوی سفارشی...")+
+     textField("Logit bias","logitBias",cfg.logitBias,"token_id=bias، هر مورد در یک خط");
+    const metadata=
+     '<div class="kv"><span>Architecture</span><b>'+esc(meta.architecture||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Quantization</span><b>'+esc(meta.quantization||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Model size label</span><b>'+esc(meta.sizeLabel||"Not provided")+'</b></div>'+
+     '<div class="kv"><span>Trained context</span><b>'+esc(meta.contextLength||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Layers / blocks</span><b>'+esc(meta.blockCount||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Embedding size</span><b>'+esc(meta.embeddingSize||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Vocabulary</span><b>'+esc(meta.vocabSize||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Tensors</span><b>'+esc(meta.tensorCount||"Unknown")+'</b></div>'+
+     '<div class="kv"><span>Metadata entries</span><b>'+esc(meta.metadataEntries||"Unknown")+'</b></div>'+
+     '<div class="notice">این اطلاعات از فایل GGUF خوانده می‌شوند و تنظیم قابل‌تغییر نیستند.</div>';
+    html+=card("Model Settings",'<div class="model-settings-subtitle">تنظیمات پیشرفته و پارامترهای رایج llama.cpp برای این مدل</div>'+
+     '<div class="notice warn">تنظیمات پایه‌ای که در نسخه فعلی به پیکربندی موتور منتقل می‌شوند: Context، CPU threads، Temperature، Top-K، Top-P، Repeat penalty، Seed، Max tokens و System prompt. سایر گزینه‌ها فعلاً ذخیره می‌شوند تا در مرحله اتصال backend پشتیبانی شوند.</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">01 · Generation</div>'+core+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">02 · Repetition & Dynamic sampling</div>'+penalties+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">03 · Advanced samplers</div>'+samplers+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">04 · Context & CPU / Memory</div>'+context+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">05 · GPU & Model offload</div>'+gpu+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">06 · RoPE & YaRN</div>'+rope+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">07 · Output constraints</div>'+output+'</div>'+
+     '<div class="model-setting-section"><div class="model-setting-heading">08 · GGUF metadata</div>'+metadata+'</div>'+
+     '<button class="btn model-save-button" data-action="saveModelSettings" data-name="'+esc(m.name)+'">Save Settings</button>',"model-glass-card model-settings-card");
    }
   });
  }
@@ -419,7 +536,7 @@ function handleAction(action,el){
  if(action==="deleteModel"){if(confirm("Delete "+name+"?"))native.deleteModel(name);return;}
  if(action==="modelSettings"){state.selectedModel=state.selectedModel===name?"":name;render();return;}
  if(action==="saveModelSettings"){
-  const cfg=modelConfig(name);document.querySelectorAll("[data-model-field]").forEach(input=>{const k=input.dataset.modelField;cfg[k]=input.type==="number"||input.type==="range"?Number(input.value):input.value;});
+  const cfg=modelConfig(name);document.querySelectorAll("[data-model-field]").forEach(input=>{const k=input.dataset.modelField;cfg[k]=input.type==="checkbox"?input.checked:(input.type==="number"||input.type==="range"?Number(input.value):input.value);});
   state.modelSettings[name]=cfg;localStorage.setItem("rootai.modelSettings",JSON.stringify(state.modelSettings));native.saveModelSettings(name,JSON.stringify(cfg));toast("تنظیمات مدل ذخیره شد");return;
  }
  if(action==="newServer"){state.editingServer={id:"srv-"+Date.now(),name:"",url:"",model:"",apiKey:""};render();return;}
