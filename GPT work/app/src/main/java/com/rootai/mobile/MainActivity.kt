@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
@@ -63,6 +65,10 @@ class MainActivity : AppCompatActivity() {
             pendingChatImageUri = uri
             emit("chatMediaSelected", JSONObject().put("name", queryDisplayName(uri) ?: "Image").put("size", 0))
         }
+    }
+
+    private val microphonePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        emit("microphonePermission", JSONObject().put("granted", granted))
     }
 
     private val speechInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -439,7 +445,18 @@ class MainActivity : AppCompatActivity() {
             pendingChatImageUri = null
         }
 
+        @JavascriptInterface fun hasMicrophonePermission(): Boolean =
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+        @JavascriptInterface fun requestMicrophonePermission() {
+            runOnUiThread {
+                if (hasMicrophonePermission()) emit("microphonePermission", JSONObject().put("granted", true))
+                else microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+
         @JavascriptInterface fun startVoiceInput() {
+            if (!hasMicrophonePermission()) { requestMicrophonePermission(); return }
             runOnUiThread {
                 try {
                     val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
