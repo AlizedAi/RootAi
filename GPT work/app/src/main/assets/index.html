@@ -127,6 +127,17 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+/* API & MCP scrollable glass card */
+.api-glass-card.card{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.45) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:12px}
+.api-glass-card::-webkit-scrollbar{width:4px}.api-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.4);border-radius:8px}
+.api-glass-card>.card-title{font-size:12px;color:#e8f7ff;margin-bottom:8px}.api-section{padding:10px 0;border-top:1px solid rgba(145,194,232,.2)}.api-section:first-of-type{border-top:0;padding-top:2px}
+.api-section-heading{font-size:10px;font-weight:700;color:#8fd5ff;margin:0 0 9px}.api-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid rgba(130,192,238,.25);border-radius:10px;background:rgba(56,119,171,.12);font-size:10px}
+.api-status-row small{display:block;color:#9dbbd5;font-size:8px;margin-top:3px}.api-glass-card .field{margin:8px 0}.api-glass-card .field label{display:block;color:#a9c9e2;font-size:9px;margin:0 0 5px}
+.api-glass-card input,.api-glass-card select{width:100%;min-width:0;background:rgba(4,17,33,.48);border:1px solid rgba(134,193,234,.35);border-radius:8px;color:#eef8ff;padding:8px;font-size:10px}
+.api-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.api-action-grid .btn{min-width:0;padding:6px 3px;font-size:8px}
+.api-detail{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid rgba(145,194,232,.12);font-size:9px;color:#b5cde2}.api-detail b{color:#e4f4ff;text-align:left;overflow-wrap:anywhere}
+.api-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(145,194,232,.2)}
+
 /* Root Ai UI design integration — keeps the existing native bridge and page renderers. */
 :root{--ui-font:"Exo 2","Segoe UI",Tahoma,Arial,sans-serif;--glass-blur:3px;--glass-opacity:.23;--button-glass-opacity:.33}
 html,body{background:#020a1a;font-family:var(--ui-font)}
@@ -229,7 +240,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 (function(){
 "use strict";
 const PAGES=["dashboard","chat","model","server","api","settings","logs"];
-const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API Tools",settings:"Setting",logs:"Log"};
+const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API",settings:"Setting",logs:"Log"};
 const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null,chatDrawerOpen:false};
 const $=id=>document.getElementById(id);
 const panel=$("panel"),scroll=$("scrollArea"),art=$("artboard");
@@ -520,13 +531,30 @@ function renderServer(){
 }
 function renderApi(){
  const apiOn=!!state.settings.apiKeyEnabled,mcpOn=!!state.settings.mcpEnabled,toolsOn=!!state.settings.toolsEnabled;
- const key=state.apiKey||"";
- const addr=state.settings.mcpAddress||"Not configured in Settings";
- return card("API Key",'<div class="row"><span>کلید محلی</span><label class="switch"><input type="checkbox" data-setting="apiKeyEnabled" '+(apiOn?"checked":"")+'><span></span></label></div><div class="field"><label>Generated key</label><input id="apiKeyDisplay" readonly type="password" value="'+esc(key)+'" placeholder="No key generated"></div>')+
- card("Key management",'<div class="row"><button class="btn" data-action="generateKey">Generate</button><button class="btn secondary" data-action="showKey">Show / Hide</button><button class="btn secondary" data-action="copyKey">Copy</button></div><div class="notice warn">این نسخه هنوز Local REST API را ارائه نمی‌کند؛ کلید فعلاً ذخیره می‌شود و endpoint قابل فراخوانی نیست.</div>')+
- card("MCP",'<div class="row"><b>Enable MCP</b><label class="switch"><input type="checkbox" data-setting="mcpEnabled" '+(mcpOn?"checked":"")+'><span></span></label></div><div class="muted">فقط وضعیت روشن/خاموش در این صفحه کنترل می‌شود.</div>')+
- card("MCP connection details",'<div class="kv"><span>Server address</span><b style="max-width:130px;text-align:left;overflow-wrap:anywhere">'+esc(addr)+'</b></div><div class="muted">Transport، احراز هویت و مجوزها در Settings تنظیم می‌شوند.</div><div class="notice warn">MCP client/transport هنوز به موتور متصل نشده است؛ آدرس و تنظیمات ذخیره می‌شوند اما اتصال واقعی انجام نمی‌شود.</div><button class="btn secondary" data-go="settings">Open MCP settings</button>')+
- card("Tools",'<div class="row"><b>Enable Tools</b><label class="switch"><input type="checkbox" data-setting="toolsEnabled" '+(toolsOn?"checked":"")+'><span></span></label></div><div class="row"><span class="muted">Saved preference</span><span class="badge warn" data-setting-status="toolsEnabled">Preference: '+(toolsOn?"On":"Off")+'</span></div><div class="kv"><span>Runtime status</span><b class="badge warn">Not connected</b></div><hr><b>Tool access information</b><div class="kv"><span>Web & Research</span><b>Network access · planned</b></div><div class="kv"><span>Phone files</span><b>User-selected files · planned</b></div><div class="kv"><span>Media & Apps</span><b>Model-dependent · planned</b></div><div class="kv"><span>Device & System</span><b>Read-only first · planned</b></div><div class="notice warn">این کلید فعلاً فقط ترجیح کاربر را ذخیره می‌کند. تا زمان پیاده‌سازی Tool Registry هیچ ابزاری اجرا نمی‌شود و هیچ دسترسی‌ای به دستگاه داده نمی‌شود.</div><button class="btn secondary" data-go="settings">Manage permissions</button>');
+ const key=state.apiKey||"",addr=state.settings.mcpAddress||"",transport=state.settings.mcpTransport||"streamable-http",token=state.settings.mcpToken||"";
+ const opt=(v,t)=>'<option value="'+v+'" '+(transport===v?"selected":"")+'>'+t+'</option>';
+ return card("API & MCP",
+ '<div class="api-section"><div class="api-section-heading">LOCAL REST API</div>'+
+ '<div class="api-status-row"><b>API service<small>Local HTTP access for compatible clients</small></b><span class="badge warn">Not implemented</span></div>'+
+ '<div class="row"><span>Enable API access</span><label class="switch"><input type="checkbox" data-setting="apiKeyEnabled" '+(apiOn?"checked":"")+'><span></span></label></div>'+
+ '<div class="field"><label>API authentication key</label><input id="apiKeyDisplay" readonly type="password" value="'+esc(key)+'" placeholder="Generate an access key"></div>'+
+ '<div class="api-action-grid"><button class="btn" data-action="generateKey">Generate key</button><button class="btn secondary" data-action="showKey">Show / Hide</button><button class="btn secondary" data-action="copyKey">Copy key</button></div>'+
+ '<div class="api-detail"><span>Endpoint</span><b>Unavailable in this build</b></div><div class="api-detail"><span>Authentication</span><b>Bearer key · planned</b></div>'+
+ '<div class="notice warn">کلید و وضعیت فعال‌سازی ذخیره می‌شوند؛ سرویس REST و endpoint هنوز پیاده‌سازی نشده‌اند. روشن‌کردن این گزینه به‌تنهایی دسترسی API ایجاد نمی‌کند.</div></div>'+
+ '<div class="api-section"><div class="api-section-heading">MODEL CONTEXT PROTOCOL (MCP)</div>'+
+ '<div class="api-status-row"><b>MCP client<small>Connect servers and discover tools</small></b><span class="badge warn">Not connected</span></div>'+
+ '<div class="row"><span>Enable MCP</span><label class="switch"><input type="checkbox" data-setting="mcpEnabled" '+(mcpOn?"checked":"")+'><span></span></label></div>'+
+ '<div class="field"><label>MCP server address</label><input data-setting-text="mcpAddress" inputmode="url" value="'+esc(addr)+'" placeholder="https://server.example.com/mcp"></div>'+
+ '<div class="field"><label>Transport protocol</label><select data-setting-select="mcpTransport">'+opt("streamable-http","Streamable HTTP")+opt("sse","Server-Sent Events (SSE)")+opt("stdio","Local stdio · unavailable on Android")+'</select></div>'+
+ '<div class="field"><label>Authentication token <span class="muted">(optional)</span></label><input data-setting-text="mcpToken" type="password" autocomplete="off" value="'+esc(token)+'" placeholder="Bearer token"></div>'+
+ '<div class="api-detail"><span>Connection status</span><b>Not connected</b></div><div class="api-detail"><span>Tool discovery</span><b>Not implemented</b></div>'+
+ '<div class="notice warn">آدرس، پروتکل و توکن فقط محلی ذخیره می‌شوند؛ اتصال MCP و دریافت ابزارها هنوز پیاده‌سازی نشده‌اند.</div></div>'+
+ '<div class="api-section"><div class="api-section-heading">TOOL ACCESS & PERMISSIONS</div>'+
+ '<div class="row"><span>Allow model tools</span><label class="switch"><input type="checkbox" data-setting="toolsEnabled" '+(toolsOn?"checked":"")+'><span></span></label></div>'+
+ '<div class="api-detail"><span>Web & Research</span><b>Not connected</b></div><div class="api-detail"><span>Files & Documents</span><b>Not connected</b></div><div class="api-detail"><span>Media & Apps</span><b>Not connected</b></div><div class="api-detail"><span>Device & System</span><b>Not connected</b></div>'+
+ '<div class="notice">این گزینه فقط ترجیح کاربر را ذخیره می‌کند. هیچ ابزار یا دسترسی دستگاهی تا زمان پیاده‌سازی و تأیید کاربر اجرا نمی‌شود.</div></div>'+
+ '<div class="api-footer"><span class="muted">تنظیمات هنگام تغییر ذخیره می‌شوند.</span><button class="btn secondary" data-action="saveAllSettings">Save settings</button></div>',
+ "api-glass-card");
 }
 function chatCapabilities(){
  const active=state.snapshot.activeModel||"",probe=state.snapshot.multimodalProbe||{};
