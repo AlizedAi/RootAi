@@ -171,7 +171,8 @@ class MainActivity : AppCompatActivity() {
             systemPrompt = m.optString("systemPrompt", ""),
             computeMode = settings().optString("computeMode", "auto"),
             gpuLayers = settings().optInt("gpuLayers", 20).coerceIn(1, 999),
-            fallbackToCpu = settings().optBoolean("gpuFallbackToCpu", true)
+            fallbackToCpu = settings().optBoolean("gpuFallbackToCpu", true),
+            gpuBackend = settings().optString("gpuBackend", "auto")
         )
     }
 
@@ -282,12 +283,13 @@ class MainActivity : AppCompatActivity() {
         val systemPrompt = listOf(alwaysOn, config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
         if (systemPrompt.isNotBlank()) engine.setSystemPrompt(systemPrompt)
         val backend = engine.backendInfo()
-        val gpuAvailable = backend.isNotBlank() && !backend.equals("CPU only", true) &&
+        val backendDetected = backend.isNotBlank() && !backend.equals("CPU only", true) &&
             !backend.equals("CPU", true) && !backend.equals("Unavailable", true) &&
             !backend.equals("Not initialized", true)
+        val gpuAvailable = backendDetected && (config.gpuBackend.equals("auto", true) || backend.contains(config.gpuBackend, true))
         val activeComputeMode = when (config.computeMode.lowercase(Locale.ROOT)) {
             "gpu" -> "GPU"
-            "hybrid" -> "CPU + GPU"
+            "hybrid" -> if (gpuAvailable) "CPU + GPU" else "CPU"
             "auto" -> if (gpuAvailable) "CPU + GPU" else "CPU"
             else -> "CPU"
         }
@@ -362,7 +364,9 @@ class MainActivity : AppCompatActivity() {
         val profile = activeProfile()
         val engineState = inference?.state?.value?.javaClass?.simpleName ?: "NotInitialized"
         val backendInfo = try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
-        val gpuAvailable = backendInfo.isNotBlank() && !backendInfo.equals("CPU only", true) && !backendInfo.equals("CPU", true) && !backendInfo.equals("Unavailable", true) && !backendInfo.equals("Not initialized", true)
+        val backendDetected = backendInfo.isNotBlank() && !backendInfo.equals("CPU only", true) && !backendInfo.equals("CPU", true) && !backendInfo.equals("Unavailable", true) && !backendInfo.equals("Not initialized", true)
+        val selectedBackend = settings().optString("gpuBackend", "auto")
+        val gpuAvailable = backendDetected && (selectedBackend.equals("auto", true) || backendInfo.contains(selectedBackend, true))
         val result = JSONObject()
             .put("models", modelRows)
             .put("activeModel", if (loaded) lastModel else "")
