@@ -125,6 +125,23 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 .dashboard-shortcut{position:absolute}
 #toast{z-index:30}
 
+
+/* Dashboard: three swipeable sub-pages contained by the existing glass panel. */
+#panel.no-header #scrollArea{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;}
+#panel.no-header #scrollArea:has(.dash-track){padding:10px 9px 38px;}
+.dash-track{display:flex;width:300%;align-items:flex-start;transform:translateX(calc(var(--dash-index,0) * -33.333333%));transition:transform .28s ease;will-change:transform;}
+.dash-page{flex:0 0 33.333333%;width:33.333333%;min-width:0;padding:0 2px 8px;overflow-wrap:anywhere;}
+.dash-page-title{margin:0 0 10px;padding:2px 0 8px;text-align:center;font-size:17px;font-weight:600;letter-spacing:1px;color:#a9d9ff;text-shadow:0 0 8px #147eff;border-bottom:1px solid rgba(190,225,255,.25);}
+.dash-intro{text-align:center;padding:7px 5px 10px;}
+.dash-brand{font-size:23px;font-weight:700;letter-spacing:3px;color:#eaf7ff;text-shadow:0 0 10px #168cff;}
+.dash-brand span{color:#35dfff;}
+.dash-intro p,.dash-page .card p{margin:6px 0;color:#c7dff5;line-height:1.8;font-size:10px;}
+.dash-steps{margin:5px 0;padding:0 17px 0 2px;color:#c7dff5;font-size:10px;line-height:1.9;}
+.dash-steps li{margin:0 0 5px;padding-right:2px;}
+.dash-footnote{text-align:center;color:#9ebbd5;font-size:9px;padding:5px 0 9px;}
+.dash-pagination{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:7px;pointer-events:none;}
+.dash-dot{width:6px;height:6px;border-radius:50%;background:rgba(180,215,245,.35);box-shadow:0 0 5px rgba(30,145,255,.2);}
+.dash-dot.active{width:17px;border-radius:8px;background:#59caff;box-shadow:0 0 8px #168cff;}
 </style>
 </head>
 <body>
@@ -151,7 +168,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 "use strict";
 const PAGES=["dashboard","chat","model","server","api","settings","logs"];
 const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API Tools",settings:"Setting",logs:"Log"};
-const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:""};
+const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0};
 const $=id=>document.getElementById(id);
 const panel=$("panel"),scroll=$("scrollArea"),art=$("artboard");
 const fallback={
@@ -252,13 +269,23 @@ function renderDashboard(){
  const s=state.snapshot,available=s.availableRam||0,total=s.totalRam||0,used=total?Math.max(0,total-available):0;
  const pct=total?Math.round(used/total*100):0;
  const active=s.activeModel||"بدون مدل فعال";
- const mode=state.settings.agentMode||"hybrid";
- const recommendation=available>5*1024**3?"Local":available>2*1024**3?"Hybrid":"Cloud";
- return card("وضعیت دستگاه",'<div class="grid2"><div class="metric"><span class="muted">RAM available</span><strong>'+bytes(available)+'</strong></div><div class="metric"><span class="muted">RAM used</span><strong>'+(total?pct+"%":"—")+'</strong></div><div class="metric"><span class="muted">CPU cores</span><strong>'+esc(s.cpuCores||"—")+'</strong></div><div class="metric"><span class="muted">Engine</span><strong>'+esc(s.engineState||"—")+'</strong></div></div><div class="kv"><span>Backend</span><b>'+esc(s.backend||"Not available")+'</b></div>')+
- card("مدل و سرور فعال",'<div class="kv"><span>Model</span><b>'+esc(active)+'</b></div><div class="kv"><span>Server</span><b>'+esc(s.activeServerName||"Not selected")+'</b></div><div class="row"><button class="btn secondary" data-go="model">مدیریت مدل‌ها</button><button class="btn secondary" data-go="server">مدیریت سرور</button></div>')+
- card("Agent Mode Advisor",'<div class="row"><span>حالت انتخابی</span><span class="badge">'+esc(mode.toUpperCase())+'</span></div><div class="kv"><span>پیشنهاد براساس RAM</span><b>'+recommendation+'</b></div><div class="muted">این فقط پیشنهاد است و حالت انتخابی شما را تغییر نمی‌دهد.</div><button class="btn secondary" data-go="settings">تنظیم Agent</button>')+
- card("دسترسی سریع",'<div class="grid2"><button class="btn secondary" data-go="chat">Chat</button><button class="btn secondary" data-go="api">API & Tools</button><button class="btn secondary" data-go="settings">Settings</button><button class="btn secondary" data-go="logs">Logs</button></div>')+
- card("Resource telemetry",'<div class="grid2"><div class="metric"><span class="muted">CPU load</span><strong>Not measured</strong></div><div class="metric"><span class="muted">Thermal state</span><strong>Not connected</strong></div></div><div class="notice warn">پایش لحظه‌ای CPU/دما و Resource Governor هنوز به این نسخه متصل نشده‌اند.</div>');
+ const compute=s.activeComputeMode||s.computeMode||"نامشخص";
+ const modelActive=(s.models||[]).find(m=>m.active);
+ const version=s.appVersion||s.versionName||"در دسترس نیست";
+ const about='<div class="dash-intro"><div class="dash-brand">ROOT <span>AI</span></div><p>دستیار هوش مصنوعی با تمرکز بر اجرای مدل‌ها و پردازش محلی روی دستگاه شما.</p></div>'+
+  card("درباره نرم‌افزار",'<p>Root Ai بستری برای مدیریت مدل‌های هوش مصنوعی، گفت‌وگو با مدل بارگذاری‌شده و اتصال به سرویس‌های سازگار است.</p><p class="muted">قابلیت‌های قابل استفاده به مدل انتخاب‌شده، سخت‌افزار دستگاه و اجزای فعال برنامه بستگی دارند.</p>')+
+  card("اطلاعات برنامه",'<div class="kv"><span>نام نرم‌افزار</span><b>Root Ai</b></div><div class="kv"><span>نسخه</span><b>'+esc(version)+'</b></div><div class="kv"><span>سازنده</span><b>Root Ai</b></div><div class="kv"><span>موتور هوش مصنوعی</span><b>llama.cpp</b></div>')+
+  '<div class="dash-footnote">برای مشاهده راهنمای استفاده، صفحه بعد را باز کنید.</div>';
+ const hints=card("افزودن مدل",'<ol class="dash-steps"><li>وارد صفحه <b>Models</b> شوید.</li><li>گزینه Import را بزنید و فایل مدل با فرمت <b>GGUF</b> را انتخاب کنید.</li><li>پس از اضافه‌شدن مدل، دکمه Load را بزنید تا بارگذاری شود.</li></ol>')+
+  card("شروع گفت‌وگو",'<ol class="dash-steps"><li>پس از بارگذاری موفق مدل، وارد صفحه <b>Chat</b> شوید.</li><li>پیام خود را در کادر پایین صفحه بنویسید و ارسال کنید.</li><li>برای تغییر رفتار مدل، تنظیمات همان مدل را در صفحه Models بررسی کنید.</li></ol>')+
+  card("نکته‌ها",'<ul class="dash-steps"><li>فضای RAM آزاد و اندازه مدل روی سرعت و امکان بارگذاری اثر دارند.</li><li>تا زمانی که مدل بارگذاری نشده باشد، گفت‌وگوی محلی در دسترس نیست.</li><li>برای اتصال به سرویس بیرونی، تنظیمات صفحه Server را بررسی کنید.</li></ul>');
+ const dashboard=card("وضعیت حافظه",'<div class="grid2"><div class="metric"><span class="muted">RAM آزاد</span><strong>'+bytes(available)+'</strong></div><div class="metric"><span class="muted">RAM مصرف‌شده</span><strong>'+(total?bytes(used):"—")+'</strong></div><div class="metric"><span class="muted">RAM کل</span><strong>'+bytes(total)+'</strong></div><div class="metric"><span class="muted">درصد مصرف</span><strong>'+(total?pct+"%":"—")+'</strong></div></div>')+
+  card("مدل بارگذاری‌شده",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>وضعیت</span><b>'+(modelActive?"Loaded":"بارگذاری نشده")+'</b></div><button class="btn secondary" data-go="model">مدیریت مدل‌ها</button>')+
+  card("حالت پردازش",'<div class="kv"><span>محل اجرا</span><b>'+esc(String(compute).toUpperCase())+'</b></div><div class="muted">نمایش CPU یا GPU پس از اتصال گزارش دقیق موتور تکمیل می‌شود.</div>')+
+  card("وضعیت موتور",'<div class="kv"><span>Engine</span><b>'+esc(s.engineState||"نامشخص")+'</b></div><div class="kv"><span>Backend</span><b>'+esc(s.backend||"نامشخص")+'</b></div><div class="kv"><span>هسته‌های CPU</span><b>'+esc(s.cpuCores||"—")+'</b></div>')+
+  '<div class="row"><button class="btn secondary" data-go="chat">رفتن به Chat</button><button class="btn secondary" data-go="server">تنظیم Server</button></div>';
+ const pages=[{name:"About",body:about},{name:"HINT",body:hints},{name:"Dashboard",body:dashboard}];
+ return '<div class="dash-track" id="dashTrack" style="--dash-index:'+state.dashboardSlide+'">'+pages.map((p,i)=>'<section class="dash-page" aria-label="'+p.name+'"><div class="dash-page-title">'+p.name+'</div>'+p.body+'</section>').join("")+'</div><div class="dash-pagination" aria-label="Dashboard pages">'+pages.map((p,i)=>'<span class="dash-dot '+(i===state.dashboardSlide?"active":"")+'"></span>').join("")+'</div>';
 }
 function modelConfig(name){
  return Object.assign({temperature:.3,topP:.95,topK:40,repeatPenalty:1.05,contextSize:8192,threads:4,maxTokens:Number(state.settings.maxTokens||512),seed:-1,systemPrompt:"",computeMode:"cpu",gpuLayers:20},state.modelSettings[name]||{});
@@ -450,6 +477,11 @@ document.addEventListener("change",e=>{
 $("sendButton").addEventListener("click",sendChat);
 $("sessionButton").addEventListener("click",()=>{if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();});
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});
+
+// Horizontal page-turn gestures are enabled only inside the Dashboard frame.
+let dashGesture=null;
+scroll.addEventListener("pointerdown",e=>{if(state.page==="dashboard"&&e.pointerType!=="mouse")dashGesture={x:e.clientX,y:e.clientY};},{passive:true});
+document.addEventListener("pointerup",e=>{if(!dashGesture||state.page!=="dashboard")return;const dx=e.clientX-dashGesture.x,dy=e.clientY-dashGesture.y;dashGesture=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.25){state.dashboardSlide=Math.max(0,Math.min(2,state.dashboardSlide+(dx<0?1:-1)));render();scroll.scrollTop=0;}},{passive:true});
 refreshSnapshot();
 state.page=PAGES.includes(location.hash.replace("#",""))?location.hash.replace("#",""):"dashboard";
 if(state.settings.direction==="rtl"||(state.settings.direction==="auto"&&["fa","ar"].includes(state.settings.language)))document.documentElement.dir="rtl";
