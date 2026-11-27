@@ -282,7 +282,7 @@ function panelMode(page){
  if(page==="model"){
   $("headerActions").innerHTML='<button class="btn small" data-action="pickModel" aria-label="Import model">＋</button>';
  }
- if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button>';renderChatAttachmentSheet();}
+ if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button><button class="btn small secondary" data-action="chatSessions" aria-label="Conversations" title="Conversations">☷</button>';renderChatAttachmentSheet();}
 }
 function card(title,body,extra=""){return '<section class="card '+extra+'">'+(title?'<div class="card-title">'+title+'</div>':"")+body+'</section>';}
 function switchRow(label,key,disabled=false,description=""){
@@ -476,7 +476,7 @@ function renderApi(){
 function chatCapabilities(){
  const active=state.snapshot.activeModel||"",probe=state.snapshot.multimodalProbe||{};
  const verified=!!active&&state.snapshot.multimodalProbeModel===active&&state.snapshot.multimodalProbeProjector===(state.snapshot.projectorName||"")&&probe.compatible===true&&(state.settings.chatMode||"local")==="local";
- return {image:verified&&probe.image===true,video:verified&&probe.video===true,file:verified&&probe.file===true,tools:Array.isArray(state.snapshot.availableTools)?state.snapshot.availableTools:[]};
+ return {image:verified&&probe.vision===true,video:false,file:false,tools:Array.isArray(state.snapshot.availableTools)?state.snapshot.availableTools:[]};
 }
 function renderChatAttachmentSheet(){
  const sheet=$("chatAttachmentSheet");if(!sheet)return;
