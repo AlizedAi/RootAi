@@ -128,9 +128,8 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 
 /* Dashboard: three swipeable sub-pages contained by the existing glass panel. */
 #panel.no-header #scrollArea{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;}
-#panel.no-header #scrollArea:has(.dash-track){padding:10px 9px 38px;}
-.dash-track{display:flex;width:300%;align-items:flex-start;transform:translateX(calc(var(--dash-index,0) * -33.333333%));transition:transform .28s ease;will-change:transform;}
-.dash-page{flex:0 0 33.333333%;width:33.333333%;min-width:0;padding:0 2px 8px;overflow-wrap:anywhere;}
+.dash-track{direction:ltr;display:flex;width:300%;align-items:flex-start;transform:translateX(calc(var(--dash-index,0) * -33.333333%));transition:transform .28s ease;will-change:transform;}
+.dash-page{direction:rtl;flex:0 0 33.333333%;width:33.333333%;min-width:0;padding:0 2px 8px;overflow-wrap:anywhere;}
 .dash-page-title{margin:0 0 10px;padding:2px 0 8px;text-align:center;font-size:17px;font-weight:600;letter-spacing:1px;color:#a9d9ff;text-shadow:0 0 8px #147eff;border-bottom:1px solid rgba(190,225,255,.25);}
 .dash-intro{text-align:center;padding:7px 5px 10px;}
 .dash-brand{font-size:23px;font-weight:700;letter-spacing:3px;color:#eaf7ff;text-shadow:0 0 10px #168cff;}
