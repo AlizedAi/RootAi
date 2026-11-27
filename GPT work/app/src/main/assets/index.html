@@ -102,7 +102,7 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 
 
 /* Server page: one scroll-friendly glass panel, matching the Models screen. */
-.server-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:12px;overflow:visible}
+.server-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:12px;overflow:visible}
 .server-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px}
 .server-section{padding:9px 0;border-top:1px solid rgba(145,194,232,.2)}
 .server-section:first-of-type{border-top:0;padding-top:2px}
@@ -127,7 +127,7 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* Settings page: nested translucent glass cards inside a scrollable master panel */
-.settings-glass-card.card{height:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.42) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:11px}
+.settings-glass-card.card{height:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.42) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:11px}
 .settings-glass-card::-webkit-scrollbar{width:4px}.settings-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.42);border-radius:8px}
 .settings-glass-card>.card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin:0 0 8px}
 .settings-section-card.card{background:linear-gradient(145deg,rgba(20,55,88,.42),rgba(6,23,43,.35));border:1px solid rgba(132,192,235,.28);border-radius:11px;padding:9px;margin:0 0 8px;box-shadow:inset 0 1px 9px rgba(255,255,255,.055),0 3px 12px rgba(0,0,0,.1);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
@@ -139,7 +139,7 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 .settings-save-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 2px}.settings-save-row .btn{flex:none}
 
 /* API & MCP scrollable glass card */
-.api-glass-card.card{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.45) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:12px}
+.api-glass-card.card{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.45) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:12px}
 .api-glass-card::-webkit-scrollbar{width:4px}.api-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.4);border-radius:8px}
 .api-glass-card>.card-title{font-size:12px;color:#e8f7ff;margin-bottom:8px}.api-section{padding:10px 0;border-top:1px solid rgba(145,194,232,.2)}.api-section:first-of-type{border-top:0;padding-top:2px}
 .api-section-heading{font-size:10px;font-weight:700;color:#8fd5ff;margin:0 0 9px}.api-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid rgba(130,192,238,.25);border-radius:10px;background:rgba(56,119,171,.12);font-size:10px}
@@ -169,7 +169,12 @@ html,body{background:#020a1a;font-family:var(--ui-font)}
 #panel.chat{background:linear-gradient(135deg,rgba(160,194,235,.23),rgba(64,111,171,.15));border:1px solid rgba(185,220,255,.38);box-shadow:inset 0 1px 8px rgba(255,255,255,.13),0 0 12px rgba(0,114,255,.18);backdrop-filter:blur(3px)}
 #panel.chat #pageHeader{top:-53px;height:36px;border:1px solid rgba(190,225,255,.48);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.34),rgba(94,138,193,.17))}
 #panel.chat #scrollArea{height:100%;padding:9px 9px 55px}
-#panel.chat #composer{position:absolute;left:8px;right:8px;bottom:8px;height:auto;min-height:42px;display:flex;flex-direction:column;gap:4px;padding:5px 6px;border:1px solid rgba(190,220,255,.4);border-radius:18px;background:rgba(27,58,91,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:12}#panel.chat #scrollArea{padding-bottom:64px}#panel.chat #pageHeader{justify-content:space-between;padding:4px 9px}#panel.chat #pageHeader .head-title{max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px;color:#dff3ff}#panel.chat #headerActions{position:absolute;right:5px;top:5px}#panel.chat #headerActions button{min-width:30px;height:25px;padding:0 7px}.composer-row{width:100%;display:flex;align-items:flex-end;gap:5px}#chatInput{flex:1;min-width:0;width:auto;resize:none;overflow-y:auto;min-height:30px;max-height:88px;height:30px;line-height:1.45;padding:6px 8px;border:0;background:rgba(4,17,33,.3);border-radius:12px;font-size:11px}#chatInput:focus{box-shadow:none}#mediaButton,#micButton{width:30px;min-width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:14px}#sendButton{width:31px;min-width:31px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:15px}#chatAttachmentSheet{position:absolute;left:8px;right:8px;bottom:57px;z-index:11;max-height:210px;overflow:auto;padding:10px;border:1px solid rgba(163,211,255,.48);border-radius:16px;background:rgba(5,19,39,.96);box-shadow:0 8px 24px rgba(0,0,0,.38);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:chatSheetUp .18s ease-out}#chatAttachmentSheet .sheet-title{font-size:11px;color:#dff4ff;margin:0 0 8px}#chatAttachmentSheet .sheet-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#chatAttachmentSheet .sheet-option{min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:11px;background:rgba(67,119,171,.22);border:1px solid rgba(145,199,242,.3);font-size:10px}#chatAttachmentPreview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:8px;background:rgba(64,139,198,.22);font-size:9px;color:#dff4ff}#chatAttachmentPreview[hidden],#chatAttachmentSheet[hidden]{display:none!important}@keyframes chatSheetUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+#panel.chat #composer{position:absolute;left:8px;right:8px;bottom:8px;height:auto;min-height:42px;display:flex;flex-direction:column;gap:4px;padding:5px 6px;border:1px solid rgba(190,220,255,.4);border-radius:18px;background:rgba(27,58,91,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:12}#panel.chat #scrollArea{padding-bottom:64px}
+#panel.chat #scrollArea{padding-bottom:108px}
+#panel.chat #composer{bottom:48px}
+#conversationBar{position:absolute;left:8px;right:8px;bottom:7px;height:33px;display:flex;align-items:center;justify-content:center;padding:2px 5px;border:1px solid rgba(190,220,255,.4);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.28),rgba(76,124,180,.2));box-shadow:inset 0 1px 6px rgba(255,255,255,.12);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:13}
+#conversationBar[hidden]{display:none!important}
+#sessionButton{width:100%;height:27px;min-height:27px;padding:3px 10px;font-size:9px;letter-spacing:.35px}#panel.chat #pageHeader{justify-content:space-between;padding:4px 9px}#panel.chat #pageHeader .head-title{max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px;color:#dff3ff}#panel.chat #headerActions{position:absolute;right:5px;top:5px}#panel.chat #headerActions button{min-width:30px;height:25px;padding:0 7px}.composer-row{width:100%;display:flex;align-items:flex-end;gap:5px}#chatInput{flex:1;min-width:0;width:auto;resize:none;overflow-y:auto;min-height:30px;max-height:88px;height:30px;line-height:1.45;padding:6px 8px;border:0;background:rgba(4,17,33,.3);border-radius:12px;font-size:11px}#chatInput:focus{box-shadow:none}#mediaButton,#micButton{width:30px;min-width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:14px}#sendButton{width:31px;min-width:31px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:15px}#chatAttachmentSheet{position:absolute;left:8px;right:8px;bottom:57px;z-index:11;max-height:210px;overflow:auto;padding:10px;border:1px solid rgba(163,211,255,.48);border-radius:16px;background:rgba(5,19,39,.96);box-shadow:0 8px 24px rgba(0,0,0,.38);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:chatSheetUp .18s ease-out}#chatAttachmentSheet .sheet-title{font-size:11px;color:#dff4ff;margin:0 0 8px}#chatAttachmentSheet .sheet-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#chatAttachmentSheet .sheet-option{min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:11px;background:rgba(67,119,171,.22);border:1px solid rgba(145,199,242,.3);font-size:10px}#chatAttachmentPreview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:8px;background:rgba(64,139,198,.22);font-size:9px;color:#dff4ff}#chatAttachmentPreview[hidden],#chatAttachmentSheet[hidden]{display:none!important}@keyframes chatSheetUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 .card{border:1px solid rgba(185,220,255,.32);border-radius:13px;background:rgba(7,24,47,.47);box-shadow:inset 0 1px 8px rgba(255,255,255,.08),0 0 10px rgba(0,130,255,.1);backdrop-filter:blur(3px)}
 .metric{background:rgba(10,31,58,.48);border-color:rgba(83,163,244,.3)}
 input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255,.3)}
@@ -206,7 +211,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 .model-setting-heading{font-size:11px;font-weight:700;color:#8fd5ff;margin:0 0 8px;letter-spacing:.25px;}
 .model-setting-check{padding:5px 0;border-bottom:1px solid rgba(145,194,232,.1);}
 .model-import-hint{color:#b9d7ef;font-size:10px;line-height:1.8;margin:0 1px 9px;text-align:center;}
-.model-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.53),rgba(5,17,34,.42));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:11px;}
+.model-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.53),rgba(5,17,34,.42));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:11px;}
 .model-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px;}
 .model-empty{min-height:95px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#e3f4ff;font-size:11px;}
 .model-empty-icon{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(118,205,255,.6);color:#b9eaff;font-size:21px;background:rgba(69,156,220,.13);}
@@ -229,7 +234,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 </head>
 <body>
 <main id="stage" aria-label="Root AI">
-<div class="brand-mark" id="brand-mark" data-go="dashboard" role="button" tabindex="0" aria-label="Root Ai logo — Dashboard"><svg viewBox="0 0 100 72" role="img" aria-hidden="true">
+<div class="brand-mark" id="brand-mark" data-action="brandNavigation" role="button" tabindex="0" aria-label="Root Ai logo — Log"><svg viewBox="0 0 100 72" role="img" aria-hidden="true">
     <defs><radialGradient id="orb"><stop stop-color="#8cfaff"/><stop offset=".48" stop-color="#087cff"/><stop offset="1" stop-color="#061a67"/></radialGradient><linearGradient id="orbit" x2="1" y2="1"><stop stop-color="#04f4ff"/><stop offset=".55" stop-color="#367eff"/><stop offset="1" stop-color="#d2fbff"/></linearGradient></defs>
     <circle cx="50" cy="35" r="27" fill="url(#orb)" stroke="#18cfff" stroke-width="1.8"/>
     <g fill="none" stroke="#6beaff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -241,7 +246,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 <section id="panel">
   <header id="pageHeader"><span class="head-title" id="panelTitle">Dashboard</span><span class="header-actions" id="headerActions"></span></header>
   <div id="scrollArea"></div>
-  <div id="chatAttachmentSheet" hidden></div><aside id="chatControlDrawer" aria-label="Chat controls"></aside><div id="composer" hidden><div id="chatAttachmentPreview" hidden></div><div class="composer-row"><button class="btn small secondary" id="mediaButton" type="button" data-action="toggleAttachments" aria-label="Attach">＋</button><textarea id="chatInput" rows="1" maxlength="12000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea><button class="btn small secondary" id="micButton" type="button" data-action="voiceInput" aria-label="Voice input">🎙</button><button class="btn" id="sendButton" type="button" aria-label="Send">➤</button></div></div>
+  <div id="chatAttachmentSheet" hidden></div><aside id="chatControlDrawer" aria-label="Chat controls"></aside><div id="composer" hidden><div id="chatAttachmentPreview" hidden></div><div class="composer-row"><button class="btn small secondary" id="mediaButton" type="button" data-action="toggleAttachments" aria-label="Attach">＋</button><textarea id="chatInput" rows="1" maxlength="12000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea><button class="btn small secondary" id="micButton" type="button" data-action="voiceInput" aria-label="Voice input">🎙</button><button class="btn" id="sendButton" type="button" aria-label="Send">➤</button></div></div><div id="conversationBar" hidden><button class="btn secondary" id="sessionButton" type="button" aria-label="Conversations">Conversations</button></div>
   <div id="toast" role="status"></div>
 </section>
 </main>
@@ -314,7 +319,7 @@ function drawNavigation(){
   };
   const links=["chat","model","server","api","settings"];
   links.forEach((page,i)=>{
-   addHit(276,445+i*55,70,35,page,"Open "+page);
+   addHit(276,457+i*52,70,35,page,"Open "+page);
    const b=$("navHotspots").lastElementChild;
    b.className="nav-hit nav-pill";b.innerHTML=icons[page];
   });
@@ -335,11 +340,11 @@ function panelMode(page){
  if(["dashboard","settings","server","api"].includes(page))panel.classList.add("no-header");
  $("panelTitle").textContent=page==="model"?"Import Models":(TITLES[page]||page);
  $("headerActions").innerHTML="";
- $("composer").hidden=page!=="chat"||state.showSessions;
+ $("composer").hidden=page!=="chat";$("conversationBar").hidden=page!=="chat";
  if(page==="model"){
   $("headerActions").innerHTML='<button class="btn small" data-action="pickModel" aria-label="Import model">＋</button>';
  }
- if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button><button class="btn small secondary" data-action="chatSessions" aria-label="Conversations" title="Conversations">~</button>';renderChatAttachmentSheet();renderChatControlDrawer();}
+ if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button>';renderChatAttachmentSheet();renderChatControlDrawer();}
 }
 function card(title,body,extra=""){return '<section class="card '+extra+'">'+(title?'<div class="card-title">'+title+'</div>':"")+body+'</section>';}
 function switchRow(label,key,disabled=false,description=""){
@@ -590,7 +595,7 @@ function recentMemoryContext(){
  return parts.join("\n\n").slice(0,6500);
 }
 function renderChatControlDrawer(){
- const drawer=$("chatControlDrawer");if(!drawer)return;const composer=$("composer");if(composer)drawer.style.bottom=(composer.offsetHeight+15)+"px";
+ const drawer=$("chatControlDrawer");if(!drawer)return;const composer=$("composer");if(composer)drawer.style.bottom=(composer.offsetHeight+55)+"px";
  const voice=!!native.hasMicrophonePermission(),think=!!state.settings.chatThink,memory=!!state.settings.chatMemory,tools=!!state.settings.chatTools;
  const toggle=(label,key,on,note="")=>'<div class="drawer-toggle"><span>'+label+'</span><label class="switch"><input type="checkbox" data-chat-toggle="'+key+'" '+(on?"checked":"")+'><span></span></label></div>'+(note?'<div class="drawer-note">'+note+'</div>':"");
  const recent=state.sessions.filter(x=>(x.updatedAt||0)>=Date.now()-30*24*60*60*1000).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -728,6 +733,7 @@ function updateSetting(key,value){state.settings[key]=value;saveSettings();}
 function selectedProfile(id){return state.profiles.find(p=>p.id===id);}
 function handleAction(action,el){
  const name=el.dataset.name,id=el.dataset.id;
+ if(action==="brandNavigation"){navigate(state.page==="logs"?"dashboard":"logs");return;}
  if(action==="openComputeSettings"){state.settingsFocus="compute";navigate("settings");return;}
  if(action==="refreshComputeStatus"){native.refreshBackendInfo();toast("در حال بررسی backend سخت‌افزاری...");return;}
  if(action==="pickModel"){native.pickModel();return;}
@@ -811,6 +817,7 @@ function onNativeEvent(event,data){
 window.RootApp={onNativeEvent,back:function(){if(state.page!=="dashboard")navigate("dashboard");},navigate};
 window.addEventListener("popstate",e=>{state.page=e.state?.page||location.hash.replace("#","")||"dashboard";render();});
 window.addEventListener("resize",fit);if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);
+$("brand-mark").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();navigate(state.page==="logs"?"dashboard":"logs");}});
 document.addEventListener("click",e=>{
  const go=e.target.closest("[data-go]");if(go){navigate(go.dataset.go);return;}
  const action=e.target.closest("[data-action]");if(action){handleAction(action.dataset.action,action);return;}
@@ -826,7 +833,7 @@ document.addEventListener("change",e=>{
  if(t.dataset.modelField&&t.type==="range"){const out=document.querySelector('[data-range-value="'+t.dataset.modelField+'"]');if(out)out.textContent=t.value;}
 });
 $("sendButton").addEventListener("click",sendChat);
-$("sessionButton").addEventListener("click",()=>{if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();});
+$("sessionButton").addEventListener("click",()=>{if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.chatDrawerOpen=!state.chatDrawerOpen;renderChatControlDrawer();});
 $("chatInput").addEventListener("input",resizeChatInput);
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat();}});
 
