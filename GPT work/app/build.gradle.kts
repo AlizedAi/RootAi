@@ -11,8 +11,8 @@ android {
         applicationId = "ai.root.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.0.20"
+        versionCode = 81
+        versionName = "1.0.81"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
