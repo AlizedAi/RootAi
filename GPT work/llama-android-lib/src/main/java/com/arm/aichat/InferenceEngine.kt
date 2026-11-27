@@ -17,8 +17,9 @@ data class ModelInferenceConfig(
     val seed: Int = -1,
     val maxTokens: Int = 512,
     val systemPrompt: String = "",
-    val computeMode: String = "cpu",
+    val computeMode: String = "auto",
     val gpuLayers: Int = 20,
+    val fallbackToCpu: Boolean = true,
 )
 
 interface InferenceEngine {
