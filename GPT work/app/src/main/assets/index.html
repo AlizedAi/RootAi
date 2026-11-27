@@ -30,7 +30,7 @@ body{position:fixed;inset:0}
 #panel.chat{background:rgba(3,14,29,.2);border-color:transparent;box-shadow:none;backdrop-filter:none}
 #panel.chat #pageHeader{height:35px;border:0;background:rgba(5,17,34,.7);border-radius:12px 12px 0 0}
 #panel.chat #scrollArea{height:calc(100% - 82px);padding:7px 9px}
-#panel.chat #composer{position:absolute;left:9px;right:9px;bottom:8px;height:37px;display:flex;gap:5px;align-items:center;padding:4px 6px;border:1px solid var(--line);border-radius:20px;background:rgba(16,42,72,.92)}
+#panel.chat #composer[hidden]{display:none!important}#panel.chat #composer{position:absolute;left:9px;right:9px;bottom:8px;height:37px;display:flex;gap:5px;align-items:center;padding:4px 6px;border:1px solid var(--line);border-radius:20px;background:rgba(16,42,72,.92)}
 .card{border:1px solid rgba(84,169,255,.4);border-radius:13px;background:rgba(7,24,47,.82);padding:9px;margin:0 0 8px;box-shadow:inset 0 0 14px rgba(25,129,255,.06)}
 .card-title{font-weight:700;color:#e5f6ff;font-size:12px;margin-bottom:6px}
 .muted{color:var(--muted);font-size:10px}
@@ -481,6 +481,7 @@ function chatCapabilities(){
 }
 function renderChatAttachmentSheet(){
  const sheet=$("chatAttachmentSheet");if(!sheet)return;
+ const composer=$("composer");if(composer)sheet.style.bottom=(composer.offsetHeight+14)+"px";
  const c=chatCapabilities(),items=[];
  if(c.image)items.push('<button class="sheet-option" data-action="pickChatImage"><span>▧</span><b>Image</b></button>');
  if(c.video)items.push('<button class="sheet-option" data-action="pickChatVideo"><span>▹</span><b>Video</b></button>');
