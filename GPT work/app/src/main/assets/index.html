@@ -302,12 +302,12 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
     <g class="logo-lightning" aria-hidden="true"><path class="bolt left" d="M20 17 10 29 16 31 6 45 22 34 16 32 24 23"/><path class="bolt right" d="M80 17 90 29 84 31 94 45 78 34 84 32 76 23"/></g>
    </svg></div>
 <div id="logBrand" hidden><div id="logBrandLogo" class="log-logo" data-action="brandNavigation" role="button" tabindex="0" aria-label="Root Ai logo — Dashboard"><svg viewBox="0 0 100 72" role="img" aria-hidden="true">
-    <defs><radialGradient id="orb"><stop stop-color="#8cfaff"/><stop offset=".48" stop-color="#087cff"/><stop offset="1" stop-color="#061a67"/></radialGradient><linearGradient id="orbit" x2="1" y2="1"><stop stop-color="#04f4ff"/><stop offset=".55" stop-color="#367eff"/><stop offset="1" stop-color="#d2fbff"/></linearGradient></defs>
-    <circle cx="50" cy="35" r="27" fill="url(#orb)" stroke="#18cfff" stroke-width="1.8"/>
+    <defs><radialGradient id="log-orb"><stop stop-color="#8cfaff"/><stop offset=".48" stop-color="#087cff"/><stop offset="1" stop-color="#061a67"/></radialGradient><linearGradient id="log-orbit" x2="1" y2="1"><stop stop-color="#04f4ff"/><stop offset=".55" stop-color="#367eff"/><stop offset="1" stop-color="#d2fbff"/></linearGradient></defs>
+    <circle cx="50" cy="35" r="27" fill="url(#log-orb)" stroke="#18cfff" stroke-width="1.8"/>
     <g fill="none" stroke="#6beaff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
      <rect x="39" y="22" width="22" height="25" rx="3"/><path d="M44 18v4m6-5v5m6-4v4M44 47v4m6-4v5m6-5v4M35 28h4m-4 7h4m-4 7h4m22-14h4m-4 7h4m-4 7h4"/>
      <path d="M50 26v17m-8-9h8m0-3c-5-6-8 2-5 5m5-5c5-6 8 2 5 5m-5 3c-4 6-7 1-5-2m5 2c4 6 7 1 5-2"/>
-    </g><ellipse cx="50" cy="35" rx="47" ry="13" transform="rotate(-18 50 35)" fill="none" stroke="url(#orbit)" stroke-width="2.2"/>
+    </g><ellipse cx="50" cy="35" rx="47" ry="13" transform="rotate(-18 50 35)" fill="none" stroke="url(#log-orbit)" stroke-width="2.2"/>
    </svg></div><div class="log-wordmark" data-action="brandNavigation" role="button" tabindex="0" aria-label="Back to Dashboard">Root <span>Ai</span></div></div>
 <div id="navHotspots"></div>
 <section id="panel">
@@ -889,6 +889,7 @@ window.RootApp={onNativeEvent,back:function(){if(state.page!=="dashboard")naviga
 window.addEventListener("popstate",e=>{state.page=e.state?.page||location.hash.replace("#","")||"dashboard";render();});
 window.addEventListener("resize",fit);if(window.visualViewport){window.visualViewport.addEventListener("resize",fit);window.visualViewport.addEventListener("scroll",fit);}
 $("brand-mark").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();navigate(state.page==="logs"?"dashboard":"logs");}});
+["logBrandLogo",document.querySelector(".log-wordmark")].forEach(el=>el?.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();navigate("dashboard");}}));
 document.addEventListener("click",e=>{
  const go=e.target.closest("[data-go]");if(go){navigate(go.dataset.go);return;}
  const action=e.target.closest("[data-action]");if(action){handleAction(action.dataset.action,action);return;}
