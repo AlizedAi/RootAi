@@ -346,7 +346,7 @@ function panelMode(page){
 }
 function card(title,body,extra=""){return '<section class="card '+extra+'">'+(title?'<div class="card-title">'+title+'</div>':"")+body+'</section>';}
 function switchRow(label,key,disabled=false,description=""){
- const on=!!state.settings[key];
+ const on=state.settings[key]===undefined?key==="gpuFallbackToCpu":!!state.settings[key];
  return '<div class="row"><div><div>'+esc(label)+'</div>'+(description?'<div class="muted">'+esc(description)+'</div>':"")+'</div><label class="switch"><input type="checkbox" data-setting="'+esc(key)+'" '+(on?"checked":"")+(disabled?" disabled":"")+'><span></span></label></div>';
 }
 function renderDashboard(){
@@ -645,7 +645,7 @@ function renderSettings(){
   select("GPU backend","gpuBackend",[["auto","Automatic"],["vulkan","Vulkan"]],"auto")+
   number("GPU layers to offload","gpuLayers",s.gpuLayers??20,1,999)+
   number("CPU threads","cpuThreads",s.cpuThreads||s.defaultThreads||4,1,16)+
-  switchRow("Fallback to CPU when GPU is unavailable","gpuFallbackToCpu",true,"Applies to Automatic and CPU + GPU modes; GPU-only remains strict")+
+  switchRow("Fallback to CPU when GPU is unavailable","gpuFallbackToCpu",false,"Applies to Automatic and CPU + GPU modes; GPU-only remains strict")+
   '<div class="kv"><span>Detected backend</span><b>'+esc(state.snapshot.backend||"Not initialized")+'</b></div>'+
   '<div class="kv"><span>GPU availability</span><b>'+((state.snapshot.gpuAvailable)?"Available":"Not detected")+'</b></div>'+
   '<div class="notice">Automatic selects Vulkan when a compatible backend is detected; otherwise it uses CPU. GPU-only requires a working Vulkan device. CPU + GPU offloads the selected number of model layers; the remaining work stays on CPU.</div>'+
