@@ -592,7 +592,7 @@ function resizeChatInput(){const i=$("chatInput");if(!i)return;i.style.height="3
 function sendChat(){
  const input=$("chatInput"),typed=input.value.trim();if(state.awaitingReset){toast("در حال آماده‌سازی گفت‌وگوی جدید...");return;}if(state.generating){toast("پاسخ قبلی هنوز در حال تولید است");return;}if(!typed&&!state.pendingChatImage)return;
  const text=typed||(state.pendingChatImage?"Describe the attached image.":"");
- const shown=state.pendingChatImage?"▧ "+state.pendingChatImage.name+"\\n"+text:text,hasImage=!!state.pendingChatImage;
+ const shown=state.pendingChatImage?"▧ "+state.pendingChatImage.name+"\n"+text:text,hasImage=!!state.pendingChatImage;
  state.messages.push({role:"user",text:shown});state.messages.push({role:"assistant",text:""});persistMessages();input.value="";resizeChatInput();state.attachmentOpen=false;renderChatAttachmentSheet();
  state.pendingChatImage=null;updateChatAttachmentPreview();render();if(hasImage)native.sendMessageWithMedia(text);else native.sendMessage(text);
 }
