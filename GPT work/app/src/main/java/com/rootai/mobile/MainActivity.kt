@@ -716,7 +716,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        // Cancel UI/bridge jobs first so an active token flow can leave its collection.
         scope.cancel()
+        sending = false
+        try {
+            inference?.destroy()
+        } catch (failure: Throwable) {
+            appendLog("ERROR", "Inference engine shutdown failed: ${failure.message}")
+        } finally {
+            inference = null
+        }
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.removeJavascriptInterface("RootAI")

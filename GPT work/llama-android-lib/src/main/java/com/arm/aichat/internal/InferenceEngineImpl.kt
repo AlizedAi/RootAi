@@ -129,6 +129,10 @@ internal class InferenceEngineImpl private constructor(
     private var _readyForSystemPrompt = false
     @Volatile
     private var _cancelGeneration = false
+    @Volatile
+    private var nativeLibraryLoaded = false
+    @Volatile
+    private var nativeInitialized = false
 
     /**
      * Single-threaded coroutine dispatcher & scope for LLama asynchronous operations
@@ -146,13 +150,26 @@ internal class InferenceEngineImpl private constructor(
                 _state.value = InferenceEngine.State.Initializing
                 Log.i(TAG, "Loading native library...")
                 System.loadLibrary("ai-chat")
+                nativeLibraryLoaded = true
                 init(nativeLibDir)
+                nativeInitialized = true
                 _state.value = InferenceEngine.State.Initialized
                 Log.i(TAG, "Native library loaded! System info: \n${systemInfo()}")
 
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load native library", e)
+            } catch (e: CancellationException) {
                 throw e
+            } catch (failure: Throwable) {
+                val error = failure as? Exception
+                    ?: RuntimeException("Native inference engine initialization failed", failure)
+                Log.e(TAG, "Failed to load native library", failure)
+                if (nativeLibraryLoaded) {
+                    try { shutdown() } catch (cleanupError: Throwable) {
+                        Log.e(TAG, "Backend cleanup after initialization failure also failed", cleanupError)
+                    }
+                    nativeInitialized = false
+                    nativeLibraryLoaded = false
+                }
+                _state.value = InferenceEngine.State.Error(error)
             }
         }
     }
@@ -227,10 +244,11 @@ internal class InferenceEngineImpl private constructor(
 
                 _cancelGeneration = false
                 _state.value = InferenceEngine.State.ModelReady
-            } catch (e: Exception) {
-                Log.e(TAG, (e.message ?: "Error loading model") + "\n" + pathToModel, e)
-                _state.value = InferenceEngine.State.Error(e)
-                throw e
+            } catch (failure: Throwable) {
+                val error = failure as? Exception ?: RuntimeException("Model loading failed", failure)
+                Log.e(TAG, (error.message ?: "Error loading model") + "\n" + pathToModel, failure)
+                _state.value = InferenceEngine.State.Error(error)
+                throw error
             }
         }
 
@@ -250,28 +268,38 @@ internal class InferenceEngineImpl private constructor(
             Log.i(TAG, "Sending system prompt...")
             _readyForSystemPrompt = false
             _state.value = InferenceEngine.State.ProcessingSystemPrompt
-            processSystemPrompt(prompt).let { result ->
-                if (result != 0) {
-                    RuntimeException("Failed to process system prompt: $result").also {
-                        _state.value = InferenceEngine.State.Error(it)
-                        throw it
-                    }
+            try {
+                processSystemPrompt(prompt).let { result ->
+                    if (result != 0) throw IOException("Failed to process system prompt (code $result)")
                 }
+                Log.i(TAG, "System prompt processed! Awaiting user prompt...")
+                _state.value = InferenceEngine.State.ModelReady
+            } catch (e: CancellationException) {
+                _state.value = InferenceEngine.State.ModelReady
+                throw e
+            } catch (failure: Throwable) {
+                val error = failure as? Exception ?: RuntimeException("System prompt processing failed", failure)
+                _state.value = InferenceEngine.State.Error(error)
+                throw error
             }
-            Log.i(TAG, "System prompt processed! Awaiting user prompt...")
-            _state.value = InferenceEngine.State.ModelReady
         }
 
     override suspend fun resetConversation() = withContext(llamaDispatcher) {
         check(_state.value is InferenceEngine.State.ModelReady) {
             "Cannot reset conversation in ${_state.value.javaClass.simpleName}"
         }
-        resetConversationNative().let { result ->
-            if (result != 0) throw IOException("Native conversation reset failed: $result")
+        try {
+            resetConversationNative().let { result ->
+                if (result != 0) throw IOException("Native conversation reset failed: $result")
+            }
+            _readyForSystemPrompt = true
+            _cancelGeneration = false
+            _state.value = InferenceEngine.State.ModelReady
+        } catch (failure: Throwable) {
+            val error = failure as? Exception ?: RuntimeException("Conversation reset failed", failure)
+            _state.value = InferenceEngine.State.Error(error)
+            throw error
         }
-        _readyForSystemPrompt = true
-        _cancelGeneration = false
-        _state.value = InferenceEngine.State.ModelReady
     }
 
     /**
@@ -293,8 +321,7 @@ internal class InferenceEngineImpl private constructor(
 
             processUserPrompt(message, predictLength).let { result ->
                 if (result != 0) {
-                    Log.e(TAG, "Failed to process user prompt: $result")
-                    return@flow
+                    throw IOException("Failed to process user prompt (native code $result)")
                 }
             }
 
@@ -315,10 +342,11 @@ internal class InferenceEngineImpl private constructor(
             Log.i(TAG, "Assistant generation's flow collection cancelled.")
             _state.value = InferenceEngine.State.ModelReady
             throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during generation!", e)
-            _state.value = InferenceEngine.State.Error(e)
-            throw e
+        } catch (failure: Throwable) {
+            val error = failure as? Exception ?: RuntimeException("Inference generation failed", failure)
+            Log.e(TAG, "Error during generation!", failure)
+            _state.value = InferenceEngine.State.Error(error)
+            throw error
         }
     }.flowOn(llamaDispatcher)
 
@@ -351,10 +379,11 @@ internal class InferenceEngineImpl private constructor(
         } catch (e: CancellationException) {
             _state.value = InferenceEngine.State.ModelReady
             throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during multimodal generation", e)
-            _state.value = InferenceEngine.State.Error(e)
-            throw e
+        } catch (failure: Throwable) {
+            val error = failure as? Exception ?: RuntimeException("Multimodal inference failed", failure)
+            Log.e(TAG, "Error during multimodal generation", failure)
+            _state.value = InferenceEngine.State.Error(error)
+            throw error
         }
     }.flowOn(llamaDispatcher)
 
@@ -369,8 +398,14 @@ internal class InferenceEngineImpl private constructor(
             Log.i(TAG, "Start benchmark (pp: $pp, tg: $tg, pl: $pl, nr: $nr)")
             _readyForSystemPrompt = false   // Just to be safe
             _state.value = InferenceEngine.State.Benchmarking
-            benchModel(pp, tg, pl, nr).also {
-                _state.value = InferenceEngine.State.ModelReady
+            try {
+                benchModel(pp, tg, pl, nr).also {
+                    _state.value = InferenceEngine.State.ModelReady
+                }
+            } catch (failure: Throwable) {
+                val error = failure as? Exception ?: RuntimeException("Model benchmark failed", failure)
+                _state.value = InferenceEngine.State.Error(error)
+                throw error
             }
         }
 
@@ -380,44 +415,53 @@ internal class InferenceEngineImpl private constructor(
     override fun cleanUp() {
         _cancelGeneration = true
         runBlocking(llamaDispatcher) {
-            when (val state = _state.value) {
-                is InferenceEngine.State.ModelReady -> {
-                    Log.i(TAG, "Unloading model and free resources...")
-                    _readyForSystemPrompt = false
-                    _state.value = InferenceEngine.State.UnloadingModel
-
-                    unload()
-
-                    _state.value = InferenceEngine.State.Initialized
-                    Log.i(TAG, "Model unloaded!")
-                    Unit
-                }
-
-                is InferenceEngine.State.Error -> {
-                    Log.i(TAG, "Resetting error states...")
-                    _state.value = InferenceEngine.State.Initialized
-                    Log.i(TAG, "States reset!")
-                    Unit
-                }
-
-                else -> throw IllegalStateException("Cannot unload model in ${state.javaClass.simpleName}")
+            if (!nativeInitialized) {
+                Log.w(TAG, "Cleanup requested before native backend initialization; preserving initialization error")
+                return@runBlocking
+            }
+            _readyForSystemPrompt = false
+            _state.value = InferenceEngine.State.UnloadingModel
+            try {
+                // Native unload is null-safe and also releases partially-created model/context state.
+                unload()
+                _state.value = InferenceEngine.State.Initialized
+                Log.i(TAG, "Model resources released; backend remains initialized")
+            } catch (failure: Throwable) {
+                val error = failure as? Exception ?: RuntimeException("Native model cleanup failed", failure)
+                _state.value = InferenceEngine.State.Error(error)
+                Log.e(TAG, "Failed to release model resources", failure)
+                throw error
             }
         }
     }
 
     /**
-     * Cancel all ongoing coroutines and free GGML backends
+     * Stop inference and release model/context plus the llama.cpp backend.
+     * Safe to call more than once, including during Activity destruction.
      */
     override fun destroy() {
         _cancelGeneration = true
-        runBlocking(llamaDispatcher) {
-            _readyForSystemPrompt = false
-            when(_state.value) {
-                is InferenceEngine.State.Uninitialized -> {}
-                is InferenceEngine.State.Initialized -> shutdown()
-                else -> { unload(); shutdown() }
+        try {
+            runBlocking(llamaDispatcher) {
+                _readyForSystemPrompt = false
+                if (nativeInitialized) {
+                    try {
+                        unload()
+                    } finally {
+                        shutdown()
+                        nativeInitialized = false
+                        nativeLibraryLoaded = false
+                    }
+                }
+                _state.value = InferenceEngine.State.Uninitialized
+            }
+        } catch (failure: Throwable) {
+            Log.e(TAG, "Inference engine destruction failed", failure)
+        } finally {
+            llamaScope.cancel()
+            synchronized(Companion) {
+                if (instance === this) instance = null
             }
         }
-        llamaScope.cancel()
     }
 }
