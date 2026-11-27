@@ -452,6 +452,19 @@ class MainActivity : AppCompatActivity() {
     inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
 
+        @JavascriptInterface fun refreshBackendInfo() {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    readyEngine()
+                    appendLog("INFO", "GPU backend capability scan completed")
+                    emit("snapshot", snapshot())
+                } catch (e: Exception) {
+                    appendLog("WARN", "GPU backend capability scan failed: ${e.message}")
+                    emit("snapshot", snapshot())
+                }
+            }
+        }
+
         @JavascriptInterface fun pickModel() {
             runOnUiThread { modelPicker.launch(arrayOf("*/*")) }
         }
