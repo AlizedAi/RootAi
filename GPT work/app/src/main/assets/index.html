@@ -511,7 +511,7 @@ function recentMemoryContext(){
  return parts.join("\n\n").slice(0,6500);
 }
 function renderChatControlDrawer(){
- const drawer=$("chatControlDrawer");if(!drawer)return;
+ const drawer=$("chatControlDrawer");if(!drawer)return;const composer=$("composer");if(composer)drawer.style.bottom=(composer.offsetHeight+15)+"px";
  const voice=!!native.hasMicrophonePermission(),think=!!state.settings.chatThink,memory=!!state.settings.chatMemory,tools=!!state.settings.chatTools;
  const toggle=(label,key,on,note="")=>'<div class="drawer-toggle"><span>'+label+'</span><label class="switch"><input type="checkbox" data-chat-toggle="'+key+'" '+(on?"checked":"")+'><span></span></label></div>'+(note?'<div class="drawer-note">'+note+'</div>':"");
  const recent=state.sessions.filter(x=>(x.updatedAt||0)>=Date.now()-30*24*60*60*1000).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -594,7 +594,7 @@ function handleAction(action,el){
  if(action==="toggleAttachments"){state.attachmentOpen=!state.attachmentOpen;renderChatAttachmentSheet();return;}if(action==="pickChatImage"){state.attachmentOpen=false;renderChatAttachmentSheet();native.pickChatImage();return;}if(action==="pickChatVideo"||action==="pickChatFile"){toast("این نوع پیوست هنوز در موتور این نسخه پشتیبانی نمی‌شود");return;}if(action==="removeChatImage"){state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();return;}if(action==="voiceInput"){if(native.hasMicrophonePermission())native.startVoiceInput();else{state.chatDrawerOpen=true;renderChatControlDrawer();native.requestMicrophonePermission();}return;}if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}state.chatDrawerOpen=false;state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();state.attachmentOpen=false;renderChatAttachmentSheet();persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
  if(action==="chatSessions"){state.chatDrawerOpen=!state.chatDrawerOpen;renderChatControlDrawer();return;}
  if(action==="backToChat"){state.showSessions=false;render();return;}
- if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];localStorage.setItem("rootai.currentSessionId",id);state.showSessions=false;render();}return;}
+ if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];localStorage.setItem("rootai.currentSessionId",id);state.showSessions=false;state.chatDrawerOpen=false;render();}return;}
 }
 function persistMessages(){
  if(state.settings.saveConversations===false){localStorage.removeItem("rootai.messages");localStorage.removeItem("rootai.sessions");state.sessions=[];return;}
