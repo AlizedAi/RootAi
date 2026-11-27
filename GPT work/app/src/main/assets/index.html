@@ -127,6 +127,18 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+/* Settings page: nested translucent glass cards inside a scrollable master panel */
+.settings-glass-card.card{height:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.42) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:11px}
+.settings-glass-card::-webkit-scrollbar{width:4px}.settings-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.42);border-radius:8px}
+.settings-glass-card>.card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin:0 0 8px}
+.settings-section-card.card{background:linear-gradient(145deg,rgba(20,55,88,.42),rgba(6,23,43,.35));border:1px solid rgba(132,192,235,.28);border-radius:11px;padding:9px;margin:0 0 8px;box-shadow:inset 0 1px 9px rgba(255,255,255,.055),0 3px 12px rgba(0,0,0,.1);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+.settings-section-card .card-title{font-size:10px;font-weight:700;letter-spacing:.3px;color:#8fd5ff;margin:0 0 7px}
+.settings-glass-card .field{margin:7px 0;gap:4px}.settings-glass-card .field label{font-size:9px;color:#b9d7ed}
+.settings-glass-card input:not([type=checkbox]),.settings-glass-card select,.settings-glass-card textarea{width:100%;min-width:0;box-sizing:border-box;padding:7px 8px;border:1px solid rgba(134,193,234,.3);border-radius:8px;background:rgba(3,16,32,.42);color:#eaf6ff;font-size:10px;outline:none}
+.settings-glass-card textarea{min-height:58px;resize:vertical}.settings-glass-card input:focus,.settings-glass-card select:focus,.settings-glass-card textarea:focus{border-color:rgba(105,197,255,.75);box-shadow:0 0 9px rgba(45,157,235,.15)}
+.settings-glass-card .row{min-height:27px;gap:7px;font-size:10px}.settings-glass-card .muted{font-size:8px;color:#9bb9d3}.settings-glass-card .notice{font-size:9px;line-height:1.5}
+.settings-save-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 2px}.settings-save-row .btn{flex:none}
+
 /* API & MCP scrollable glass card */
 .api-glass-card.card{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.45) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:12px}
 .api-glass-card::-webkit-scrollbar{width:4px}.api-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.4);border-radius:8px}
@@ -240,7 +252,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 (function(){
 "use strict";
 const PAGES=["dashboard","chat","model","server","api","settings","logs"];
-const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API",settings:"Setting",logs:"Log"};
+const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API",settings:"Settings",logs:"Log"};
 const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null,chatDrawerOpen:false};
 const $=id=>document.getElementById(id);
 const panel=$("panel"),scroll=$("scrollArea"),art=$("artboard");
@@ -593,16 +605,96 @@ function renderChatControlDrawer(){
 function renderSettings(){
  const s=state.settings,probe=state.snapshot.multimodalProbe||{},projector=state.snapshot.projectorName||"",probeModel=state.snapshot.multimodalProbeModel||"",probeProjector=state.snapshot.multimodalProbeProjector||"",hasProbe=Object.keys(probe).length>0&&probeModel===(state.snapshot.activeModel||"")&&probeProjector===projector;
  const probeStatus=hasProbe?(probe.compatible?"Compatible":"Not compatible"):"Not checked";
- const capability=(key)=>hasProbe?(probe[key]?"Supported":"Not supported"):"Not tested";
- return card("Application",'<div class="field"><label>Language preference</label><select data-setting-select="language"><option value="auto">Automatic</option><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ru">Русский</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="ko">한국어</option></select></div><div class="field"><label>Text direction</label><select data-setting-select="direction"><option value="auto">Automatic</option><option value="rtl">RTL</option><option value="ltr">LTR</option></select></div>'+switchRow("Save conversations","saveConversations",false,"Keep local chat history on this device")+switchRow("Chat memory","chatMemory",false,"Planned — archived turns are not injected into inference yet")+'<div class="field"><label>Always-on context</label><textarea data-setting-text="alwaysOnContext" placeholder="Context added to each new local model load...">'+esc(s.alwaysOnContext||"")+'</textarea></div>')+
- card("Model & generation",'<div class="field"><label>Chat execution</label><select data-setting-select="chatMode"><option value="local">Local llama.cpp</option><option value="remote">Remote server</option></select></div><div class="field"><label>Default output tokens</label><input type="number" data-setting-number="maxTokens" min="16" max="8192" value="'+esc(s.maxTokens||512)+'"></div><div class="notice">پارامترهای پیشرفته هر مدل در صفحه Models و در تنظیمات همان مدل قرار دارند. چت راه دور فعلاً درخواست غیرجریانی می‌فرستد.</div>')+
- card("Device protection",switchRow("Automatic resource protection","resourceProtection",false,"Preference only — runtime resource governor is not connected in this build")+switchRow("RAM warning","ramWarning",false,"UI preference only — runtime warning is not connected")+switchRow("Thermal warning","thermalWarning",false,"UI preference only — runtime warning is not connected")+switchRow("Large model warning","largeModelWarning",false,"UI preference only — import warning is not connected")+switchRow("Per-button haptics","haptics",false,"UI preference only — native haptics are not connected"))+
- card("Agent",'<div class="field"><label>Agent execution mode</label><select data-setting-select="agentMode"><option value="local">Local</option><option value="hybrid">Hybrid</option><option value="cloud">Cloud</option></select></div><div class="field"><label>Approval policy</label><select data-setting-select="approvalPolicy"><option value="sensitive">Sensitive actions</option><option value="all">Every external action</option><option value="none">No automatic approvals (manual only)</option></select></div><div class="notice warn">Agent planner، ابزارها و چرخه اجرا هنوز به مدل متصل نشده‌اند؛ این بخش فعلاً تنظیمات ذخیره‌شونده است.</div>')+
- card("MCP configuration",'<div class="field"><label>MCP server address</label><input data-setting-text="mcpAddress" value="'+esc(s.mcpAddress||"")+'" placeholder="http://host:port or https://host"></div><div class="field"><label>Transport</label><select data-setting-select="mcpTransport"><option value="streamable-http">Streamable HTTP</option><option value="sse">SSE</option><option value="stdio">Local stdio (not available on Android)</option></select></div><div class="field"><label>Authentication token</label><input data-setting-text="mcpToken" type="password" value="'+esc(s.mcpToken||"")+'"></div><div class="notice warn">MCP transport هنوز پیاده‌سازی نشده؛ اطلاعات فقط به‌صورت محلی ذخیره می‌شوند.</div>')+
- card("Multimedia capability",'<div class="kv"><span>Text model</span><b>'+esc(state.snapshot.activeModel||"Load a model first")+'</b></div><div class="kv"><span>Projector file</span><b>'+esc(projector||"Not imported")+'</b></div><div class="kv"><span>Compatibility</span><b>'+esc(probeStatus)+'</b></div><div class="kv"><span>Images / Vision</span><b>'+esc(capability("vision"))+'</b></div><div class="kv"><span>Audio</span><b>'+esc(capability("audio"))+'</b></div><div class="kv"><span>Video</span><b>Disabled in this build</b></div><div class="kv"><span>Documents</span><b>Not handled by libmtmd</b></div><div class="row wrap"><button class="btn" data-action="pickProjector">Import projector</button><button class="btn secondary" data-action="probeMultimodal" '+(!projector||!state.snapshot.activeModel?"disabled":"")+'>Check compatibility</button></div><div class="notice warn">این بررسی با مدل متنی فعال و فایل Projector واقعی انجام می‌شود. بارگذاری موقت Projector ممکن است RAM قابل‌توجهی مصرف کند. در Chat فقط Image پس از تأیید قابلیت Vision فعال می‌شود؛ ویدیو و اسناد تا زمان تکمیل مسیر پردازش آن‌ها غیرفعال می‌مانند.</div>')+
- card("Tools permissions",'<div class="kv"><span>Web & Research</span><b>Network · planned</b></div><div class="kv"><span>Phone files</span><b>Scoped files · planned</b></div><div class="kv"><span>Media & Apps</span><b>Media sessions · planned</b></div><div class="kv"><span>Device & System</span><b>Read-only first · planned</b></div><div class="notice">هیچ ابزار خارجی بدون مجوز محدود و تأیید کاربر اجرا نخواهد شد.</div>')+
- card("About",'<div class="kv"><span>Application</span><b>Root AI</b></div><div class="kv"><span>Engine</span><b>llama.cpp</b></div><div class="kv"><span>Workspace</span><b>GPT work · 0.2.0</b></div>')+
- '<div class="row"><button class="btn" data-action="saveAllSettings">Save settings</button><span class="muted">ذخیره خودکار هنگام تغییر</span></div>';
+ const capability=k=>hasProbe?(probe[k]?"Supported":"Not supported"):"Not tested";
+ const field=(label,key,value,placeholder="",type="text")=>'<div class="field"><label>'+label+'</label><input type="'+type+'" data-setting-text="'+key+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'"></div>';
+ const select=(label,key,options,def)=>'<div class="field"><label>'+label+'</label><select data-setting-select="'+key+'">'+options.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join("")+'</select></div>';
+ const number=(label,key,value,min,max,step=1)=>'<div class="field"><label>'+label+'</label><input type="number" data-setting-number="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(value??"")+'"></div>';
+ const group=(title,body)=>card(title,body,"settings-section-card");
+ const sections=
+ group("APPLICATION & LANGUAGE",
+  select("Language preference","language",[["auto","Automatic"],["fa","فارسی"],["en","English"],["ar","العربية"],["zh","简体中文"],["ja","日本語"],["ru","Русский"],["fr","Français"],["es","Español"],["hi","हिन्दी"],["de","Deutsch"],["tr","Türkçe"],["ko","한국어"]],"auto")+
+  select("Text direction","direction",[["auto","Automatic"],["rtl","Right to left (RTL)"],["ltr","Left to right (LTR)"]],"auto")+
+  select("App launch behavior","launchBehavior",[["dashboard","Open Dashboard"],["chat","Open Chat"],["last","Restore last page"]],"dashboard")+
+  switchRow("Save conversations","saveConversations",false,"Keep chat history locally on this device")+
+  switchRow("Restore last conversation","restoreConversation",false,"Preference only; session restore behavior is not fully connected"));
+ const interfaceSection=group("INTERFACE & DISPLAY",
+  select("Appearance","appearance",[["system","Follow system"],["dark","Dark"],["light","Light"]],"dark")+
+  select("UI density","uiDensity",[["comfortable","Comfortable"],["compact","Compact"],["spacious","Spacious"]],"comfortable")+
+  select("Font size","fontScale",[["small","Small"],["normal","Normal"],["large","Large"],["xlarge","Extra large"]],"normal")+
+  switchRow("Reduce animations","reduceAnimations",false,"Preference only")+
+  switchRow("Show performance indicators","showPerformance",false,"RAM and engine status indicators")+
+  switchRow("Keep screen awake during generation","keepScreenAwake",false,"Requires Android screen-state integration")+
+  switchRow("Haptic feedback","haptics",false,"Requires native Android haptics integration"));
+ const chatSection=group("CHAT & CONVERSATION",
+  select("Default chat mode","chatMode",[["local","Local llama.cpp"],["remote","Remote server"]],"local")+
+  number("Default maximum output tokens","maxTokens",s.maxTokens||512,16,8192)+
+  select("Default response style","responseStyle",[["balanced","Balanced"],["concise","Concise"],["detailed","Detailed"],["technical","Technical"]],"balanced")+
+  switchRow("Think mode by default","chatThink",false,"Adds a careful-response instruction; depends on model behavior")+
+  switchRow("Use conversation memory","chatMemory",false,"Uses locally stored recent conversation context")+
+  switchRow("Enable chat tools preference","chatTools",false,"Tools remain unavailable until a runtime is connected")+
+  '<div class="field"><label>Always-on system context</label><textarea data-setting-text="alwaysOnContext" placeholder="Instructions added to new conversations...">'+esc(s.alwaysOnContext||"")+'</textarea></div>'+
+  number("Recent memory window (days)","memoryWindowDays",30,1,365,1));
+ const modelSection=group("MODEL & GENERATION DEFAULTS",
+  number("Default context size (tokens)","defaultContextSize",s.defaultContextSize||8192,512,131072,512)+
+  number("Default CPU threads","defaultThreads",s.defaultThreads||4,1,64)+
+  number("Default output tokens","maxTokens",s.maxTokens||512,16,8192)+
+  select("Default compute preference","computePreference",[["auto","Automatic"],["cpu","CPU"],["gpu","GPU"]],"auto")+
+  select("Model load behavior","modelLoadBehavior",[["manual","Load manually"],["last","Restore last loaded model"]],"manual")+
+  switchRow("Unload previous model before loading another","unloadPreviousModel",false,"Preference only; engine lifecycle policy is not connected")+
+  '<div class="notice">پارامترهای اختصاصی هر مدل مانند Temperature، Samplers، RoPE و GPU layers در صفحه Models و تنظیمات همان مدل قرار دارند.</div>');
+ const deviceSection=group("DEVICE & RESOURCE MANAGEMENT",
+  switchRow("Automatic resource protection","resourceProtection",false,"Runtime resource governor is not connected")+
+  switchRow("RAM usage warning","ramWarning",false,"Preference only; runtime warning is not connected")+
+  number("RAM warning threshold (%)","ramWarningPercent",85,50,99)+
+  switchRow("Thermal warning","thermalWarning",false,"Requires Android thermal monitoring integration")+
+  number("Thermal warning threshold (°C)","thermalThreshold",42,30,90)+
+  switchRow("Warn before loading large models","largeModelWarning",false,"Import/load warning integration pending")+
+  number("Large model threshold (GB)","largeModelThresholdGb",4,1,100)+
+  switchRow("Background generation","backgroundGeneration",false,"Requires Android background execution support"));
+ const agentSection=group("AGENT & AUTOMATION",
+  select("Agent execution mode","agentMode",[["local","Local"],["hybrid","Hybrid"],["cloud","Cloud"]],"hybrid")+
+  select("Approval policy","approvalPolicy",[["sensitive","Ask for sensitive actions"],["all","Ask before every external action"],["none","Manual approval only"]],"sensitive")+
+  number("Maximum tool calls per task","maxToolCalls",8,1,64)+
+  number("Maximum agent steps","maxAgentSteps",12,1,100)+
+  switchRow("Require confirmation before file changes","confirmFileChanges",true,"Safety preference")+
+  switchRow("Allow network actions","allowNetworkActions",false,"No network tool runtime is connected")+
+  '<div class="notice warn">Agent planner، چرخه اجرا و ابزارها هنوز به موتور متصل نشده‌اند؛ این گزینه‌ها فعلاً تنظیمات ذخیره‌شونده هستند.</div>');
+ const connectionSection=group("NETWORK & MCP",
+  select("Connection priority","connectionPriority",[["local","Local first"],["server","Selected server first"],["ask","Ask each time"]],"local")+
+  field("MCP server address","mcpAddress",s.mcpAddress,"https://server.example.com/mcp","url")+
+  select("MCP transport","mcpTransport",[["streamable-http","Streamable HTTP"],["sse","Server-Sent Events (SSE)"],["stdio","Local stdio · unavailable on Android"]],"streamable-http")+
+  field("MCP authentication token","mcpToken",s.mcpToken,"Optional bearer token","password")+
+  switchRow("Enable MCP","mcpEnabled",false,"MCP transport is not implemented yet")+
+  switchRow("Enable local API key","apiKeyEnabled",false,"Local REST API endpoint is not implemented")+
+  switchRow("Enable model tools","toolsEnabled",false,"Preference only; no tool runtime connected")+
+  '<div class="notice warn">آدرس، پروتکل و توکن MCP و وضعیت کلید API ذخیره می‌شوند؛ اتصال واقعی MCP و سرویس REST هنوز پیاده‌سازی نشده‌اند.</div>');
+ const mediaSection=group("MULTIMEDIA & MODEL COMPATIBILITY",
+  '<div class="kv"><span>Active text model</span><b>'+esc(state.snapshot.activeModel||"No model loaded")+'</b></div>'+
+  '<div class="kv"><span>Projector file</span><b>'+esc(projector||"Not imported")+'</b></div>'+
+  '<div class="kv"><span>Compatibility</span><b>'+esc(probeStatus)+'</b></div>'+
+  '<div class="kv"><span>Images / Vision</span><b>'+esc(capability("vision"))+'</b></div>'+
+  '<div class="kv"><span>Audio</span><b>'+esc(capability("audio"))+'</b></div>'+
+  '<div class="kv"><span>Video</span><b>Disabled in this build</b></div>'+
+  '<div class="kv"><span>Documents</span><b>Not supported by current media pipeline</b></div>'+
+  '<div class="row wrap"><button class="btn" data-action="pickProjector">Import projector</button><button class="btn secondary" data-action="probeMultimodal" '+(!projector||!state.snapshot.activeModel?"disabled":"")+'>Check compatibility</button></div>'+
+  '<div class="notice warn">بررسی سازگاری به مدل متنی فعال و فایل Projector واقعی نیاز دارد. قابلیت Image فقط پس از تأیید Vision فعال می‌شود.</div>');
+ const privacySection=group("PRIVACY & STORAGE",
+  switchRow("Save chat history on device","saveConversations",false,"Local conversation storage")+
+  switchRow("Include recent chats in memory context","chatMemory",false,"Recent stored messages may be added to prompts")+
+  switchRow("Clear sensitive context when starting a new chat","clearContextOnNewChat",false,"Preference only")+
+  switchRow("Store diagnostic logs","storeLogs",true,"Logging behavior is managed by the application")+
+  select("Log detail level","logLevel",[["error","Errors only"],["warning","Warnings and errors"],["info","Information"],["debug","Debug"]],"info")+
+  number("Maximum log entries","maxLogEntries",1000,100,10000,100)+
+  '<div class="notice">پاک‌سازی تاریخچه و فایل‌های مدل از این بخش انجام نمی‌شود؛ برای جلوگیری از حذف ناخواسته، مدیریت آن‌ها جداگانه باقی می‌ماند.</div>');
+ const toolsSection=group("TOOLS & PERMISSIONS",
+  '<div class="api-detail"><span>Web & Research</span><b>Not connected</b></div><div class="api-detail"><span>Files & Documents</span><b>Not connected</b></div><div class="api-detail"><span>Media & Apps</span><b>Not connected</b></div><div class="api-detail"><span>Device & System</span><b>Not connected</b></div>'+
+  select("Default device access","deviceAccessPolicy",[["ask","Ask every time"],["readonly","Read-only where possible"],["disabled","Disabled"]],"ask")+
+  switchRow("Require confirmation for external tools","confirmExternalTools",true,"Safety preference")+
+  '<div class="notice warn">هیچ ابزار خارجی بدون اتصال runtime، تعریف مجوز محدود و تأیید کاربر اجرا نمی‌شود.</div>');
+ const aboutSection=group("ABOUT ROOT AI",
+  '<div class="kv"><span>Application</span><b>Root Ai</b></div><div class="kv"><span>Engine</span><b>llama.cpp</b></div><div class="kv"><span>Workspace</span><b>GPT work</b></div><div class="kv"><span>Active model</span><b>'+esc(state.snapshot.activeModel||"None")+'</b></div><div class="kv"><span>Backend</span><b>'+esc(state.snapshot.backend||"Not connected")+'</b></div>');
+ return card("Settings",sections+interfaceSection+chatSection+modelSection+deviceSection+agentSection+connectionSection+mediaSection+privacySection+toolsSection+aboutSection+
+  '<div class="settings-save-row"><button class="btn" data-action="saveAllSettings">Save all settings</button><span class="muted">تغییرات به‌صورت خودکار ذخیره می‌شوند.</span></div>',"settings-glass-card");
 }
 function renderLogs(){
  const logs=state.snapshot.logs||state.logs||[];
