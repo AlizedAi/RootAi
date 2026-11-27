@@ -20,6 +20,7 @@ data class ModelInferenceConfig(
     val computeMode: String = "auto",
     val gpuLayers: Int = 20,
     val fallbackToCpu: Boolean = true,
+    val gpuBackend: String = "auto",
 )
 
 interface InferenceEngine {
