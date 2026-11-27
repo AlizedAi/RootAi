@@ -8,9 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS}" CACHE STRING "" FORCE)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}" CACHE STRING "" FORCE)
 
-# GPT work uses an offline-safe CPU baseline. Vulkan is deliberately disabled
-# here so CMake never tries to fetch Vulkan-Headers without the user's approval.
-set(GGML_VULKAN OFF CACHE BOOL "Disable Vulkan until its dependency is locally supplied" FORCE)
+# Build the Vulkan backend alongside the CPU backend. Android NDK supplies
+# target Vulkan headers and loader; the build workflow installs host shader tools.
+set(GGML_VULKAN ON CACHE BOOL "Enable Vulkan backend for Android" FORCE)
 set(GGML_BACKEND_DL ON CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_CPU_ALL_VARIANTS OFF CACHE BOOL "" FORCE)
