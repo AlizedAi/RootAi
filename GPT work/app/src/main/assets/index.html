@@ -648,7 +648,7 @@ function renderSettings(){
   switchRow("Fallback to CPU when GPU is unavailable","gpuFallbackToCpu",false,"Applies to Automatic and CPU + GPU modes; GPU-only remains strict")+
   '<div class="kv"><span>Detected backend</span><b>'+esc(state.snapshot.backend||"Not initialized")+'</b></div>'+
   '<div class="kv"><span>GPU availability</span><b>'+((state.snapshot.gpuAvailable)?"Available":"Not detected")+'</b></div>'+
-  '<div class="notice">Automatic selects Vulkan when a compatible backend is detected; otherwise it uses CPU. GPU-only requires a working Vulkan device. CPU + GPU offloads the selected number of model layers; the remaining work stays on CPU.</div>'+
+  '<div class="notice">Automatic selects Vulkan when a compatible backend is detected; otherwise it uses CPU. GPU-only requires a working Vulkan device. CPU + GPU offloads the selected number of model layers; the remaining work stays on CPU. Changes take effect the next time you load a model.</div>'+
   '<div class="row wrap"><button class="btn secondary" data-action="refreshComputeStatus">Refresh hardware status</button></div>');
  const deviceSection=group("DEVICE & RESOURCE MANAGEMENT",
   switchRow("Automatic resource protection","resourceProtection",false,"Runtime resource governor is not connected")+
