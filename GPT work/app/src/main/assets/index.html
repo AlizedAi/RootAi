@@ -31,7 +31,7 @@ body{position:fixed;inset:0}
 #panel.chat #scrollArea{height:calc(100% - 82px);padding:7px 9px}
 #panel.chat #composer[hidden]{display:none!important}#panel.chat #composer{position:absolute;left:9px;right:9px;bottom:8px;height:37px;display:flex;gap:5px;align-items:center;padding:4px 6px;border:1px solid var(--line);border-radius:20px;background:rgba(16,42,72,.92)}
 .card{border:1px solid rgba(84,169,255,.4);border-radius:13px;background:rgba(7,24,47,.82);padding:9px;margin:0 0 8px;box-shadow:inset 0 0 14px rgba(25,129,255,.06)}
-.card-title{font-weight:700;color:#e5f6ff;font-size:12px;margin-bottom:6px}
+.card-title{font-weight:700;color:#8fd5ff;font-size:12px;margin-bottom:6px;text-shadow:0 0 5px rgba(36,169,255,.25)}
 .muted{color:var(--muted);font-size:10px}
 .value{color:#fff;font-weight:600;overflow-wrap:anywhere}
 .row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:5px 0}
@@ -103,7 +103,7 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 
 /* Server page: one scroll-friendly glass panel, matching the Models screen. */
 .server-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:12px;overflow:visible}
-.server-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px}
+.server-glass-card .card-title{font-size:12px;color:#8fd5ff;letter-spacing:.35px;margin-bottom:10px}
 .server-section{padding:9px 0;border-top:1px solid rgba(145,194,232,.2)}
 .server-section:first-of-type{border-top:0;padding-top:2px}
 .server-section-heading{font-size:10px;font-weight:700;color:#8fd5ff;letter-spacing:.35px;margin:0 0 9px}
@@ -129,7 +129,7 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 /* Settings page: nested translucent glass cards inside a scrollable master panel */
 .settings-glass-card.card{height:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.42) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:11px}
 .settings-glass-card::-webkit-scrollbar{width:4px}.settings-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.42);border-radius:8px}
-.settings-glass-card>.card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin:0 0 8px}
+.settings-glass-card>.card-title{font-size:12px;color:#8fd5ff;letter-spacing:.35px;margin:0 0 8px}
 .settings-section-card.card{background:linear-gradient(145deg,rgba(20,55,88,.42),rgba(6,23,43,.35));border:1px solid rgba(132,192,235,.28);border-radius:11px;padding:9px;margin:0 0 8px;box-shadow:inset 0 1px 9px rgba(255,255,255,.055),0 3px 12px rgba(0,0,0,.1);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .settings-section-card .card-title{font-size:10px;font-weight:700;letter-spacing:.3px;color:#8fd5ff;margin:0 0 7px}
 .settings-glass-card .field{margin:7px 0;gap:4px}.settings-glass-card .field label{font-size:9px;color:#b9d7ed}
@@ -141,7 +141,7 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 /* API & MCP scrollable glass card */
 .api-glass-card.card{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(112,190,245,.45) transparent;background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:12px}
 .api-glass-card::-webkit-scrollbar{width:4px}.api-glass-card::-webkit-scrollbar-thumb{background:rgba(112,190,245,.4);border-radius:8px}
-.api-glass-card>.card-title{font-size:12px;color:#e8f7ff;margin-bottom:8px}.api-section{padding:10px 0;border-top:1px solid rgba(145,194,232,.2)}.api-section:first-of-type{border-top:0;padding-top:2px}
+.api-glass-card>.card-title{font-size:12px;color:#8fd5ff;margin-bottom:8px}.api-section{padding:10px 0;border-top:1px solid rgba(145,194,232,.2)}.api-section:first-of-type{border-top:0;padding-top:2px}
 .api-section-heading{font-size:10px;font-weight:700;color:#8fd5ff;margin:0 0 9px}.api-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid rgba(130,192,238,.25);border-radius:10px;background:rgba(56,119,171,.12);font-size:10px}
 .api-status-row small{display:block;color:#9dbbd5;font-size:8px;margin-top:3px}.api-glass-card .field{margin:8px 0}.api-glass-card .field label{display:block;color:#a9c9e2;font-size:9px;margin:0 0 5px}
 .api-glass-card input,.api-glass-card select{width:100%;min-width:0;background:rgba(4,17,33,.48);border:1px solid rgba(134,193,234,.35);border-radius:8px;color:#eef8ff;padding:8px;font-size:10px}
@@ -155,6 +155,16 @@ html,body{background:#020a1a;font-family:var(--ui-font)}
 #stage{background:#020a1a url("background.png") center center/100% 100% no-repeat}
 .brand-mark{position:absolute;z-index:8;left:139px;top:19px;width:85px;height:56px;filter:drop-shadow(0 0 7px #008cff);cursor:pointer}
 .brand-mark svg{width:100%;height:100%;overflow:visible}
+.brand-mark{animation:logoPulse 2.8s ease-in-out infinite}
+.logo-lightning{fill:none;stroke:#63f4ff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #00baff)}
+.logo-lightning .bolt{stroke-dasharray:38 9;animation:lightningFlow 1.35s linear infinite}
+.logo-lightning .bolt.right{animation-delay:.65s}
+@keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 5px #008cff)}50%{filter:drop-shadow(0 0 12px #18dfff)}}
+@keyframes lightningFlow{0%,100%{opacity:.42;stroke-dashoffset:0}45%{opacity:1;stroke-dashoffset:-18}62%{opacity:.72;stroke-dashoffset:-27}}
+@keyframes panelElectricPulse{0%,100%{box-shadow:inset 0 1px 8px rgba(255,255,255,.1),0 0 10px rgba(0,114,255,.14)}50%{box-shadow:inset 0 1px 9px rgba(255,255,255,.14),0 0 18px rgba(0,164,255,.27)}}
+@keyframes controlElectricPulse{0%,100%{box-shadow:inset 0 1px 6px rgba(255,255,255,.1),0 0 7px rgba(0,130,255,.15)}50%{box-shadow:inset 0 1px 7px rgba(255,255,255,.16),0 0 13px rgba(0,170,255,.28)}}
+#panel{animation:panelElectricPulse 4.2s ease-in-out infinite}
+.nav-hit,.btn:not(:disabled){animation:controlElectricPulse 3.8s ease-in-out infinite}
 #panel{left:21px;top:190px;width:237px;height:510px;overflow:visible;border:1px solid rgba(185,220,255,.38);border-radius:17px;background:linear-gradient(135deg,rgba(160,194,235,.23),rgba(64,111,171,.15));box-shadow:inset 0 1px 8px rgba(255,255,255,.13),0 0 12px rgba(0,114,255,.18);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #panel.logs{left:30px;top:242px;width:300px;height:478px;overflow:visible}
 #pageHeader{position:absolute;left:0;right:0;top:-53px;height:36px;display:flex;align-items:center;justify-content:center;padding:4px 9px;border:1px solid rgba(190,225,255,.48);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.34),rgba(94,138,193,.17));box-shadow:inset 0 1px 7px rgba(255,255,255,.16),0 0 12px rgba(29,142,255,.2);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -212,7 +222,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 .model-setting-check{padding:5px 0;border-bottom:1px solid rgba(145,194,232,.1);}
 .model-import-hint{color:#b9d7ef;font-size:10px;line-height:1.8;margin:0 1px 9px;text-align:center;}
 .model-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.53),rgba(5,17,34,.42));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:14px;padding:11px;}
-.model-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px;}
+.model-glass-card .card-title{font-size:12px;color:#8fd5ff;letter-spacing:.35px;margin-bottom:10px;}
 .model-empty{min-height:95px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#e3f4ff;font-size:11px;}
 .model-empty-icon{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(118,205,255,.6);color:#b9eaff;font-size:21px;background:rgba(69,156,220,.13);}
 .model-name-row{display:flex;align-items:center;gap:9px;min-width:0;}
@@ -241,6 +251,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
      <rect x="39" y="22" width="22" height="25" rx="3"/><path d="M44 18v4m6-5v5m6-4v4M44 47v4m6-4v5m6-5v4M35 28h4m-4 7h4m-4 7h4m22-14h4m-4 7h4m-4 7h4"/>
      <path d="M50 26v17m-8-9h8m0-3c-5-6-8 2-5 5m5-5c5-6 8 2 5 5m-5 3c-4 6-7 1-5-2m5 2c4 6 7 1 5-2"/>
     </g><ellipse cx="50" cy="35" rx="47" ry="13" transform="rotate(-18 50 35)" fill="none" stroke="url(#orbit)" stroke-width="2.2"/>
+    <g class="logo-lightning" aria-hidden="true"><path class="bolt left" d="M20 17 10 29 16 31 6 45 22 34 16 32 24 23"/><path class="bolt right" d="M80 17 90 29 84 31 94 45 78 34 84 32 76 23"/></g>
    </svg></div>
 <div id="navHotspots"></div>
 <section id="panel">
