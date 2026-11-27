@@ -91,10 +91,52 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 #pageHeader .header-actions select{width:72px;min-height:25px;padding:3px 4px;font-size:9px}
 #panel.logs #pageHeader{padding:4px 7px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Root Ai UI design integration — keeps the existing native bridge and page renderers. */
+:root{--ui-font:"Exo 2","Segoe UI",Tahoma,Arial,sans-serif;--glass-blur:3px;--glass-opacity:.23;--button-glass-opacity:.33}
+html,body{background:#020a1a;font-family:var(--ui-font)}
+#stage{background:#020a1a url("background.png") center center/100% 100% no-repeat}
+#artboard{display:none}
+.brand-mark{position:absolute;z-index:8;left:139px;top:19px;width:85px;height:56px;filter:drop-shadow(0 0 7px #008cff);cursor:pointer}
+.brand-mark svg{width:100%;height:100%;overflow:visible}
+#panel{left:21px;top:190px;width:237px;height:510px;overflow:visible;border:1px solid rgba(185,220,255,.38);border-radius:17px;background:linear-gradient(135deg,rgba(160,194,235,.23),rgba(64,111,171,.15));box-shadow:inset 0 1px 8px rgba(255,255,255,.13),0 0 12px rgba(0,114,255,.18);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#panel.logs{left:30px;top:242px;width:300px;height:478px;overflow:visible}
+#pageHeader{position:absolute;left:0;right:0;top:-53px;height:36px;display:flex;align-items:center;justify-content:center;padding:4px 9px;border:1px solid rgba(190,225,255,.48);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.34),rgba(94,138,193,.17));box-shadow:inset 0 1px 7px rgba(255,255,255,.16),0 0 12px rgba(29,142,255,.2);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#pageHeader .head-title{font-size:17px;font-weight:500;color:#9bcaff;text-shadow:0 0 7px #147eff}
+#pageHeader .header-actions{position:absolute;right:4px;top:4px}
+#pageHeader .header-actions button{min-width:25px;height:25px}
+#panel.no-header #pageHeader{display:flex}
+#panel.no-header #scrollArea,#scrollArea{position:absolute;inset:0;width:100%;height:100%;padding:9px 9px 48px;overflow-y:auto;border-radius:17px;scrollbar-width:none;background:transparent}
+#scrollArea::-webkit-scrollbar{display:none}
+#panel.logs #pageHeader{top:-31px;height:25px}
+#panel.logs #scrollArea{padding-top:9px}
+#panel.chat{background:linear-gradient(135deg,rgba(160,194,235,.23),rgba(64,111,171,.15));border:1px solid rgba(185,220,255,.38);box-shadow:inset 0 1px 8px rgba(255,255,255,.13),0 0 12px rgba(0,114,255,.18);backdrop-filter:blur(3px)}
+#panel.chat #pageHeader{top:-53px;height:36px;border:1px solid rgba(190,225,255,.48);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.34),rgba(94,138,193,.17))}
+#panel.chat #scrollArea{height:100%;padding:9px 9px 55px}
+#panel.chat #composer{left:8px;right:8px;bottom:8px;height:38px;border:1px solid rgba(190,220,255,.4);border-radius:22px;background:rgba(147,183,225,.28);backdrop-filter:blur(8px)}
+.card{border:1px solid rgba(185,220,255,.32);border-radius:13px;background:rgba(7,24,47,.47);box-shadow:inset 0 1px 8px rgba(255,255,255,.08),0 0 10px rgba(0,130,255,.1);backdrop-filter:blur(3px)}
+.metric{background:rgba(10,31,58,.48);border-color:rgba(83,163,244,.3)}
+input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255,.3)}
+.btn{border-color:rgba(208,231,255,.42);border-radius:18px;background:rgba(135,182,236,.28);box-shadow:inset 0 1px 6px rgba(255,255,255,.12);font-family:var(--ui-font)}
+.btn.secondary{background:rgba(135,182,236,.2)}
+.nav-hit{opacity:1;pointer-events:auto;border:1px solid rgba(190,220,255,.4);border-radius:22px;padding:4px;background:linear-gradient(110deg,rgba(135,182,236,.33),rgba(76,124,180,.18));box-shadow:inset 0 1px 6px rgba(255,255,255,.15),0 0 10px rgba(0,130,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center}
+.nav-hit.nav-pill svg,.dashboard-shortcut svg{width:28px;height:28px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
+.nav-hit:active{background:rgba(75,170,255,.5);transform:scale(.97)}
+.dashboard-shortcut{position:absolute}
+#toast{z-index:30}
+
 </style>
 </head>
 <body>
 <main id="stage" aria-label="Root AI">
+<div class="brand-mark" id="brand-mark" data-go="dashboard" role="button" tabindex="0" aria-label="Root Ai logo — Dashboard"><svg viewBox="0 0 100 72" role="img" aria-hidden="true">
+    <defs><radialGradient id="orb"><stop stop-color="#8cfaff"/><stop offset=".48" stop-color="#087cff"/><stop offset="1" stop-color="#061a67"/></radialGradient><linearGradient id="orbit" x2="1" y2="1"><stop stop-color="#04f4ff"/><stop offset=".55" stop-color="#367eff"/><stop offset="1" stop-color="#d2fbff"/></linearGradient></defs>
+    <circle cx="50" cy="35" r="27" fill="url(#orb)" stroke="#18cfff" stroke-width="1.8"/>
+    <g fill="none" stroke="#6beaff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+     <rect x="39" y="22" width="22" height="25" rx="3"/><path d="M44 18v4m6-5v5m6-4v4M44 47v4m6-4v5m6-5v4M35 28h4m-4 7h4m-4 7h4m22-14h4m-4 7h4m-4 7h4"/>
+     <path d="M50 26v17m-8-9h8m0-3c-5-6-8 2-5 5m5-5c5-6 8 2 5 5m-5 3c-4 6-7 1-5-2m5 2c4 6 7 1 5-2"/>
+    </g><ellipse cx="50" cy="35" rx="47" ry="13" transform="rotate(-18 50 35)" fill="none" stroke="url(#orbit)" stroke-width="2.2"/>
+   </svg></div>
 <img id="artboard" src="artboards/dashboard.png" alt="">
 <div id="navHotspots"></div>
 <section id="panel">
@@ -161,16 +203,30 @@ function fit(){
 }
 function drawNavigation(){
  $("navHotspots").replaceChildren();
- if(state.page==="logs"){
-  addHit(106,37,148,97,"dashboard","بازگشت به داشبورد");
-  return;
+ if(state.page!=="logs"){
+  const icons={
+   chat:'<svg viewBox="0 0 32 32"><path d="M7 10h18v12H7zM12 7h8v3h-8zM11 15h2m6 0h2M12 19h8"/></svg>',
+   model:'<svg viewBox="0 0 32 32"><path d="m16 4 11 6v12l-11 6-11-6V10zM5 10l11 6 11-6M16 16v12"/></svg>',
+   server:'<svg viewBox="0 0 32 32"><rect x="7" y="5" width="18" height="22" rx="3"/><path d="M11 11h10m-10 5h10m-10 5h6"/></svg>',
+   api:'<svg viewBox="0 0 32 32"><path d="M16 3 19 6l4-1 1 4 4 2-2 4 2 4-4 2-1 4-4-1-3 3-3-3-4 1-1-4-4-2 2-4-2-4 4-2 1-4 4 1z"/><path d="M11 16h10m-8-4h6m-6 8h6"/></svg>',
+   settings:'<svg viewBox="0 0 32 32"><path d="M13 3h6l1 4 3 2 4-1 3 5-3 3v4l3 3-3 5-4-1-3 2-1 4h-6l-1-4-3-2-4 1-3-5 3-3v-4l-3-3 3-5 4 1 3-2z"/><circle cx="16" cy="17" r="5"/></svg>'
+  };
+  const links=["chat","model","server","api","settings"];
+  links.forEach((page,i)=>{
+   addHit(276,445+i*55,70,35,page,"Open "+page);
+   const b=$("navHotspots").lastElementChild;
+   b.className="nav-hit nav-pill";b.innerHTML=icons[page];
+  });
+  if(state.page!=="dashboard"){
+   addHit(276,137,70,36,"dashboard","Open dashboard");
+   const b=$("navHotspots").lastElementChild;
+   b.className="nav-hit dashboard-shortcut";
+   b.innerHTML='<svg viewBox="0 0 32 32"><path d="M16 3 28 16 16 29 4 16z"/><circle cx="16" cy="16" r="4"/></svg>';
+  }
+ }else{
+  // Keep the original dashboard shortcut positions free of extra controls.
  }
- const links=[["model",276,461],["chat",276,514],["server",276,567],["api",276,620],["settings",276,673]];
- links.forEach(([page,x,y])=>addHit(x,y,70,35,page,"Open "+page));
- addHit(139,22,85.6677,56,"logs","Open logs");
- if(state.page!=="dashboard")addHit(276,137,70,35,"dashboard","Open dashboard");
-}
-function addHit(x,y,w,h,page,label){
+}function addHit(x,y,w,h,page,label){
  const b=document.createElement("button");b.className="nav-hit";b.style.cssText="left:"+x+"px;top:"+y+"px;width:"+w+"px;height:"+h+"px";b.setAttribute("aria-label",label);b.addEventListener("click",()=>navigate(page));$("navHotspots").appendChild(b);
 }
 function panelMode(page){
