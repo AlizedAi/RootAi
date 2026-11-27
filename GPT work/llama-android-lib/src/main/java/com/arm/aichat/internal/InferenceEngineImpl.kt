@@ -244,10 +244,11 @@ internal class InferenceEngineImpl private constructor(
 
                 _cancelGeneration = false
                 _state.value = InferenceEngine.State.ModelReady
-            } catch (e: Exception) {
-                Log.e(TAG, (e.message ?: "Error loading model") + "\n" + pathToModel, e)
-                _state.value = InferenceEngine.State.Error(e)
-                throw e
+            } catch (failure: Throwable) {
+                val error = failure as? Exception ?: RuntimeException("Model loading failed", failure)
+                Log.e(TAG, (error.message ?: "Error loading model") + "\n" + pathToModel, failure)
+                _state.value = InferenceEngine.State.Error(error)
+                throw error
             }
         }
 
@@ -273,6 +274,9 @@ internal class InferenceEngineImpl private constructor(
                 }
                 Log.i(TAG, "System prompt processed! Awaiting user prompt...")
                 _state.value = InferenceEngine.State.ModelReady
+            } catch (e: CancellationException) {
+                _state.value = InferenceEngine.State.ModelReady
+                throw e
             } catch (failure: Throwable) {
                 val error = failure as? Exception ?: RuntimeException("System prompt processing failed", failure)
                 _state.value = InferenceEngine.State.Error(error)
@@ -284,12 +288,18 @@ internal class InferenceEngineImpl private constructor(
         check(_state.value is InferenceEngine.State.ModelReady) {
             "Cannot reset conversation in ${_state.value.javaClass.simpleName}"
         }
-        resetConversationNative().let { result ->
-            if (result != 0) throw IOException("Native conversation reset failed: $result")
+        try {
+            resetConversationNative().let { result ->
+                if (result != 0) throw IOException("Native conversation reset failed: $result")
+            }
+            _readyForSystemPrompt = true
+            _cancelGeneration = false
+            _state.value = InferenceEngine.State.ModelReady
+        } catch (failure: Throwable) {
+            val error = failure as? Exception ?: RuntimeException("Conversation reset failed", failure)
+            _state.value = InferenceEngine.State.Error(error)
+            throw error
         }
-        _readyForSystemPrompt = true
-        _cancelGeneration = false
-        _state.value = InferenceEngine.State.ModelReady
     }
 
     /**
@@ -369,10 +379,11 @@ internal class InferenceEngineImpl private constructor(
         } catch (e: CancellationException) {
             _state.value = InferenceEngine.State.ModelReady
             throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during multimodal generation", e)
-            _state.value = InferenceEngine.State.Error(e)
-            throw e
+        } catch (failure: Throwable) {
+            val error = failure as? Exception ?: RuntimeException("Multimodal inference failed", failure)
+            Log.e(TAG, "Error during multimodal generation", failure)
+            _state.value = InferenceEngine.State.Error(error)
+            throw error
         }
     }.flowOn(llamaDispatcher)
 
