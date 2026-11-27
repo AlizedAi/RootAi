@@ -50,11 +50,6 @@ jobs:
             "ndk;27.2.12479018" \
             "cmake;4.1.2"
 
-      - name: Install Vulkan shader build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y glslc spirv-headers
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
