@@ -90,6 +90,17 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 #pageHeader .header-actions button{min-width:25px;height:25px;padding:0 6px}
 #pageHeader .header-actions select{width:72px;min-height:25px;padding:3px 4px;font-size:9px}
 #panel.logs #pageHeader{padding:4px 7px}
+
+#chatControlDrawer{position:absolute;z-index:15;top:0;right:0;bottom:57px;width:188px;max-width:86%;overflow-y:auto;overscroll-behavior:contain;padding:10px 9px 14px;border:1px solid rgba(174,216,255,.55);border-right:0;border-radius:15px 0 0 15px;background:linear-gradient(145deg,rgba(7,27,52,.97),rgba(9,38,70,.94));box-shadow:-8px 5px 22px rgba(0,0,0,.3),inset 0 0 18px rgba(75,160,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transform:translateX(105%);opacity:0;visibility:hidden;clip-path:inset(0 100% 0 0);transition:transform .22s ease,opacity .18s ease,clip-path .22s ease,visibility .22s;scrollbar-width:none}
+#chatControlDrawer.open{transform:translateX(0);opacity:1;visibility:visible;clip-path:inset(0)}
+#chatControlDrawer::-webkit-scrollbar{display:none}
+#chatControlDrawer .drawer-heading{margin:2px 0 8px;color:#8fd5ff;font-size:10px;font-weight:700}
+#chatControlDrawer .drawer-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid rgba(160,205,245,.16);font-size:11px;color:#edf8ff}
+#chatControlDrawer .drawer-toggle .switch{transform:scale(.94);transform-origin:right center}
+#chatControlDrawer .drawer-note{font-size:8px;line-height:1.6;color:#9ebbd5;margin:3px 0 5px}
+#chatControlDrawer .recent-title{margin:13px 0 7px;padding-top:8px;border-top:1px solid rgba(160,205,245,.2);font-size:11px;font-weight:700;color:#a9ddff}
+#chatControlDrawer .recent-item{display:block;width:100%;margin:0 0 6px;padding:8px;text-align:right;border:1px solid rgba(135,190,235,.24);border-radius:10px;background:rgba(75,130,185,.15);font-size:9px;color:#e6f5ff;overflow-wrap:anywhere}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* Root Ai UI design integration — keeps the existing native bridge and page renderers. */
@@ -186,7 +197,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 <section id="panel">
   <header id="pageHeader"><span class="head-title" id="panelTitle">Dashboard</span><span class="header-actions" id="headerActions"></span></header>
   <div id="scrollArea"></div>
-  <div id="chatAttachmentSheet" hidden></div><div id="composer" hidden><div id="chatAttachmentPreview" hidden></div><div class="composer-row"><button class="btn small secondary" id="mediaButton" type="button" data-action="toggleAttachments" aria-label="Attach">＋</button><textarea id="chatInput" rows="1" maxlength="12000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea><button class="btn small secondary" id="micButton" type="button" data-action="voiceInput" aria-label="Voice input">🎙</button><button class="btn" id="sendButton" type="button" aria-label="Send">➤</button></div></div>
+  <div id="chatAttachmentSheet" hidden></div><aside id="chatControlDrawer" aria-label="Chat controls"></aside><div id="composer" hidden><div id="chatAttachmentPreview" hidden></div><div class="composer-row"><button class="btn small secondary" id="mediaButton" type="button" data-action="toggleAttachments" aria-label="Attach">＋</button><textarea id="chatInput" rows="1" maxlength="12000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea><button class="btn small secondary" id="micButton" type="button" data-action="voiceInput" aria-label="Voice input">🎙</button><button class="btn" id="sendButton" type="button" aria-label="Send">➤</button></div></div>
   <div id="toast" role="status"></div>
 </section>
 </main>
@@ -195,13 +206,13 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 "use strict";
 const PAGES=["dashboard","chat","model","server","api","settings","logs"];
 const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API Tools",settings:"Setting",logs:"Log"};
-const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null};
+const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null,chatDrawerOpen:false};
 const $=id=>document.getElementById(id);
 const panel=$("panel"),scroll=$("scrollArea"),art=$("artboard");
 const fallback={
  getSnapshot:()=>JSON.stringify({models:[],logs:[],settings:{},engineState:"Preview only",backend:"Not connected",availableRam:0,totalRam:0,cpuCores:8,serverProfiles:[],activeServerId:""}),
  pickModel:()=>toast("انتخاب مدل فقط در نسخه اندروید فعال است"),
- pickChatImage:()=>toast("انتخاب تصویر فقط در نسخه اندروید فعال است"),clearChatImage:()=>{},sendMessageWithMedia:()=>toast("ارسال تصویر فقط در نسخه اندروید فعال است"),startVoiceInput:()=>toast("ورودی صوتی فقط در نسخه اندروید فعال است"),
+ pickChatImage:()=>toast("انتخاب تصویر فقط در نسخه اندروید فعال است"),clearChatImage:()=>{},sendMessageWithMedia:()=>toast("ارسال تصویر فقط در نسخه اندروید فعال است"),startVoiceInput:()=>toast("ورودی صوتی فقط در نسخه اندروید فعال است"),hasMicrophonePermission:()=>false,requestMicrophonePermission:()=>toast("دسترسی میکروفون فقط در نسخه اندروید فعال است"),
  loadModel:()=>toast("موتور اندروید در پیش‌نمایش مرورگر در دسترس نیست"),
  unloadModel:()=>{},deleteModel:()=>{},pickProjector:()=>toast("انتخاب Projector فقط در نسخه اندروید فعال است"),probeMultimodal:()=>toast("بررسی قابلیت چندرسانه‌ای به موتور اندروید نیاز دارد"),resetConversation:()=>window.RootApp?.onNativeEvent("conversationReset",{}),sendMessage:()=>toast("گفت‌وگو به Bridge اندروید نیاز دارد"),
  saveSettings:()=>{},saveModelSettings:()=>{},saveServerProfiles:()=>{},testServer:()=>toast("آزمون سرور در نسخه اندروید انجام می‌شود"),
@@ -283,7 +294,7 @@ function panelMode(page){
  if(page==="model"){
   $("headerActions").innerHTML='<button class="btn small" data-action="pickModel" aria-label="Import model">＋</button>';
  }
- if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button><button class="btn small secondary" data-action="chatSessions" aria-label="Conversations" title="Conversations">☷</button>';renderChatAttachmentSheet();}
+ if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button><button class="btn small secondary" data-action="chatSessions" aria-label="Conversations" title="Conversations">~</button>';renderChatAttachmentSheet();renderChatControlDrawer();}
 }
 function card(title,body,extra=""){return '<section class="card '+extra+'">'+(title?'<div class="card-title">'+title+'</div>':"")+body+'</section>';}
 function switchRow(label,key,disabled=false,description=""){
@@ -491,12 +502,22 @@ function renderChatAttachmentSheet(){
  sheet.hidden=!state.attachmentOpen;
 }
 function renderChat(){
- if(state.showSessions){
-  const rows=state.sessions.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(s=>'<div class="card"><div class="row"><b>'+esc(s.title||"New conversation")+'</b><span class="muted">'+new Date(s.updatedAt||Date.now()).toLocaleDateString()+'</span></div><button class="btn secondary" data-action="openSession" data-id="'+esc(s.id)+'">Open conversation</button></div>').join("");
-  return '<div class="row"><b>Conversations</b><button class="btn small secondary" data-action="backToChat">Back</button></div>'+(rows||'<div class="empty">No saved conversations.</div>');
- }
  const msgs=state.messages.map(m=>'<div class="chat-bubble '+(m.role==="user"?"user":"assistant")+'">'+esc(m.text||"")+'</div>').join("");
  return msgs||'<div class="empty">گفت‌وگو را شروع کنید.<br>برای حالت محلی ابتدا یک مدل بارگذاری کنید.</div>';
+}
+function recentMemoryContext(){
+ const cutoff=Date.now()-30*24*60*60*1000,parts=[];
+ state.sessions.filter(x=>(x.updatedAt||0)>=cutoff).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(session=>{const lines=(session.messages||[]).filter(m=>m.text).slice(-18).map(m=>(m.role==="user"?"User: ":"Assistant: ")+String(m.text).slice(0,420));if(lines.length)parts.push("Conversation: "+(session.title||"Untitled")+"\\n"+lines.join("\\n"));});
+ return parts.join("\\n\\n").slice(0,6500);
+}
+function renderChatControlDrawer(){
+ const drawer=$("chatControlDrawer");if(!drawer)return;
+ const voice=!!native.hasMicrophonePermission(),think=!!state.settings.chatThink,memory=!!state.settings.chatMemory,tools=!!state.settings.chatTools;
+ const toggle=(label,key,on,note="")=>'<div class="drawer-toggle"><span>'+label+'</span><label class="switch"><input type="checkbox" data-chat-toggle="'+key+'" '+(on?"checked":"")+'><span></span></label></div>'+(note?'<div class="drawer-note">'+note+'</div>':"");
+ const recent=state.sessions.filter(x=>(x.updatedAt||0)>=Date.now()-30*24*60*60*1000).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ const rows=recent.map(x=>'<button class="recent-item" data-action="openSession" data-id="'+esc(x.id)+'">'+esc(x.title||"New conversation")+'</button>').join("");
+ drawer.innerHTML='<div class="drawer-heading">CHAT OPTIONS</div>'+toggle("Voice","voice",voice,"Microphone permission on this device")+toggle("Think","think",think,"درخواست پاسخ دقیق‌تر؛ وابسته به توانایی مدل")+toggle("Memory","memory",memory,"استفاده از گفتگوهای ذخیره‌شده در ۳۰ روز گذشته")+toggle("Tools","tools",tools,"ابزارها تا زمان تعریف و اتصال در دسترس نیستند")+'<div class="recent-title">Recent</div>'+(rows||'<div class="drawer-note">No conversations from the last 30 days.</div>');
+ drawer.classList.toggle("open",state.chatDrawerOpen);
 }
 function renderSettings(){
  const s=state.settings,probe=state.snapshot.multimodalProbe||{},projector=state.snapshot.projectorName||"",probeModel=state.snapshot.multimodalProbeModel||"",probeProjector=state.snapshot.multimodalProbeProjector||"",hasProbe=Object.keys(probe).length>0&&probeModel===(state.snapshot.activeModel||"")&&probeProjector===projector;
@@ -570,8 +591,8 @@ function handleAction(action,el){
  if(action==="refreshLogs"){refreshSnapshot();render();return;}
  if(action==="copyLogs"){native.copyText(JSON.stringify(state.snapshot.logs||[],null,2));toast("Logs copied");return;}
  if(action==="exportLogs"){toast("Export/share برای Logs هنوز پیاده‌سازی نشده است");return;}
- if(action==="toggleAttachments"){state.attachmentOpen=!state.attachmentOpen;renderChatAttachmentSheet();return;}if(action==="pickChatImage"){state.attachmentOpen=false;renderChatAttachmentSheet();native.pickChatImage();return;}if(action==="pickChatVideo"||action==="pickChatFile"){toast("این نوع پیوست هنوز در موتور این نسخه پشتیبانی نمی‌شود");return;}if(action==="removeChatImage"){state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();return;}if(action==="voiceInput"){native.startVoiceInput();return;}if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();state.attachmentOpen=false;renderChatAttachmentSheet();persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
- if(action==="chatSessions"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();return;}
+ if(action==="toggleAttachments"){state.attachmentOpen=!state.attachmentOpen;renderChatAttachmentSheet();return;}if(action==="pickChatImage"){state.attachmentOpen=false;renderChatAttachmentSheet();native.pickChatImage();return;}if(action==="pickChatVideo"||action==="pickChatFile"){toast("این نوع پیوست هنوز در موتور این نسخه پشتیبانی نمی‌شود");return;}if(action==="removeChatImage"){state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();return;}if(action==="voiceInput"){if(native.hasMicrophonePermission())native.startVoiceInput();else{state.chatDrawerOpen=true;renderChatControlDrawer();native.requestMicrophonePermission();}return;}if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}state.chatDrawerOpen=false;state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();state.attachmentOpen=false;renderChatAttachmentSheet();persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
+ if(action==="chatSessions"){state.chatDrawerOpen=!state.chatDrawerOpen;renderChatControlDrawer();return;}
  if(action==="backToChat"){state.showSessions=false;render();return;}
  if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];localStorage.setItem("rootai.currentSessionId",id);state.showSessions=false;render();}return;}
 }
@@ -594,7 +615,7 @@ function sendChat(){
  const text=typed||(state.pendingChatImage?"Describe the attached image.":"");
  const shown=state.pendingChatImage?"▧ "+state.pendingChatImage.name+"\n"+text:text,hasImage=!!state.pendingChatImage;
  state.messages.push({role:"user",text:shown});state.messages.push({role:"assistant",text:""});persistMessages();input.value="";resizeChatInput();state.attachmentOpen=false;renderChatAttachmentSheet();
- state.pendingChatImage=null;updateChatAttachmentPreview();render();if(hasImage)native.sendMessageWithMedia(text);else native.sendMessage(text);
+ state.pendingChatImage=null;updateChatAttachmentPreview();render();if(hasImage)native.sendMessageWithMedia(text);else {let prompt=text;if(state.settings.chatThink)prompt="Please reason carefully, check assumptions, and prioritize accuracy. Mention uncertainty when needed.\\n\\n"+prompt;if(state.settings.chatMemory){const memory=recentMemoryContext();if(memory)prompt="Relevant memory from the last 30 days (use only if relevant):\\n"+memory+"\\n\\nCurrent request:\\n"+prompt;}native.sendMessage(prompt);}
 }
 function onNativeEvent(event,data){
  if(event==="messageStart"){
@@ -607,6 +628,7 @@ function onNativeEvent(event,data){
  }else if(event==="messageComplete"){state.generating=false;persistMessages();refreshSnapshot();}
  else if(event==="chatMediaSelected"){state.pendingChatImage={name:data.name||"Image",size:data.size||0};updateChatAttachmentPreview();toast("تصویر آماده ارسال است");}
  else if(event==="speechResult"){const i=$("chatInput");i.value=(i.value?i.value+" ":"")+(data.text||"");resizeChatInput();i.focus();}
+ else if(event==="microphonePermission"){renderChatControlDrawer();toast(data.granted?"دسترسی میکروفون فعال شد":"دسترسی میکروفون داده نشد");}
  else if(event==="conversationReset"){state.awaitingReset=false;}
  else if(event==="conversationResetFailed"){toast(data.message||"Conversation reset failed");}
  else if(event==="modelImported"||event==="modelLoaded"||event==="modelUnloaded"||event==="snapshot"||event==="projectorImported"||event==="multimodalProbe"){state.loadingModel="";if(event==="modelLoaded")state.awaitingReset=false;refreshSnapshot();render();toast(event==="modelLoaded"?"مدل بارگذاری شد":event==="modelImported"?"مدل وارد شد":event==="projectorImported"?"Projector وارد شد":event==="multimodalProbe"?"بررسی قابلیت‌ها کامل شد":"به‌روزرسانی شد");}
@@ -625,6 +647,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
  const t=e.target;
+ if(t.dataset.chatToggle){const key=t.dataset.chatToggle;if(key==="voice"){if(t.checked){if(native.hasMicrophonePermission())renderChatControlDrawer();else{t.checked=false;native.requestMicrophonePermission();}}else renderChatControlDrawer();return;}const setting={think:"chatThink",memory:"chatMemory",tools:"chatTools"}[key];if(setting){updateSetting(setting,t.checked);renderChatControlDrawer();if(key==="tools"&&t.checked)toast("ابزارها هنوز متصل نشده‌اند؛ انتخاب ذخیره شد");}return;}
  if(t.dataset.setting){updateSetting(t.dataset.setting,t.checked);const status=document.querySelector('[data-setting-status="'+t.dataset.setting+'"]');if(status)status.textContent=t.dataset.setting==="chatMemory"?(t.checked?"On":"Off"):"Preference: "+(t.checked?"On":"Off")+" · saved";}
  if(t.dataset.settingSelect){updateSetting(t.dataset.settingSelect,t.value);if(t.dataset.settingSelect==="language"||t.dataset.settingSelect==="direction"){const lang=state.settings.language||"auto";document.documentElement.dir=(state.settings.direction==="auto"?(lang==="fa"||lang==="ar"?"rtl":"ltr"):state.settings.direction);}}
  if(t.dataset.settingNumber){updateSetting(t.dataset.settingNumber,Number(t.value));}
