@@ -101,6 +101,30 @@ hr{border:0;border-top:1px solid rgba(86,155,218,.2);margin:8px 0}
 #chatControlDrawer .recent-title{margin:13px 0 7px;padding-top:8px;border-top:1px solid rgba(160,205,245,.2);font-size:11px;font-weight:700;color:#a9ddff}
 #chatControlDrawer .recent-item{display:block;width:100%;margin:0 0 6px;padding:8px;text-align:right;border:1px solid rgba(135,190,235,.24);border-radius:10px;background:rgba(75,130,185,.15);font-size:9px;color:#e6f5ff;overflow-wrap:anywhere}
 
+
+/* Server page: one scroll-friendly glass panel, matching the Models screen. */
+.server-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.55),rgba(5,17,34,.43));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:12px;overflow:visible}
+.server-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px}
+.server-section{padding:9px 0;border-top:1px solid rgba(145,194,232,.2)}
+.server-section:first-of-type{border-top:0;padding-top:2px}
+.server-section-heading{font-size:10px;font-weight:700;color:#8fd5ff;letter-spacing:.35px;margin:0 0 9px}
+.server-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid rgba(130,192,238,.25);border-radius:10px;background:rgba(56,119,171,.12);font-size:10px;color:#e9f7ff}
+.server-mode small{display:block;color:#9dbbd5;font-size:8px;margin-top:3px}
+.server-glass-card .field{margin:8px 0}
+.server-glass-card .field label{display:block;color:#a9c9e2;font-size:9px;margin:0 0 5px}
+.server-glass-card input,.server-glass-card select,.server-glass-card textarea{width:100%;min-width:0;background:rgba(4,17,33,.48);border:1px solid rgba(134,193,234,.35);border-radius:8px;color:#eef8ff;padding:8px;font-size:10px;outline:none}
+.server-glass-card input:focus{border-color:rgba(112,202,255,.8);box-shadow:0 0 0 2px rgba(64,156,225,.12)}
+.server-profile-row{padding:9px 0;border-bottom:1px solid rgba(145,194,232,.14)}
+.server-profile-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.server-profile-url{font-size:9px;color:#a9c7df;overflow-wrap:anywhere;margin:5px 0 8px}
+.server-profile-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.server-profile-actions .btn{min-width:0;padding:6px 3px;font-size:8px}
+.server-save-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.server-save-row .btn{min-width:0}
+.server-readonly{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(145,194,232,.12);font-size:9px;color:#b5cde2}
+.server-readonly b{color:#e4f4ff;text-align:left}
+.server-footnote{font-size:8px;line-height:1.7;color:#91afca;margin-top:8px}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* Root Ai UI design integration — keeps the existing native bridge and page renderers. */
@@ -461,19 +485,38 @@ function renderModel(){
  return html;
 }
 function renderServer(){
- let html='<div class="row"><b>Server profiles</b><button class="btn" data-action="newServer">＋ Add</button></div>';
- if(!state.profiles.length)html+='<div class="empty">هنوز سروری ثبت نشده است.</div>';
- state.profiles.forEach(p=>{
-  const active=p.id===state.activeServerId;
-  html+=card("",'<div class="row"><b>'+esc(p.name||"Unnamed server")+'</b><span class="badge '+(active?"ok":"")+'">'+(active?"Active":"Saved")+'</span></div><div class="muted" style="overflow-wrap:anywhere">'+esc(p.url||"")+'</div><div class="row wrap"><button class="btn" data-action="activateServer" data-id="'+esc(p.id)+'">Select</button><button class="btn secondary" data-action="testServer" data-id="'+esc(p.id)+'">Test</button><button class="btn secondary" data-action="editServer" data-id="'+esc(p.id)+'">Edit</button><button class="btn danger small" data-action="deleteServer" data-id="'+esc(p.id)+'">Delete</button></div>');
- });
- if(state.editingServer){
-  const p=state.editingServer;
-  html+=card("Server profile",'<div class="field"><label>Name</label><input id="serverName" value="'+esc(p.name||"")+'"></div><div class="field"><label>Base URL</label><input id="serverUrl" placeholder="http://192.168.1.10:8080" value="'+esc(p.url||"")+'"></div><div class="field"><label>Model ID</label><input id="serverModel" value="'+esc(p.model||"")+'"></div><div class="field"><label>API key (optional)</label><input id="serverKey" type="password" value="'+esc(p.apiKey||"")+'"></div><div class="row"><button class="btn" data-action="saveServer">Save profile</button><button class="btn secondary" data-action="cancelServer">Cancel</button></div>');
+ const active=selectedProfile(state.activeServerId);
+ const profiles=state.profiles.map(p=>{
+  const isActive=p.id===state.activeServerId;
+  return '<div class="server-profile-row"><div class="server-profile-top"><b>'+esc(p.name||"Unnamed server")+'</b><span class="badge '+(isActive?"ok":"")+'">'+(isActive?"Active":"Saved")+'</span></div><div class="server-profile-url">'+esc(p.url||"")+'</div><div class="server-profile-actions"><button class="btn" data-action="activateServer" data-id="'+esc(p.id)+'">Select</button><button class="btn secondary" data-action="testServer" data-id="'+esc(p.id)+'">Test</button><button class="btn secondary" data-action="editServer" data-id="'+esc(p.id)+'">Edit</button><button class="btn danger" data-action="deleteServer" data-id="'+esc(p.id)+'">Delete</button></div></div>';
+ }).join("");
+ const p=state.editingServer;
+ let form="";
+ if(p){
+  form='<div class="server-section"><div class="server-section-heading">'+(state.profiles.some(x=>x.id===p.id)?"EDIT PROFILE":"NEW SERVER PROFILE")+'</div>'+
+   '<div class="field"><label>Server name</label><input id="serverName" autocomplete="off" placeholder="My llama.cpp server" value="'+esc(p.name||"")+'"></div>'+
+   '<div class="field"><label>Base URL</label><input id="serverUrl" inputmode="url" autocomplete="url" placeholder="http://192.168.1.10:8080" value="'+esc(p.url||"")+'"></div>'+
+   '<div class="field"><label>Model ID</label><input id="serverModel" autocomplete="off" placeholder="model name returned by server" value="'+esc(p.model||"")+'"></div>'+
+   '<div class="field"><label>API Key <span class="muted">(optional)</span></label><input id="serverKey" type="password" autocomplete="off" placeholder="Bearer token" value="'+esc(p.apiKey||"")+'"></div>'+
+   '<div class="server-save-row"><button class="btn" data-action="saveServer">Save profile</button><button class="btn secondary" data-action="cancelServer">Cancel</button></div>'+
+   '<div class="server-footnote">آدرس را بدون مسیر chat/completions وارد کن؛ برنامه مسیر API را خودش اضافه می‌کند.</div></div>';
  }
- html+='<div class="notice">اتصال راه دور از API سازگار با OpenAI در مسیر /v1/chat/completions استفاده می‌کند. فقط پروفایل انتخاب‌شده فعال است.</div>';
- html+=card("Advanced connection settings",'<div class="field"><label>Additional HTTP headers (JSON) · Planned</label><textarea disabled placeholder="{ &quot;Header&quot;: &quot;value&quot; }"></textarea></div><div class="grid2"><div class="field"><label>Connect timeout</label><input disabled value="15 seconds"></div><div class="field"><label>Read timeout</label><input disabled value="60 seconds"></div></div><div class="notice warn">این گزینه‌ها طراحی شده‌اند اما هنوز به درخواست‌های شبکه متصل نیستند.</div>');
- return html;
+ return card("Server Connection",
+  '<div class="server-section"><div class="server-mode"><div><b>OpenAI-compatible API</b><small>Remote server · /v1/chat/completions</small></div><span class="badge">Supported</span></div></div>'+
+  '<div class="server-section"><div class="server-section-heading">ACTIVE CONNECTION</div>'+
+   (active?'<div class="server-profile-top"><b>'+esc(active.name||"Unnamed server")+'</b><span class="badge ok">Selected</span></div><div class="server-profile-url">'+esc(active.url||"")+'</div><div class="server-readonly"><span>Model ID</span><b>'+esc(active.model||"Not specified")+'</b></div><div class="row wrap" style="margin-top:8px"><button class="btn secondary" data-action="testServer" data-id="'+esc(active.id)+'">Test connection</button><button class="btn secondary" data-action="editServer" data-id="'+esc(active.id)+'">Edit active</button></div>'
+    :'<div class="empty">No active server selected. Add a profile to get started.</div>')+
+  '</div>'+
+  '<div class="server-section"><div class="server-section-heading">SERVER PROFILES</div><div class="row" style="justify-content:space-between;margin-bottom:7px"><span class="muted">'+state.profiles.length+' saved</span><button class="btn small" data-action="newServer">＋ Add server</button></div>'+
+   (profiles||'<div class="server-footnote">Saved server profiles will appear here.</div>')+'</div>'+
+  form+
+  '<div class="server-section"><div class="server-section-heading">CONNECTION DETAILS</div>'+
+   '<div class="server-readonly"><span>Chat endpoint</span><b>/v1/chat/completions</b></div><div class="server-readonly"><span>Model discovery</span><b>/v1/models</b></div><div class="server-readonly"><span>Authentication</span><b>Bearer API Key · optional</b></div>'+
+   '<div class="server-footnote">فقط پروفایل انتخاب‌شده برای ارسال پیام‌های Chat استفاده می‌شود. تست اتصال، ابتدا /health و سپس /v1/models را بررسی می‌کند.</div></div>'+
+  '<div class="server-section"><div class="server-section-heading">ADVANCED NETWORK SETTINGS</div>'+
+   '<div class="server-readonly"><span>Connect timeout</span><b>15 seconds · fixed</b></div><div class="server-readonly"><span>Read timeout</span><b>120 seconds · fixed</b></div><div class="server-readonly"><span>Custom HTTP headers</span><b>Not implemented</b></div>'+
+   '<div class="server-footnote">این مقادیر فعلاً در لایه اتصال برنامه ثابت هستند؛ امکان تغییرشان هنوز پیاده‌سازی نشده است.</div></div>',
+  "server-glass-card");
 }
 function renderApi(){
  const apiOn=!!state.settings.apiKeyEnabled,mcpOn=!!state.settings.mcpEnabled,toolsOn=!!state.settings.toolsEnabled;
