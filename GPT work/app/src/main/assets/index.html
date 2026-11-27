@@ -141,6 +141,29 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 .dash-pagination{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:7px;pointer-events:none;}
 .dash-dot{width:6px;height:6px;border-radius:50%;background:rgba(180,215,245,.35);box-shadow:0 0 5px rgba(30,145,255,.2);}
 .dash-dot.active{width:17px;border-radius:8px;background:#59caff;box-shadow:0 0 8px #168cff;}
+
+/* Model manager glass cards */
+#panel.model #scrollArea{overflow-x:hidden;overflow-y:auto;}
+.model-import-hint{color:#b9d7ef;font-size:10px;line-height:1.8;margin:0 1px 9px;text-align:center;}
+.model-glass-card.card{background:linear-gradient(145deg,rgba(13,37,65,.53),rgba(5,17,34,.42));border:1px solid rgba(135,202,255,.43);box-shadow:inset 0 0 22px rgba(83,170,255,.09),0 7px 20px rgba(0,0,0,.14);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);border-radius:14px;padding:11px;}
+.model-glass-card .card-title{font-size:12px;color:#e8f7ff;letter-spacing:.35px;margin-bottom:10px;}
+.model-empty{min-height:95px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#e3f4ff;font-size:11px;}
+.model-empty-icon{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(118,205,255,.6);color:#b9eaff;font-size:21px;background:rgba(69,156,220,.13);}
+.model-name-row{display:flex;align-items:center;gap:9px;min-width:0;}
+.model-file-icon{flex:none;border:1px solid rgba(115,202,255,.48);border-radius:8px;padding:7px 5px;color:#aee4ff;font-size:8px;letter-spacing:.5px;background:rgba(69,147,207,.16);}
+.model-name-wrap{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;}
+.model-file-name{font-size:11px;color:#f0f9ff;overflow-wrap:anywhere;}
+.model-file-size{font-size:9px;color:#a9c8e2;}
+.model-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.model-actions .btn{min-height:34px;font-size:10px;}
+.model-action-primary{background:linear-gradient(135deg,rgba(17,123,190,.72),rgba(22,65,104,.68));}
+.model-action-settings{background:rgba(142,191,226,.10)!important;border-color:rgba(151,204,239,.42)!important;}
+.model-settings-card{animation:modelSettingsIn .2s ease both;}
+.model-settings-subtitle{color:#a9c9e2;font-size:9px;margin:-4px 0 10px;}
+.model-settings-card input:not([type=range]),.model-settings-card select,.model-settings-card textarea{background:rgba(4,17,33,.48);border-color:rgba(134,193,234,.35);backdrop-filter:blur(8px);}
+.model-save-button{width:100%;margin-top:7px;min-height:32px;}
+.model-import-footer{text-align:center;color:#88a9c5;font-size:9px;padding:3px 0 8px;}
+@keyframes modelSettingsIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
@@ -293,18 +316,22 @@ function rangeField(label,key,value,min,max,step){return '<div class="field"><la
 function numberField(label,key,value,min,max){return '<div class="field"><label>'+label+'</label><input type="number" data-model-field="'+key+'" min="'+min+'" max="'+max+'" value="'+value+'"></div>';}
 function renderModel(){
  const models=state.snapshot.models||[];
- let html='<div class="muted" style="margin:0 0 7px">فایل‌های GGUF ذخیره‌شده در حافظه خصوصی برنامه</div>';
- if(!models.length)html+='<div class="empty">هنوز مدلی وارد نشده است.<br>برای افزودن مدل، Import را بزنید.</div>';
- models.forEach(m=>{
-  const cfg=modelConfig(m.name),meta=m.metadata||{},active=!!m.active,loading=state.loadingModel===m.name;
-  html+=card("",'<div class="row"><b style="max-width:145px;overflow-wrap:anywhere">'+esc(m.name)+'</b><span class="badge '+(active?"ok":loading?"warn":"")+'">'+(loading?"Loading…":active?"Loaded":"Imported")+'</span></div>'+
-   '<div class="kv"><span>File size</span><b>'+bytes(m.size)+'</b></div>'+
-   '<div class="row wrap"><button class="btn" '+(loading?"disabled":"")+' data-action="'+(active?"unload":"load")+'" data-name="'+esc(m.name)+'">'+(loading?"Loading…":active?"Unload":"Load")+'</button><button class="btn secondary" data-action="modelSettings" data-name="'+esc(m.name)+'">Settings</button><button class="btn danger small" data-action="deleteModel" data-name="'+esc(m.name)+'">Delete</button></div>'+
-   (state.selectedModel===m.name?'<div id="modelDetails"><hr><div class="card-title">Model parameters</div>'+
-   rangeField("Temperature","temperature",cfg.temperature,0,2,.05)+rangeField("Top P","topP",cfg.topP,.01,1,.01)+numberField("Top K","topK",cfg.topK,0,200)+rangeField("Repeat penalty","repeatPenalty",cfg.repeatPenalty,1,2,.01)+numberField("Context length","contextSize",cfg.contextSize,512,32768)+numberField("CPU threads","threads",cfg.threads,1,16)+numberField("Max output tokens","maxTokens",cfg.maxTokens,16,8192)+numberField("Seed","seed",cfg.seed,-1,2147483647)+
-   '<div class="field"><label>System prompt</label><textarea data-model-field="systemPrompt">'+esc(cfg.systemPrompt)+'</textarea></div><div class="field"><label>Compute mode</label><select data-model-field="computeMode"><option value="cpu">CPU (available)</option><option value="gpu" disabled>GPU (backend not built)</option><option value="hybrid" disabled>CPU + GPU (backend not built)</option></select></div><div class="notice warn">GPU و Hybrid تا زمان آماده‌سازی و تست backend فعال نیستند.</div><hr><div class="card-title">GGUF model metadata</div><div class="kv"><span>Architecture</span><b>'+esc(meta.architecture||"Unknown")+'</b></div><div class="kv"><span>Quantization</span><b>'+esc(meta.quantization||"Unknown")+'</b></div><div class="kv"><span>Model size label</span><b>'+esc(meta.sizeLabel||"Not provided")+'</b></div><div class="kv"><span>Trained context</span><b>'+esc(meta.contextLength||"Unknown")+'</b></div><div class="kv"><span>Layers / blocks</span><b>'+esc(meta.blockCount||"Unknown")+'</b></div><div class="kv"><span>Embedding size</span><b>'+esc(meta.embeddingSize||"Unknown")+'</b></div><div class="kv"><span>Vocabulary</span><b>'+esc(meta.vocabSize||"Unknown")+'</b></div><div class="kv"><span>Tensors</span><b>'+esc(meta.tensorCount||"Unknown")+'</b></div><div class="notice">این اطلاعات مستقیماً از metadata فایل GGUF خوانده شده‌اند؛ پشتیبانی چندرسانه‌ای جداگانه و با projector فعال بررسی می‌شود.</div><button class="btn" data-action="saveModelSettings" data-name="'+esc(m.name)+'">Save model settings</button></div>':""),"model-card");
- });
- html+='<div class="notice">فقط فایل GGUF اصلی قابل بارگذاری است. فایل‌های projector در این فهرست به‌عنوان مدل متنی بارگذاری نمی‌شوند.</div>';
+ let html='<div class="model-import-hint">برای افزودن مدل، علامت + را بزنید و فایل GGUF را از حافظه انتخاب کنید.</div>';
+ if(!models.length){
+  html+=card("Imported model",'<div class="model-empty"><span class="model-empty-icon">＋</span><b>هنوز مدلی اضافه نشده است</b><span class="muted">مدل واردشده در این قسمت نمایش داده می‌شود.</span></div>',"model-glass-card");
+ }else{
+  models.forEach(m=>{
+   const cfg=modelConfig(m.name),meta=m.metadata||{},active=!!m.active,loading=state.loadingModel===m.name,selected=state.selectedModel===m.name;
+   html+=card("Imported model",'<div class="model-name-row"><div class="model-file-icon">GGUF</div><div class="model-name-wrap"><b class="model-file-name">'+esc(m.name)+'</b><span class="model-file-size">'+bytes(m.size)+'</span></div><span class="badge '+(loading?"warn":active?"ok":"")+'">'+(loading?"Loading…":active?"Loaded":"Imported")+'</span></div>'+
+    '<div class="model-actions"><button class="btn model-action-primary" '+(loading?"disabled":"")+' data-action="'+(active?"unload":"load")+'" data-name="'+esc(m.name)+'">'+(loading?"Loading…":active?"Unload":"Load")+'</button><button class="btn secondary model-action-settings" '+(loading?"disabled":"")+' data-action="modelSettings" data-name="'+esc(m.name)+'">Settings</button></div>',"model-glass-card model-primary-card");
+   if(selected){
+    html+=card("Model Settings",'<div class="model-settings-subtitle">تنظیمات اختصاصی مدل انتخاب‌شده</div>'+
+     rangeField("Temperature","temperature",cfg.temperature,0,2,.05)+rangeField("Top P","topP",cfg.topP,.01,1,.01)+numberField("Top K","topK",cfg.topK,0,200)+rangeField("Repeat penalty","repeatPenalty",cfg.repeatPenalty,1,2,.01)+numberField("Context length","contextSize",cfg.contextSize,512,32768)+numberField("CPU threads","threads",cfg.threads,1,16)+numberField("Max output tokens","maxTokens",cfg.maxTokens,16,8192)+numberField("Seed","seed",cfg.seed,-1,2147483647)+
+     '<div class="field"><label>System prompt</label><textarea data-model-field="systemPrompt">'+esc(cfg.systemPrompt)+'</textarea></div><div class="field"><label>Compute mode</label><select data-model-field="computeMode"><option value="cpu" '+(cfg.computeMode==="cpu"?"selected":"")+'>CPU (available)</option><option value="gpu" disabled>GPU (backend not built)</option><option value="hybrid" disabled>CPU + GPU (backend not built)</option></select></div><div class="notice warn">GPU و Hybrid تا زمان آماده‌سازی backend فعال نیستند.</div><hr><div class="card-title">GGUF model metadata</div><div class="kv"><span>Architecture</span><b>'+esc(meta.architecture||"Unknown")+'</b></div><div class="kv"><span>Quantization</span><b>'+esc(meta.quantization||"Unknown")+'</b></div><div class="kv"><span>Model size label</span><b>'+esc(meta.sizeLabel||"Not provided")+'</b></div><div class="kv"><span>Trained context</span><b>'+esc(meta.contextLength||"Unknown")+'</b></div><div class="kv"><span>Layers / blocks</span><b>'+esc(meta.blockCount||"Unknown")+'</b></div><div class="kv"><span>Embedding size</span><b>'+esc(meta.embeddingSize||"Unknown")+'</b></div><div class="kv"><span>Vocabulary</span><b>'+esc(meta.vocabSize||"Unknown")+'</b></div><div class="kv"><span>Tensors</span><b>'+esc(meta.tensorCount||"Unknown")+'</b></div><div class="notice">اطلاعات بالا از metadata فایل GGUF خوانده شده‌اند.</div><button class="btn model-save-button" data-action="saveModelSettings" data-name="'+esc(m.name)+'">Save Settings</button>',"model-glass-card model-settings-card");
+   }
+  });
+ }
+ html+='<div class="model-import-footer">فرمت قابل ورود: <b>GGUF</b></div>';
  return html;
 }
 function renderServer(){
