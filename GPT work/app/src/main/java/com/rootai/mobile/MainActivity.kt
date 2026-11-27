@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private val projectorsDir by lazy { File(filesDir, "projectors").apply { mkdirs() } }
     @Volatile private var inference: InferenceEngine? = null
     @Volatile private var sending = false
+    @Volatile private var pendingChatImageUri: Uri? = null
 
     private val modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) { importModel(uri) }
@@ -54,6 +55,21 @@ class MainActivity : AppCompatActivity() {
 
     private val projectorPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) { importProjector(uri) }
+    }
+
+    private val chatImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            pendingChatImageUri = uri
+            emit("chatMediaSelected", JSONObject().put("name", queryDisplayName(uri) ?: "Image").put("size", 0))
+        }
+    }
+
+    private val speechInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) emit("speechResult", JSONObject().put("text", spoken))
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -409,6 +425,70 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun pickProjector() {
             runOnUiThread { projectorPicker.launch(arrayOf("*/*")) }
+        }
+
+        @JavascriptInterface fun pickChatImage() {
+            if (inference?.state?.value !is InferenceEngine.State.ModelReady) {
+                emit("error", JSONObject().put("message", "Load a compatible multimodal model before attaching an image."))
+                return
+            }
+            runOnUiThread { chatImagePicker.launch(arrayOf("image/*")) }
+        }
+
+        @JavascriptInterface fun clearChatImage() {
+            pendingChatImageUri = null
+        }
+
+        @JavascriptInterface fun startVoiceInput() {
+            runOnUiThread {
+                try {
+                    val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak to Root AI")
+                    }
+                    speechInputLauncher.launch(intent)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    emit("error", JSONObject().put("message", "No speech recognition service is available on this device."))
+                }
+            }
+        }
+
+        @JavascriptInterface fun sendMessageWithMedia(text: String) {
+            val uri = pendingChatImageUri
+            if (uri == null) {
+                emit("error", JSONObject().put("message", "Select an image before sending."))
+                return
+            }
+            pendingChatImageUri = null
+            val message = text.trim().ifBlank { "Describe the attached image." }
+            if (sending) return
+            sending = true
+            scope.launch(Dispatchers.IO) {
+                try {
+                    emit("messageStart", JSONObject())
+                    val projector = prefs.getString("projectorPath", null)
+                        ?: throw IllegalStateException("Import a multimodal projector and verify compatibility first.")
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("The selected image could not be opened.")
+                    require(bytes.isNotEmpty() && bytes.size <= 20 * 1024 * 1024) { "Image must be between 1 byte and 20 MB." }
+                    val engine = readyEngine()
+                    val activeName = prefs.getString("activeModel", "") ?: ""
+                    val maxTokens = if (activeName.isNotBlank()) inferenceConfig(activeName).maxTokens
+                        else settings().optInt("maxTokens", 512).coerceIn(16, 8192)
+                    engine.sendUserPromptWithMedia(message, projector, listOf(bytes), maxTokens).collect { token ->
+                        emit("token", JSONObject().put("token", token))
+                    }
+                    emit("messageComplete", JSONObject())
+                } catch (e: CancellationException) {
+                    emit("error", JSONObject().put("message", "Generation cancelled"))
+                    throw e
+                } catch (e: Exception) {
+                    appendLog("ERROR", "Image chat failed: ${e.message}")
+                    emit("error", JSONObject().put("message", e.message ?: "Image processing failed"))
+                } finally {
+                    sending = false
+                }
+            }
         }
 
         @JavascriptInterface fun probeMultimodal() {
