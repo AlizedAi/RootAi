@@ -507,8 +507,8 @@ function renderChat(){
 }
 function recentMemoryContext(){
  const cutoff=Date.now()-30*24*60*60*1000,parts=[];
- state.sessions.filter(x=>(x.updatedAt||0)>=cutoff).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(session=>{const lines=(session.messages||[]).filter(m=>m.text).slice(-18).map(m=>(m.role==="user"?"User: ":"Assistant: ")+String(m.text).slice(0,420));if(lines.length)parts.push("Conversation: "+(session.title||"Untitled")+"\\n"+lines.join("\\n"));});
- return parts.join("\\n\\n").slice(0,6500);
+ state.sessions.filter(x=>(x.updatedAt||0)>=cutoff).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(session=>{const lines=(session.messages||[]).filter(m=>m.text).slice(-18).map(m=>(m.role==="user"?"User: ":"Assistant: ")+String(m.text).slice(0,420));if(lines.length)parts.push("Conversation: "+(session.title||"Untitled")+"\n"+lines.join("\n"));});
+ return parts.join("\n\n").slice(0,6500);
 }
 function renderChatControlDrawer(){
  const drawer=$("chatControlDrawer");if(!drawer)return;
@@ -615,7 +615,7 @@ function sendChat(){
  const text=typed||(state.pendingChatImage?"Describe the attached image.":"");
  const shown=state.pendingChatImage?"▧ "+state.pendingChatImage.name+"\n"+text:text,hasImage=!!state.pendingChatImage;
  state.messages.push({role:"user",text:shown});state.messages.push({role:"assistant",text:""});persistMessages();input.value="";resizeChatInput();state.attachmentOpen=false;renderChatAttachmentSheet();
- state.pendingChatImage=null;updateChatAttachmentPreview();render();if(hasImage)native.sendMessageWithMedia(text);else {let prompt=text;if(state.settings.chatThink)prompt="Please reason carefully, check assumptions, and prioritize accuracy. Mention uncertainty when needed.\\n\\n"+prompt;if(state.settings.chatMemory){const memory=recentMemoryContext();if(memory)prompt="Relevant memory from the last 30 days (use only if relevant):\\n"+memory+"\\n\\nCurrent request:\\n"+prompt;}native.sendMessage(prompt);}
+ state.pendingChatImage=null;updateChatAttachmentPreview();render();if(hasImage)native.sendMessageWithMedia(text);else {let prompt=text;if(state.settings.chatThink)prompt="Please reason carefully, check assumptions, and prioritize accuracy. Mention uncertainty when needed.\n\n"+prompt;if(state.settings.chatMemory){const memory=recentMemoryContext();if(memory)prompt="Relevant memory from the last 30 days (use only if relevant):\n"+memory+"\n\nCurrent request:\n"+prompt;}native.sendMessage(prompt);}
 }
 function onNativeEvent(event,data){
  if(event==="messageStart"){
