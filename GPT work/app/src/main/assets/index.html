@@ -113,7 +113,7 @@ html,body{background:#020a1a;font-family:var(--ui-font)}
 #panel.chat{background:linear-gradient(135deg,rgba(160,194,235,.23),rgba(64,111,171,.15));border:1px solid rgba(185,220,255,.38);box-shadow:inset 0 1px 8px rgba(255,255,255,.13),0 0 12px rgba(0,114,255,.18);backdrop-filter:blur(3px)}
 #panel.chat #pageHeader{top:-53px;height:36px;border:1px solid rgba(190,225,255,.48);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.34),rgba(94,138,193,.17))}
 #panel.chat #scrollArea{height:100%;padding:9px 9px 55px}
-#panel.chat #composer{left:8px;right:8px;bottom:8px;height:38px;border:1px solid rgba(190,220,255,.4);border-radius:22px;background:rgba(147,183,225,.28);backdrop-filter:blur(8px)}
+#panel.chat #composer{position:absolute;left:8px;right:8px;bottom:8px;height:auto;min-height:42px;display:flex;flex-direction:column;gap:4px;padding:5px 6px;border:1px solid rgba(190,220,255,.4);border-radius:18px;background:rgba(27,58,91,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:12}#panel.chat #scrollArea{padding-bottom:64px}#panel.chat #pageHeader{justify-content:space-between;padding:4px 9px}#panel.chat #pageHeader .head-title{max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px;color:#dff3ff}#panel.chat #headerActions{position:absolute;right:5px;top:5px}#panel.chat #headerActions button{min-width:30px;height:25px;padding:0 7px}.composer-row{width:100%;display:flex;align-items:flex-end;gap:5px}#chatInput{flex:1;min-width:0;width:auto;resize:none;overflow-y:auto;min-height:30px;max-height:88px;height:30px;line-height:1.45;padding:6px 8px;border:0;background:rgba(4,17,33,.3);border-radius:12px;font-size:11px}#chatInput:focus{box-shadow:none}#mediaButton,#micButton{width:30px;min-width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:14px}#sendButton{width:31px;min-width:31px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:15px}#chatAttachmentSheet{position:absolute;left:8px;right:8px;bottom:57px;z-index:11;max-height:210px;overflow:auto;padding:10px;border:1px solid rgba(163,211,255,.48);border-radius:16px;background:rgba(5,19,39,.96);box-shadow:0 8px 24px rgba(0,0,0,.38);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:chatSheetUp .18s ease-out}#chatAttachmentSheet .sheet-title{font-size:11px;color:#dff4ff;margin:0 0 8px}#chatAttachmentSheet .sheet-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#chatAttachmentSheet .sheet-option{min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:11px;background:rgba(67,119,171,.22);border:1px solid rgba(145,199,242,.3);font-size:10px}#chatAttachmentPreview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:8px;background:rgba(64,139,198,.22);font-size:9px;color:#dff4ff}#chatAttachmentPreview[hidden],#chatAttachmentSheet[hidden]{display:none!important}@keyframes chatSheetUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 .card{border:1px solid rgba(185,220,255,.32);border-radius:13px;background:rgba(7,24,47,.47);box-shadow:inset 0 1px 8px rgba(255,255,255,.08),0 0 10px rgba(0,130,255,.1);backdrop-filter:blur(3px)}
 .metric{background:rgba(10,31,58,.48);border-color:rgba(83,163,244,.3)}
 input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255,.3)}
@@ -186,7 +186,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 <section id="panel">
   <header id="pageHeader"><span class="head-title" id="panelTitle">Dashboard</span><span class="header-actions" id="headerActions"></span></header>
   <div id="scrollArea"></div>
-  <div id="composer" hidden><button class="btn small secondary" id="mediaButton" type="button" data-action="mediaPlaceholder" aria-label="Attach media">＋</button><button class="btn small secondary" id="sessionButton" type="button">Conversations</button><input id="chatInput" type="text" placeholder="پیام خود را بنویسید..." autocomplete="off"><button class="btn" id="sendButton" type="button">➤</button></div>
+  <div id="chatAttachmentSheet" hidden></div><div id="composer" hidden><div id="chatAttachmentPreview" hidden></div><div class="composer-row"><button class="btn small secondary" id="mediaButton" type="button" data-action="toggleAttachments" aria-label="Attach">＋</button><textarea id="chatInput" rows="1" maxlength="12000" placeholder="پیام خود را بنویسید..." autocomplete="off"></textarea><button class="btn small secondary" id="micButton" type="button" data-action="voiceInput" aria-label="Voice input">🎙</button><button class="btn" id="sendButton" type="button" aria-label="Send">➤</button></div></div>
   <div id="toast" role="status"></div>
 </section>
 </main>
@@ -195,7 +195,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 "use strict";
 const PAGES=["dashboard","chat","model","server","api","settings","logs"];
 const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API Tools",settings:"Setting",logs:"Log"};
-const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0};
+const state={page:"dashboard",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null};
 const $=id=>document.getElementById(id);
 const panel=$("panel"),scroll=$("scrollArea"),art=$("artboard");
 const fallback={
@@ -282,10 +282,7 @@ function panelMode(page){
  if(page==="model"){
   $("headerActions").innerHTML='<button class="btn small" data-action="pickModel" aria-label="Import model">＋</button>';
  }
- if(page==="chat"){
-  $("panelTitle").textContent="Chat With Model";
-  $("headerActions").innerHTML='<button class="btn small secondary" data-action="chatSessions">~</button><button class="btn small secondary" data-action="newChat">＋</button>';
- }
+ if(page==="chat"){$("panelTitle").textContent=state.snapshot.activeModel||"No model loaded";$("headerActions").innerHTML='<button class="btn small secondary" data-action="newChat" aria-label="New chat" title="New chat">＋</button>';renderChatAttachmentSheet();}
 }
 function card(title,body,extra=""){return '<section class="card '+extra+'">'+(title?'<div class="card-title">'+title+'</div>':"")+body+'</section>';}
 function switchRow(label,key,disabled=false,description=""){
@@ -476,16 +473,28 @@ function renderApi(){
  card("MCP connection details",'<div class="kv"><span>Server address</span><b style="max-width:130px;text-align:left;overflow-wrap:anywhere">'+esc(addr)+'</b></div><div class="muted">Transport، احراز هویت و مجوزها در Settings تنظیم می‌شوند.</div><div class="notice warn">MCP client/transport هنوز به موتور متصل نشده است؛ آدرس و تنظیمات ذخیره می‌شوند اما اتصال واقعی انجام نمی‌شود.</div><button class="btn secondary" data-go="settings">Open MCP settings</button>')+
  card("Tools",'<div class="row"><b>Enable Tools</b><label class="switch"><input type="checkbox" data-setting="toolsEnabled" '+(toolsOn?"checked":"")+'><span></span></label></div><div class="row"><span class="muted">Saved preference</span><span class="badge warn" data-setting-status="toolsEnabled">Preference: '+(toolsOn?"On":"Off")+'</span></div><div class="kv"><span>Runtime status</span><b class="badge warn">Not connected</b></div><hr><b>Tool access information</b><div class="kv"><span>Web & Research</span><b>Network access · planned</b></div><div class="kv"><span>Phone files</span><b>User-selected files · planned</b></div><div class="kv"><span>Media & Apps</span><b>Model-dependent · planned</b></div><div class="kv"><span>Device & System</span><b>Read-only first · planned</b></div><div class="notice warn">این کلید فعلاً فقط ترجیح کاربر را ذخیره می‌کند. تا زمان پیاده‌سازی Tool Registry هیچ ابزاری اجرا نمی‌شود و هیچ دسترسی‌ای به دستگاه داده نمی‌شود.</div><button class="btn secondary" data-go="settings">Manage permissions</button>');
 }
+function chatCapabilities(){
+ const active=state.snapshot.activeModel||"",probe=state.snapshot.multimodalProbe||{};
+ const verified=!!active&&state.snapshot.multimodalProbeModel===active&&state.snapshot.multimodalProbeProjector===(state.snapshot.projectorName||"")&&probe.compatible===true&&(state.settings.chatMode||"local")==="local";
+ return {image:verified&&probe.image===true,video:verified&&probe.video===true,file:verified&&probe.file===true,tools:Array.isArray(state.snapshot.availableTools)?state.snapshot.availableTools:[]};
+}
+function renderChatAttachmentSheet(){
+ const sheet=$("chatAttachmentSheet");if(!sheet)return;
+ const c=chatCapabilities(),items=[];
+ if(c.image)items.push('<button class="sheet-option" data-action="pickChatImage"><span>▧</span><b>Image</b></button>');
+ if(c.video)items.push('<button class="sheet-option" data-action="pickChatVideo"><span>▹</span><b>Video</b></button>');
+ if(c.file)items.push('<button class="sheet-option" data-action="pickChatFile"><span>▤</span><b>File</b></button>');
+ c.tools.forEach(t=>items.push('<div class="sheet-option"><span>⚙</span><b>'+esc(t.name||t.id||"Tool")+'</b></div>'));
+ sheet.innerHTML='<div class="sheet-title">Available for this model</div>'+(items.length?'<div class="sheet-options">'+items.join("")+'</div>':'<div class="muted">برای این مدل هنوز قابلیت رسانه یا ابزار متصل و تأییدشده‌ای وجود ندارد.</div>');
+ sheet.hidden=!state.attachmentOpen;
+}
 function renderChat(){
- const mode=state.settings.chatMode||"local";
  if(state.showSessions){
   const rows=state.sessions.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(s=>'<div class="card"><div class="row"><b>'+esc(s.title||"New conversation")+'</b><span class="muted">'+new Date(s.updatedAt||Date.now()).toLocaleDateString()+'</span></div><button class="btn secondary" data-action="openSession" data-id="'+esc(s.id)+'">Open conversation</button></div>').join("");
   return '<div class="row"><b>Conversations</b><button class="btn small secondary" data-action="backToChat">Back</button></div>'+(rows||'<div class="empty">No saved conversations.</div>');
  }
  const msgs=state.messages.map(m=>'<div class="chat-bubble '+(m.role==="user"?"user":"assistant")+'">'+esc(m.text||"")+'</div>').join("");
- const agentMode=state.settings.agentMode||"hybrid";
- const chatTools='<div class="chat-tools"><label class="chat-tool">Agent mode<select data-setting-select="agentMode" aria-label="Agent mode"><option value="local" '+(agentMode==="local"?"selected":"")+'>Local</option><option value="hybrid" '+(agentMode==="hybrid"?"selected":"")+'>Hybrid</option><option value="cloud" '+(agentMode==="cloud"?"selected":"")+'>Cloud</option></select></label><button class="btn secondary" data-action="micPlaceholder" type="button">Mic</button><div class="chat-tool"><span>Chat memory</span><div class="chat-memory"><span class="muted" data-setting-status="chatMemory">'+(state.settings.chatMemory?"On":"Off")+'</span><label class="switch"><input type="checkbox" data-setting="chatMemory" '+(state.settings.chatMemory?"checked":"")+' aria-label="Chat memory"><span></span></label></div></div></div><div class="muted" style="margin:0 0 6px">Agent execution and speech input are not connected. Chat memory currently stores a preference only.</div>';
- return chatTools+'<div class="row"><span class="badge">'+(mode==="local"?"Local model":"Remote server")+'</span><span class="muted">'+esc(state.snapshot.activeModel||"No model loaded")+'</span></div>'+(msgs||'<div class="empty">گفت‌وگو را شروع کنید.<br>برای حالت محلی ابتدا یک مدل بارگذاری کنید.</div>');
+ return msgs||'<div class="empty">گفت‌وگو را شروع کنید.<br>برای حالت محلی ابتدا یک مدل بارگذاری کنید.</div>';
 }
 function renderSettings(){
  const s=state.settings,probe=state.snapshot.multimodalProbe||{},projector=state.snapshot.projectorName||"",probeModel=state.snapshot.multimodalProbeModel||"",probeProjector=state.snapshot.multimodalProbeProjector||"",hasProbe=Object.keys(probe).length>0&&probeModel===(state.snapshot.activeModel||"")&&probeProjector===projector;
@@ -559,9 +568,7 @@ function handleAction(action,el){
  if(action==="refreshLogs"){refreshSnapshot();render();return;}
  if(action==="copyLogs"){native.copyText(JSON.stringify(state.snapshot.logs||[],null,2));toast("Logs copied");return;}
  if(action==="exportLogs"){toast("Export/share برای Logs هنوز پیاده‌سازی نشده است");return;}
- if(action==="mediaPlaceholder"){toast("ورودی تصویر/صوت هنوز فعال نیست؛ ابتدا تشخیص قابلیت مدل و مسیر پردازش رسانه باید تکمیل شود");return;}
- if(action==="micPlaceholder"){toast("ورودی صوتی و تشخیص گفتار هنوز به موتور متصل نشده است");return;}
- if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
+ if(action==="toggleAttachments"){state.attachmentOpen=!state.attachmentOpen;renderChatAttachmentSheet();return;}if(action==="pickChatImage"){state.attachmentOpen=false;renderChatAttachmentSheet();native.pickChatImage();return;}if(action==="pickChatVideo"||action==="pickChatFile"){toast("این نوع پیوست هنوز در موتور این نسخه پشتیبانی نمی‌شود");return;}if(action==="removeChatImage"){state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();return;}if(action==="voiceInput"){native.startVoiceInput();return;}if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
  if(action==="chatSessions"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();return;}
  if(action==="backToChat"){state.showSessions=false;render();return;}
  if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];localStorage.setItem("rootai.currentSessionId",id);state.showSessions=false;render();}return;}
@@ -578,10 +585,14 @@ function persistMessages(){
  state.sessions=state.sessions.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100);
  localStorage.setItem("rootai.sessions",JSON.stringify(state.sessions));
 }
+function updateChatAttachmentPreview(){const p=$("chatAttachmentPreview");if(!p)return;if(!state.pendingChatImage){p.hidden=true;p.innerHTML="";return;}p.hidden=false;p.innerHTML='<span>▧ '+esc(state.pendingChatImage.name||"Image")+'</span><button class="btn small secondary" data-action="removeChatImage">×</button>';}
+function resizeChatInput(){const i=$("chatInput");if(!i)return;i.style.height="30px";i.style.height=Math.min(i.scrollHeight,88)+"px";}
 function sendChat(){
- const input=$("chatInput"),text=input.value.trim();if(state.awaitingReset){toast("در حال آماده‌سازی گفت‌وگوی جدید...");return;}if(state.generating){toast("پاسخ قبلی هنوز در حال تولید است");return;}if(!text)return;
- state.messages.push({role:"user",text});state.messages.push({role:"assistant",text:""});
- persistMessages();input.value="";render();native.sendMessage(text);
+ const input=$("chatInput"),typed=input.value.trim();if(state.awaitingReset){toast("در حال آماده‌سازی گفت‌وگوی جدید...");return;}if(state.generating){toast("پاسخ قبلی هنوز در حال تولید است");return;}if(!typed&&!state.pendingChatImage)return;
+ const text=typed||(state.pendingChatImage?"Describe the attached image.":"");
+ const shown=state.pendingChatImage?"▧ "+state.pendingChatImage.name+"\\n"+text:text,hasImage=!!state.pendingChatImage;
+ state.messages.push({role:"user",text:shown});state.messages.push({role:"assistant",text:""});persistMessages();input.value="";resizeChatInput();state.attachmentOpen=false;renderChatAttachmentSheet();
+ state.pendingChatImage=null;updateChatAttachmentPreview();render();if(hasImage)native.sendMessageWithMedia(text);else native.sendMessage(text);
 }
 function onNativeEvent(event,data){
  if(event==="messageStart"){
@@ -592,6 +603,8 @@ function onNativeEvent(event,data){
  }else if(event==="token"){
   const last=state.messages[state.messages.length-1];if(last&&last.role==="assistant"){last.text+=(data.token||"");persistMessages();if(state.page==="chat"){scroll.innerHTML=renderChat();scroll.scrollTop=scroll.scrollHeight;}}
  }else if(event==="messageComplete"){state.generating=false;persistMessages();refreshSnapshot();}
+ else if(event==="chatMediaSelected"){state.pendingChatImage={name:data.name||"Image",size:data.size||0};updateChatAttachmentPreview();toast("تصویر آماده ارسال است");}
+ else if(event==="speechResult"){const i=$("chatInput");i.value=(i.value?i.value+" ":"")+(data.text||"");resizeChatInput();i.focus();}
  else if(event==="conversationReset"){state.awaitingReset=false;}
  else if(event==="conversationResetFailed"){toast(data.message||"Conversation reset failed");}
  else if(event==="modelImported"||event==="modelLoaded"||event==="modelUnloaded"||event==="snapshot"||event==="projectorImported"||event==="multimodalProbe"){state.loadingModel="";if(event==="modelLoaded")state.awaitingReset=false;refreshSnapshot();render();toast(event==="modelLoaded"?"مدل بارگذاری شد":event==="modelImported"?"مدل وارد شد":event==="projectorImported"?"Projector وارد شد":event==="multimodalProbe"?"بررسی قابلیت‌ها کامل شد":"به‌روزرسانی شد");}
@@ -603,7 +616,7 @@ function onNativeEvent(event,data){
 }
 window.RootApp={onNativeEvent,back:function(){if(state.page!=="dashboard")navigate("dashboard");},navigate};
 window.addEventListener("popstate",e=>{state.page=e.state?.page||location.hash.replace("#","")||"dashboard";render();});
-window.addEventListener("resize",fit);
+window.addEventListener("resize",fit);if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);
 document.addEventListener("click",e=>{
  const go=e.target.closest("[data-go]");if(go){navigate(go.dataset.go);return;}
  const action=e.target.closest("[data-action]");if(action){handleAction(action.dataset.action,action);return;}
@@ -619,7 +632,8 @@ document.addEventListener("change",e=>{
 });
 $("sendButton").addEventListener("click",sendChat);
 $("sessionButton").addEventListener("click",()=>{if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}persistMessages();state.showSessions=true;render();});
-$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});
+$("chatInput").addEventListener("input",resizeChatInput);
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat();}});
 
 // Horizontal page-turn gestures are enabled only inside the Dashboard frame.
 let dashGesture=null;
