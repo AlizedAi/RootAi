@@ -185,11 +185,14 @@ internal class InferenceEngineImpl private constructor(
                 _readyForSystemPrompt = false
                 _state.value = InferenceEngine.State.LoadingModel
                 val backend = backendInfo()
-                val gpuAvailable = backend.isNotBlank() &&
+                val backendDetected = backend.isNotBlank() &&
                     !backend.equals("CPU only", ignoreCase = true) &&
                     !backend.equals("CPU", ignoreCase = true) &&
                     !backend.equals("Unavailable", ignoreCase = true) &&
                     !backend.equals("Not initialized", ignoreCase = true)
+                val gpuAvailable = backendDetected &&
+                    (config.gpuBackend.equals("auto", ignoreCase = true) ||
+                        backend.contains(config.gpuBackend, ignoreCase = true))
                 val gpuLayers = when (config.computeMode.lowercase()) {
                     "gpu" -> {
                         if (!gpuAvailable) throw IOException("GPU-only mode was selected, but no compatible Vulkan backend/device is available.")
@@ -200,7 +203,7 @@ internal class InferenceEngineImpl private constructor(
                         else if (config.fallbackToCpu) 0
                         else throw IOException("CPU + GPU mode was selected, but no compatible Vulkan backend/device is available.")
                     }
-                    "auto" -> if (gpuAvailable) config.gpuLayers.coerceIn(1, 999) else 0
+                    "auto" -> if (gpuAvailable) config.gpuLayers.coerceIn(1, 999) else if (config.fallbackToCpu) 0 else throw IOException("Automatic GPU selection found no compatible backend and CPU fallback is disabled.")
                     else -> 0
                 }
                 Log.i(TAG, "Compute selection=${config.computeMode}, backend=$backend, effectiveGpuLayers=$gpuLayers")
