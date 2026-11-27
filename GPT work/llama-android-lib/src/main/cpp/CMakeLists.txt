@@ -8,8 +8,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS}" CACHE STRING "" FORCE)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}" CACHE STRING "" FORCE)
 
-# Build the Vulkan backend alongside the CPU backend. Android NDK supplies
-# target Vulkan headers and loader; the build workflow installs host shader tools.
+# Build the Vulkan backend alongside CPU. Android NDK supplies the target
+# loader, shader compiler and SPIR-V headers; Vulkan-Hpp is fetched at configure time.
 set(GGML_VULKAN ON CACHE BOOL "Enable Vulkan backend for Android" FORCE)
 
 # Android Vulkan backend: use the loader, shader compiler and SPIR-V headers
