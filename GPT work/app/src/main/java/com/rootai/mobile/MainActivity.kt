@@ -108,6 +108,12 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
         appendLog("INFO", "Application started")
+
+        // Request the only runtime permission currently used by the app.
+        // File imports use Android's document picker and do not require storage permission.
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            webView.post { microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+        }
     }
 
     private fun enterImmersiveMode() {
