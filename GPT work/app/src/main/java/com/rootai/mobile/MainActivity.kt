@@ -10,9 +10,13 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.WebViewClient
 import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,7 +93,12 @@ class MainActivity : AppCompatActivity() {
             settings.allowContentAccess = false
             settings.allowFileAccessFromFileURLs = true
             settings.allowUniversalAccessFromFileURLs = false
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    appendLog("JS", "${message.message()} (line ${message.lineNumber()})")
+                    return true
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                     !url.startsWith("file:///android_asset/")
@@ -101,16 +110,13 @@ class MainActivity : AppCompatActivity() {
         appendLog("INFO", "Application started")
     }
 
-    @Suppress("DEPRECATION")
     private fun enterImmersiveMode() {
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            )
+        // Android 15+ enforces edge-to-edge; explicitly let WebView use the full window.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
