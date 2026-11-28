@@ -269,8 +269,8 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 #conversationBar{left:8px;right:8px;bottom:-1px;height:38px;z-index:13;border:1px solid rgba(190,220,255,.4);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.28),rgba(76,124,180,.2));box-shadow:inset 0 1px 6px rgba(255,255,255,.12);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #conversationBar[hidden]{display:none!important}
 #sessionButton{width:32px;min-width:32px;height:30px;min-height:30px;padding:0;font-size:18px;line-height:1;border-radius:50%}
-#navHotspots{z-index:3}
-.nav-hit{opacity:1;pointer-events:auto;border:1px solid rgba(190,220,255,.4);border-radius:22px;padding:4px;background:linear-gradient(110deg,rgba(135,182,236,.33),rgba(76,124,180,.18));box-shadow:inset 0 1px 6px rgba(255,255,255,.15),0 0 10px rgba(0,130,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center}
+#navHotspots{z-index:30;pointer-events:none}
+.nav-hit{z-index:31;display:grid;place-items:center;visibility:visible!important;opacity:1!important;pointer-events:auto;border:1.5px solid rgba(205,235,255,.78);border-radius:22px;padding:4px;background:linear-gradient(110deg,rgba(135,182,236,.52),rgba(76,124,180,.38));box-shadow:inset 0 1px 7px rgba(255,255,255,.24),0 0 13px rgba(0,160,255,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .nav-hit.nav-pill svg,.dashboard-shortcut svg{width:28px;height:28px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
 .nav-hit:active{background:rgba(75,170,255,.5);transform:scale(.97)}
 .dashboard-shortcut{position:absolute;border-radius:18px}
@@ -371,11 +371,26 @@ function navigate(page){
  if(page==="settings"&&state.settingsFocus==="compute"){const target=scroll.querySelector(".compute-settings-section");if(target)target.scrollIntoView({block:"start",behavior:"smooth"});state.settingsFocus="";}
 }
 function fit(){
- const vv=window.visualViewport,w=vv?.width||window.innerWidth,h=vv?.height||window.innerHeight,offset=vv?.offsetTop||0;
+ const vv=window.visualViewport;
+ const w=Math.max(1,vv?.width||window.innerWidth);
+ const h=Math.max(1,vv?.height||window.innerHeight);
+ const left=vv?.offsetLeft||0;
+ const topOffset=vv?.offsetTop||0;
  const keyboardOpen=!!vv&&(window.innerHeight-h)>100;
- const scale=keyboardOpen?Math.min(w/360,window.innerWidth/360):Math.min(w/360,h/772);
- const rendered=772*scale,top=keyboardOpen?offset+h-rendered:offset+(h-rendered)/2;
- const stage=$("stage");stage.style.top=top+"px";stage.style.transformOrigin="top center";stage.style.transform="translate(-50%,0) scale("+scale+")";
+ const stage=$("stage");
+ stage.style.left=left+"px";
+ stage.style.transformOrigin="top left";
+ if(keyboardOpen){
+  const scale=Math.min(w/360,h/772);
+  const rendered=772*scale;
+  stage.style.top=(topOffset+Math.max(0,(h-rendered)/2))+"px";
+  stage.style.transform="scale("+scale+")";
+ }else{
+  const scaleX=w/360;
+  const scaleY=h/772;
+  stage.style.top=topOffset+"px";
+  stage.style.transform="scale("+scaleX+","+scaleY+")";
+ }
 }
 function drawNavigation(){
  $("navHotspots").replaceChildren();
