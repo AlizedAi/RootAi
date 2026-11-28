@@ -375,23 +375,17 @@ const navLayer=$("navHotspots");
 if(navLayer&&navLayer.parentElement)navLayer.parentElement.appendChild(navLayer);
 function fit(){
  const vv=window.visualViewport;
- const w=Math.max(1,window.innerWidth||vv?.width||360);
- const h=Math.max(1,window.innerHeight||vv?.height||772);
- const keyboardOpen=!!vv&&(window.innerHeight-(vv.height||h)>100);
+ const w=Math.max(1,vv?.width||window.innerWidth||360);
+ const h=Math.max(1,vv?.height||window.innerHeight||772);
+ const scale=Math.min(w/360,h/772);
  const stage=$("stage");
  stage.style.position="fixed";
- stage.style.left="0px";
- stage.style.top="0px";
  stage.style.width="360px";
  stage.style.height="772px";
  stage.style.transformOrigin="top left";
- if(keyboardOpen){
-  const vh=Math.max(1,vv.height);
-  const scale=Math.min(w/360,vh/772);
-  stage.style.transform="scale("+scale+")";
- }else{
-  stage.style.transform="scale("+ (w/360) +","+ (h/772) +")";
- }
+ stage.style.left=((w-360*scale)/2)+"px";
+ stage.style.top=((vv?.offsetTop||0)+(h-772*scale)/2)+"px";
+ stage.style.transform="scale("+scale+")";
 }
 function drawNavigation(){
  $("navHotspots").replaceChildren();
