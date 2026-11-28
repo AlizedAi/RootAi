@@ -269,8 +269,8 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 #conversationBar{left:8px;right:8px;bottom:-1px;height:38px;z-index:13;border:1px solid rgba(190,220,255,.4);border-radius:18px;background:linear-gradient(110deg,rgba(164,199,242,.28),rgba(76,124,180,.2));box-shadow:inset 0 1px 6px rgba(255,255,255,.12);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #conversationBar[hidden]{display:none!important}
 #sessionButton{width:32px;min-width:32px;height:30px;min-height:30px;padding:0;font-size:18px;line-height:1;border-radius:50%}
-#navHotspots{z-index:30;pointer-events:none}
-.nav-hit{z-index:31;display:grid;place-items:center;visibility:visible!important;opacity:1!important;pointer-events:auto;border:1.5px solid rgba(205,235,255,.78);border-radius:22px;padding:4px;background:linear-gradient(110deg,rgba(135,182,236,.52),rgba(76,124,180,.38));box-shadow:inset 0 1px 7px rgba(255,255,255,.24),0 0 13px rgba(0,160,255,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#navHotspots{position:absolute!important;inset:0!important;z-index:1000!important;pointer-events:none!important}
+.nav-hit{position:absolute!important;z-index:1001!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;border:1.5px solid rgba(205,235,255,.9)!important;border-radius:22px;padding:4px;background:linear-gradient(110deg,rgba(135,182,236,.62),rgba(76,124,180,.48))!important;box-shadow:inset 0 1px 7px rgba(255,255,255,.3),0 0 15px rgba(0,160,255,.55)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .nav-hit.nav-pill svg,.dashboard-shortcut svg{width:28px;height:28px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
 .nav-hit:active{background:rgba(75,170,255,.5);transform:scale(.97)}
 .dashboard-shortcut{position:absolute;border-radius:18px}
@@ -370,26 +370,27 @@ function navigate(page){
  render();
  if(page==="settings"&&state.settingsFocus==="compute"){const target=scroll.querySelector(".compute-settings-section");if(target)target.scrollIntoView({block:"start",behavior:"smooth"});state.settingsFocus="";}
 }
+// Keep the navigation layer last in the stage so it paints above the glass panel.
+const navLayer=$("navHotspots");
+if(navLayer&&navLayer.parentElement)navLayer.parentElement.appendChild(navLayer);
 function fit(){
  const vv=window.visualViewport;
- const w=Math.max(1,vv?.width||window.innerWidth);
- const h=Math.max(1,vv?.height||window.innerHeight);
- const left=vv?.offsetLeft||0;
- const topOffset=vv?.offsetTop||0;
- const keyboardOpen=!!vv&&(window.innerHeight-h)>100;
+ const w=Math.max(1,window.innerWidth||vv?.width||360);
+ const h=Math.max(1,window.innerHeight||vv?.height||772);
+ const keyboardOpen=!!vv&&(window.innerHeight-(vv.height||h)>100);
  const stage=$("stage");
- stage.style.left=left+"px";
+ stage.style.position="fixed";
+ stage.style.left="0px";
+ stage.style.top="0px";
+ stage.style.width="360px";
+ stage.style.height="772px";
  stage.style.transformOrigin="top left";
  if(keyboardOpen){
-  const scale=Math.min(w/360,h/772);
-  const rendered=772*scale;
-  stage.style.top=(topOffset+Math.max(0,(h-rendered)/2))+"px";
+  const vh=Math.max(1,vv.height);
+  const scale=Math.min(w/360,vh/772);
   stage.style.transform="scale("+scale+")";
  }else{
-  const scaleX=w/360;
-  const scaleY=h/772;
-  stage.style.top=topOffset+"px";
-  stage.style.transform="scale("+scaleX+","+scaleY+")";
+  stage.style.transform="scale("+ (w/360) +","+ (h/772) +")";
  }
 }
 function drawNavigation(){
@@ -417,7 +418,7 @@ function drawNavigation(){
   }
  }
 }function addHit(x,y,w,h,page,label){
- const b=document.createElement("button");b.className="nav-hit";b.style.cssText="left:"+x+"px;top:"+y+"px;width:"+w+"px;height:"+h+"px";b.setAttribute("aria-label",label);b.addEventListener("click",()=>navigate(page));$("navHotspots").appendChild(b);
+ const b=document.createElement("button");b.className="nav-hit";b.style.cssText="position:absolute;z-index:1001;display:grid;visibility:visible;opacity:1;pointer-events:auto;left:"+x+"px;top:"+y+"px;width:"+w+"px;height:"+h+"px;border:1.5px solid rgba(205,235,255,.9);border-radius:22px;padding:4px;background:linear-gradient(110deg,rgba(135,182,236,.62),rgba(76,124,180,.48));box-shadow:inset 0 1px 7px rgba(255,255,255,.3),0 0 15px rgba(0,160,255,.55)";b.setAttribute("aria-label",label);b.addEventListener("click",()=>navigate(page));$("navHotspots").appendChild(b);
 }
 function chatModelLabel(){const active=state.snapshot.activeModel||"";if((state.settings.chatMode||"local")==="remote"){const profile=state.profiles.find(x=>x.id===state.activeServerId);return profile?.model||profile?.name||active||"No model loaded";}return active||"No model loaded";}
 function panelMode(page){
