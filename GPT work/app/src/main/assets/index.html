@@ -322,7 +322,7 @@ input,select,textarea{background:rgba(3,13,28,.52);border-color:rgba(198,225,255
 "use strict";
 const PAGES=["dashboard","chat","model","server","api","settings","logs"];
 const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API",settings:"Settings",logs:"Log"};
-const state={page:"dashboard",settingsFocus:"",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null,chatDrawerOpen:false};
+const state={page:"settings",settingsFocus:"",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null,chatDrawerOpen:false};
 const $=id=>document.getElementById(id);
 const panel=$("panel"),scroll=$("scrollArea");
 const fallback={
@@ -924,7 +924,7 @@ let dashGesture=null;
 scroll.addEventListener("pointerdown",e=>{if(state.page==="dashboard"&&e.pointerType!=="mouse")dashGesture={x:e.clientX,y:e.clientY};},{passive:true});
 document.addEventListener("pointerup",e=>{if(!dashGesture||state.page!=="dashboard")return;const dx=e.clientX-dashGesture.x,dy=e.clientY-dashGesture.y;dashGesture=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.25){state.dashboardSlide=Math.max(0,Math.min(2,state.dashboardSlide+(dx<0?1:-1)));render();scroll.scrollTop=0;}},{passive:true});
 refreshSnapshot();
-state.page=PAGES.includes(location.hash.replace("#",""))?location.hash.replace("#",""):"dashboard";
+state.page="settings";
 if(state.settings.direction==="rtl"||(state.settings.direction==="auto"&&["fa","ar"].includes(state.settings.language)))document.documentElement.dir="rtl";
 else if(state.settings.direction==="ltr")document.documentElement.dir="ltr";
 fit();render();
