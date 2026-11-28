@@ -324,6 +324,9 @@ const PAGES=["dashboard","chat","model","server","api","settings","logs"];
 const TITLES={dashboard:"Dashboard",chat:"Chat",model:"Models",server:"Server",api:"API",settings:"Settings",logs:"Log"};
 const state={page:"settings",settingsFocus:"",snapshot:{models:[],logs:[],settings:{}},settings:{},profiles:[],activeServerId:"",messages:[],sessions:[],currentSessionId:"",showSessions:false,awaitingReset:false,generating:false,selectedModel:"",loadingModel:"",modelSettings:{},logs:[],logFilter:"ALL",apiKey:"",dashboardSlide:0,attachmentOpen:false,pendingChatImage:null,chatDrawerOpen:false};
 const $=id=>document.getElementById(id);
+function storageGet(key,fallback=""){try{const value=window.localStorage.getItem(key);return value===null?fallback:value;}catch(error){console.warn("[RootAI] LocalStorage read failed:",key,error);return fallback;}}
+function storageSet(key,value){try{window.localStorage.setItem(key,String(value));return true;}catch(error){console.warn("[RootAI] LocalStorage write failed:",key,error);return false;}}
+function storageRemove(key){try{window.localStorage.removeItem(key);return true;}catch(error){console.warn("[RootAI] LocalStorage remove failed:",key,error);return false;}}
 const panel=$("panel"),scroll=$("scrollArea");
 const fallback={
  getSnapshot:()=>JSON.stringify({models:[],logs:[],settings:{},engineState:"Preview only",backend:"Not connected",availableRam:0,totalRam:0,cpuCores:8,serverProfiles:[],activeServerId:""}),
@@ -339,24 +342,24 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function bytes(n){if(!n)return "—";const u=["B","KB","MB","GB"];let i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}return v.toFixed(i?1:0)+" "+u[i];}
 function toast(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),2600);}
 function loadLocal(){
- try{state.settings=Object.assign({},JSON.parse(localStorage.getItem("rootai.settings")||"{}"),state.snapshot.settings||{});}catch(_){state.settings=state.snapshot.settings||{};}
- try{const storedProfiles=JSON.parse(localStorage.getItem("rootai.profiles")||"[]");state.profiles=storedProfiles.length?storedProfiles:(state.snapshot.serverProfiles||[]);}catch(_){state.profiles=state.snapshot.serverProfiles||[];}
- try{state.messages=JSON.parse(localStorage.getItem("rootai.messages")||"[]");}catch(_){state.messages=[];}
- try{state.sessions=JSON.parse(localStorage.getItem("rootai.sessions")||"[]");}catch(_){state.sessions=[];}
- state.currentSessionId=localStorage.getItem("rootai.currentSessionId")||"";
+ try{state.settings=Object.assign({},JSON.parse(storageGet("rootai.settings","{}")||"{}"),state.snapshot.settings||{});}catch(_){state.settings=state.snapshot.settings||{};}
+ try{const storedProfiles=JSON.parse(storageGet("rootai.profiles","[]")||"[]");state.profiles=storedProfiles.length?storedProfiles:(state.snapshot.serverProfiles||[]);}catch(_){state.profiles=state.snapshot.serverProfiles||[];}
+ try{state.messages=JSON.parse(storageGet("rootai.messages","[]")||"[]");}catch(_){state.messages=[];}
+ try{state.sessions=JSON.parse(storageGet("rootai.sessions","[]")||"[]");}catch(_){state.sessions=[];}
+ state.currentSessionId=storageGet("rootai.currentSessionId","")||"";
  const current=state.sessions.find(x=>x.id===state.currentSessionId);if(current&&Array.isArray(current.messages))state.messages=current.messages;
- try{state.modelSettings=Object.assign({},JSON.parse(localStorage.getItem("rootai.modelSettings")||"{}"),state.snapshot.modelSettings||{});}catch(_){state.modelSettings=state.snapshot.modelSettings||{};}
+ try{state.modelSettings=Object.assign({},JSON.parse(storageGet("rootai.modelSettings","{}")||"{}"),state.snapshot.modelSettings||{});}catch(_){state.modelSettings=state.snapshot.modelSettings||{};}
  state.apiKey=state.snapshot.generatedApiKey||state.apiKey||"";
  state.logs=state.snapshot.logs||[];
- state.activeServerId=state.snapshot.activeServerId||localStorage.getItem("rootai.activeServerId")||"";
+ state.activeServerId=state.snapshot.activeServerId||storageGet("rootai.activeServerId","")||"";
 }
 function saveSettings(){
- localStorage.setItem("rootai.settings",JSON.stringify(state.settings));
+ storageSet("rootai.settings",JSON.stringify(state.settings));
  native.saveSettings(JSON.stringify(state.settings));
 }
 function saveProfiles(){
- localStorage.setItem("rootai.profiles",JSON.stringify(state.profiles));
- localStorage.setItem("rootai.activeServerId",state.activeServerId);
+ storageSet("rootai.profiles",JSON.stringify(state.profiles));
+ storageSet("rootai.activeServerId",state.activeServerId);
  native.saveServerProfiles(JSON.stringify(state.profiles),state.activeServerId);
 }
 function refreshSnapshot(){
@@ -826,7 +829,7 @@ function handleAction(action,el){
  if(action==="modelSettings"){state.selectedModel=state.selectedModel===name?"":name;render();return;}
  if(action==="saveModelSettings"){
   const cfg=modelConfig(name);document.querySelectorAll("[data-model-field]").forEach(input=>{const k=input.dataset.modelField;cfg[k]=input.type==="checkbox"?input.checked:(input.type==="number"||input.type==="range"?Number(input.value):input.value);});
-  state.modelSettings[name]=cfg;localStorage.setItem("rootai.modelSettings",JSON.stringify(state.modelSettings));native.saveModelSettings(name,JSON.stringify(cfg));toast("تنظیمات مدل ذخیره شد");return;
+  state.modelSettings[name]=cfg;storageSet("rootai.modelSettings",JSON.stringify(state.modelSettings));native.saveModelSettings(name,JSON.stringify(cfg));toast("تنظیمات مدل ذخیره شد");return;
  }
  if(action==="newServer"){state.editingServer={id:"srv-"+Date.now(),name:"",url:"",model:"",apiKey:""};render();return;}
  if(action==="editServer"){state.editingServer=Object.assign({},selectedProfile(id));render();return;}
@@ -848,22 +851,22 @@ function handleAction(action,el){
  if(action==="refreshLogs"){refreshSnapshot();render();return;}
  if(action==="copyLogs"){native.copyText(JSON.stringify(state.snapshot.logs||[],null,2));toast("Logs copied");return;}
  if(action==="exportLogs"){toast("Export/share برای Logs هنوز پیاده‌سازی نشده است");return;}
- if(action==="toggleAttachments"){state.attachmentOpen=!state.attachmentOpen;renderChatAttachmentSheet();return;}if(action==="pickChatImage"){state.attachmentOpen=false;renderChatAttachmentSheet();native.pickChatImage();return;}if(action==="pickChatVideo"||action==="pickChatFile"){toast("این نوع پیوست هنوز در موتور این نسخه پشتیبانی نمی‌شود");return;}if(action==="removeChatImage"){state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();return;}if(action==="voiceInput"){if(native.hasMicrophonePermission()){if(state.settings.chatVoiceEnabled===false){toast("ابتدا Voice را از پنل مکالمات روشن کنید");return;}native.startVoiceInput();}else{state.chatDrawerOpen=true;renderChatControlDrawer();native.requestMicrophonePermission();}return;}if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}state.chatDrawerOpen=false;state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();state.attachmentOpen=false;renderChatAttachmentSheet();persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
+ if(action==="toggleAttachments"){state.attachmentOpen=!state.attachmentOpen;renderChatAttachmentSheet();return;}if(action==="pickChatImage"){state.attachmentOpen=false;renderChatAttachmentSheet();native.pickChatImage();return;}if(action==="pickChatVideo"||action==="pickChatFile"){toast("این نوع پیوست هنوز در موتور این نسخه پشتیبانی نمی‌شود");return;}if(action==="removeChatImage"){state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();return;}if(action==="voiceInput"){if(native.hasMicrophonePermission()){if(state.settings.chatVoiceEnabled===false){toast("ابتدا Voice را از پنل مکالمات روشن کنید");return;}native.startVoiceInput();}else{state.chatDrawerOpen=true;renderChatControlDrawer();native.requestMicrophonePermission();}return;}if(action==="newChat"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}state.chatDrawerOpen=false;state.pendingChatImage=null;native.clearChatImage();updateChatAttachmentPreview();state.attachmentOpen=false;renderChatAttachmentSheet();persistMessages();state.awaitingReset=true;native.resetConversation();state.currentSessionId="session-"+Date.now();storageSet("rootai.currentSessionId",state.currentSessionId);state.messages=[];state.showSessions=false;persistMessages();render();return;}
  if(action==="chatSessions"){state.chatDrawerOpen=!state.chatDrawerOpen;renderChatControlDrawer();return;}
  if(action==="backToChat"){state.showSessions=false;render();return;}
- if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];localStorage.setItem("rootai.currentSessionId",id);state.showSessions=false;state.chatDrawerOpen=false;render();}return;}
+ if(action==="openSession"){if(state.generating){toast("ابتدا منتظر پایان پاسخ بمانید");return;}const session=state.sessions.find(x=>x.id===id);if(session){state.awaitingReset=true;native.resetConversation();state.currentSessionId=session.id;state.messages=Array.isArray(session.messages)?session.messages:[];storageSet("rootai.currentSessionId",id);state.showSessions=false;state.chatDrawerOpen=false;render();}return;}
 }
 function persistMessages(){
- if(state.settings.saveConversations===false){localStorage.removeItem("rootai.messages");localStorage.removeItem("rootai.sessions");state.sessions=[];return;}
- if(!state.currentSessionId){state.currentSessionId="session-"+Date.now();localStorage.setItem("rootai.currentSessionId",state.currentSessionId);}
+ if(state.settings.saveConversations===false){storageRemove("rootai.messages");storageRemove("rootai.sessions");state.sessions=[];return;}
+ if(!state.currentSessionId){state.currentSessionId="session-"+Date.now();storageSet("rootai.currentSessionId",state.currentSessionId);}
  const messages=state.messages.slice(-120);
- localStorage.setItem("rootai.messages",JSON.stringify(messages));
+ storageSet("rootai.messages",JSON.stringify(messages));
  const first=messages.find(m=>m.role==="user"&&m.text);
  const entry={id:state.currentSessionId,title:(first?.text||"New conversation").slice(0,54),updatedAt:Date.now(),messages};
  const index=state.sessions.findIndex(x=>x.id===entry.id);
  if(index>=0)state.sessions[index]=entry;else state.sessions.push(entry);
  state.sessions=state.sessions.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100);
- localStorage.setItem("rootai.sessions",JSON.stringify(state.sessions));
+ storageSet("rootai.sessions",JSON.stringify(state.sessions));
 }
 function updateChatAttachmentPreview(){const p=$("chatAttachmentPreview");if(!p)return;if(!state.pendingChatImage){p.hidden=true;p.innerHTML="";return;}p.hidden=false;p.innerHTML='<span>▧ '+esc(state.pendingChatImage.name||"Image")+'</span><button class="btn small secondary" data-action="removeChatImage">×</button>';}
 function resizeChatInput(){const i=$("chatInput");if(!i)return;i.style.height="30px";i.style.height=Math.min(i.scrollHeight,92)+"px";}
@@ -923,8 +926,10 @@ $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e
 let dashGesture=null;
 scroll.addEventListener("pointerdown",e=>{if(state.page==="dashboard"&&e.pointerType!=="mouse")dashGesture={x:e.clientX,y:e.clientY};},{passive:true});
 document.addEventListener("pointerup",e=>{if(!dashGesture||state.page!=="dashboard")return;const dx=e.clientX-dashGesture.x,dy=e.clientY-dashGesture.y;dashGesture=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.25){state.dashboardSlide=Math.max(0,Math.min(2,state.dashboardSlide+(dx<0?1:-1)));render();scroll.scrollTop=0;}},{passive:true});
-refreshSnapshot();
+try{refreshSnapshot();}catch(error){console.error("[RootAI] Startup snapshot failed:",error);state.snapshot={models:[],logs:[],settings:{}};state.settings={};state.profiles=[];state.messages=[];state.sessions=[];}
 state.page="settings";
+try{history.replaceState({page:"settings"},"","#settings");}catch(error){console.warn("[RootAI] Could not normalize startup history:",error);}
+console.info("[RootAI UI] Loaded assets/index.html; startup page=settings");
 if(state.settings.direction==="rtl"||(state.settings.direction==="auto"&&["fa","ar"].includes(state.settings.language)))document.documentElement.dir="rtl";
 else if(state.settings.direction==="ltr")document.documentElement.dir="ltr";
 fit();render();
