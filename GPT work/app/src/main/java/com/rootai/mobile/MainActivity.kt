@@ -174,9 +174,9 @@ class MainActivity : AppCompatActivity() {
     private fun inferenceConfig(name: String): ModelInferenceConfig {
         val m = modelSettings(name)
         return ModelInferenceConfig(
-            contextSize = m.optInt("contextSize", 8192).coerceIn(512, 32768),
+            contextSize = m.optInt("contextSize", settings().optInt("contextSize", 8192)).coerceIn(512, 32768),
             threads = settings().optInt("cpuThreads", settings().optInt("defaultThreads", 4)).coerceIn(1, 16),
-            temperature = m.optDouble("temperature", 0.3).toFloat().coerceIn(0f, 2f),
+            temperature = m.optDouble("temperature", settings().optDouble("temperature", 0.3)).toFloat().coerceIn(0f, 2f),
             topK = m.optInt("topK", 40).coerceIn(0, 200),
             topP = m.optDouble("topP", 0.95).toFloat().coerceIn(0.01f, 1f),
             repeatPenalty = m.optDouble("repeatPenalty", 1.05).toFloat().coerceIn(1f, 2f),
@@ -670,6 +670,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
+         @JavascriptInterface fun setKeepScreenAwake(enabled: Boolean) { runOnUiThread { if(enabled) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }; appendLog("INFO", "Keep screen awake ${if(enabled) "enabled" else "disabled"}") }
 
         @JavascriptInterface fun saveSettings(json: String) {
             try {
