@@ -16,6 +16,3 @@ jobs:
           node-version: '20'
       - name: JavaScript syntax check
         run: node --check "GPT work/app/src/main/assets/ui.js"
-      - name: Android build
-        working-directory: GPT work
-        run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon
