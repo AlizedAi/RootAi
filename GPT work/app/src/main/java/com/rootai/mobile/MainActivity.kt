@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         webView.loadUrl("file:///android_asset/index.html")
         appendLog("INFO", "Application started")
+        appendLog("INFO", "Main activity created; WebView initialized")
 
         // Request the only runtime permission currently used by the app.
         // File imports use Android's document picker and do not require storage permission.
@@ -717,18 +718,21 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun getLogs(): String = JSONArray(prefs.getString("logs", "[]")).toString()
 
         @JavascriptInterface fun clearLogs() {
+            appendLog("WARN", "Log cleared by user")
             prefs.edit().putString("logs", "[]").apply()
             emit("logsCleared", JSONObject())
         }
     }
 
     override fun onBackPressed() {
+        appendLog("INFO", "Back navigation requested")
         if (::webView.isInitialized) {
             webView.evaluateJavascript("window.RootApp&&window.RootApp.back&&window.RootApp.back()", null)
         } else super.onBackPressed()
     }
 
     override fun onDestroy() {
+        appendLog("INFO", "Application shutdown requested (Activity onDestroy)")
         // Cancel UI/bridge jobs first so an active token flow can leave its collection.
         scope.cancel()
         sending = false
