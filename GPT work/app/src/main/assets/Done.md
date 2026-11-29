@@ -85,3 +85,12 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - وضعیت کتابخانه با snapshot و رویدادهای import/load/unload به‌روزرسانی می‌شود.
 - فایل‌های تغییرکرده: index.html, ui.css, ui.js.
 - Build و تست گوشی هنوز تأیید نشده‌اند.
+
+
+## تکمیل مدیریت Models — ۳۰ نوامبر ۲۰۲۶
+
+- تنظیمات اختصاصی هر مدل در بخش بازشونده کارت اضافه شد: Context size، Temperature، Top K، Top P، Repeat penalty، Seed، Max output tokens و System prompt.
+- تنظیمات به Native bridge ذخیره می‌شوند و به هر مدل اختصاص دارند.
+- Unload مدل فعال و تأیید قبل از حذف فایل مدل اضافه شد.
+- اطلاعات معماری، quantization، context، نسخه و تعداد لایه‌ها (در صورت موجود بودن) نمایش داده می‌شود.
+- Build و تست دستگاه هنوز تأیید نشده‌اند.
