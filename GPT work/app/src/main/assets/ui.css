@@ -111,5 +111,5 @@ button{font-family:var(--ui-font)}
 
 /* Chat input expansion and keyboard viewport adjustment */
 .chat-composer textarea.chat-input-scroll{overflow-y:auto}
-#screen-chat.keyboard-open .chat-panel{bottom:var(--keyboard-chat-bottom,0px)}
-#screen-chat.keyboard-open .conversation-bar{bottom:calc(9.29% + var(--keyboard-chat-bottom,0px))}
+#screen-chat.keyboard-open .chat-panel{transform:translateY(calc(-1 * var(--keyboard-chat-bottom,0px)))}
+#screen-chat.keyboard-open .conversation-bar{transform:translateY(calc(-1 * var(--keyboard-chat-bottom,0px)))}
