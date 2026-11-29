@@ -74,3 +74,5 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - تنظیم Android برای `SOFT_INPUT_ADJUST_RESIZE` اضافه شد تا WebView هنگام باز شدن کیبورد resize شود.
 - فایل‌های تغییرکرده: `ui.css`, `ui.js`, `MainActivity.kt`.
 - build و تست دستگاه هنوز تأیید نشده است.
+
+- اصلاح تکمیلی: جابه‌جایی پنل Chat و نوار Conversations هنگام فعال شدن کیبورد با translateY انجام می‌شود تا موقعیت آن‌ها واقعاً تغییر کند.
