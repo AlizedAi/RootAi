@@ -1,0 +1,21 @@
+name: Root AI project checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'GPT work/**'
+      - '.github/workflows/rootai-check.yml'
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: JavaScript syntax check
+        run: node --check "GPT work/app/src/main/assets/ui.js"
+      - name: Android build
+        working-directory: GPT work
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon
