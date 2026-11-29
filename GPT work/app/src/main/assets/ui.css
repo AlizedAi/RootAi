@@ -34,7 +34,7 @@
 .api-secondary{left:9.15%;top:66.2%;width:59%;height:25.2%}
 .chat-panel{left:5.83%;top:24.61%;width:65.83%;height:66.1%}
 .chat-top{position:absolute;left:6%;right:6%;top:2%;height:8%;display:flex;align-items:center;gap:12px;color:#f2f8ff;font-size:16px}
-.chat-top span:first-child{font-size:21px}.chat-top button{margin-left:auto;background:none;border:0;color:#fff;font:26px var(--ui-font)}
+.chat-top #chat-log-shortcut{margin:0 8px 0 0;width:34px;height:34px;border:1px solid rgba(190,220,255,.42);border-radius:10px;background:rgba(90,150,210,.25);color:#fff;font:24px var(--ui-font);cursor:pointer}.chat-top button:last-child{margin-left:auto;background:none;border:0;color:#fff;font:26px var(--ui-font)}
 .conversation-bar{position:absolute;left:5.83%;bottom:9.29%;width:65.83%;height:5%;border:1px solid rgba(194,222,255,.4);border-radius:22px;background:rgba(147,183,225,.28);display:flex;align-items:center;justify-content:space-between;color:#d8edff;font-size:18px;backdrop-filter:blur(8px)}
 .conversation-bar button{height:100%;min-width:32px;border:0;background:transparent;color:white;font:28px var(--ui-font)}
 .import-models{position:absolute;left:10%;top:2%;background:none;border:0;border-bottom:1px solid rgba(225,241,255,.7);color:#f5fbff;font:22px var(--ui-font);text-shadow:0 0 7px #5dbdff}
