@@ -111,8 +111,8 @@ button{font-family:var(--ui-font)}
 
 /* Chat input expansion and keyboard viewport adjustment */
 .chat-composer textarea.chat-input-scroll{overflow-y:auto}
-#screen-chat.keyboard-open .chat-panel{transform:translateY(calc(-1 * var(--keyboard-chat-bottom,0px)))}
-#screen-chat.keyboard-open .conversation-bar{transform:translateY(calc(-1 * var(--keyboard-chat-bottom,0px)))}
+#screen-chat.keyboard-open .chat-composer{bottom:calc(4% + var(--keyboard-chat-bottom,0px))}\n#screen-chat.keyboard-open .chat-messages{bottom:calc(23% + var(--keyboard-chat-bottom,0px))}\n#screen-chat.keyboard-open .chat-attachment{bottom:calc(23% + var(--keyboard-chat-bottom,0px))}\n#screen-chat.keyboard-open .chat-panel{transform:none}
+#screen-chat.keyboard-open .conversation-bar{transform:none}
 
 /* Models library */
 .models-frame{overflow:hidden}.models-content{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:13px 11px 16px;scrollbar-width:thin;overscroll-behavior:contain}
