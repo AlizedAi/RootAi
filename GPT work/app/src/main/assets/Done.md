@@ -168,3 +168,9 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 ## ۳۰ نوامبر ۲۰۲۶ — رفع خطای syntax شناسایی‌شده توسط CI
 - اجرای GitHub Actions خطای syntax در `ui.js` را مشخص کرد: escape نویسه newline به‌صورت literal در اتصال دکمه Chat/Log باقی مانده بود.
 - این مورد اصلاح شد؛ اجرای مجدد CI برای تأیید syntax و build در انتظار است.
+
+
+## ۳۰ نوامبر ۲۰۲۶ — تفکیک کنترل syntax از build اندروید
+- بررسی JS در workflow مستقل موفق شد؛ اجرای Gradle در همان workflow به دلیل محیط SDK/NDK آماده‌نشده شکست خورد، نه خطای syntax.
+- build اندروید در workflow اصلی پروژه انجام می‌شود که Android SDK، NDK و CMake را نصب می‌کند. workflow کمکی به بررسی JS محدود شد تا از اجرای build تکراری و تنظیم ناقص SDK جلوگیری شود.
+- نتیجه اجرای workflow اصلی build برای آخرین commit هنوز بررسی نشده است.
