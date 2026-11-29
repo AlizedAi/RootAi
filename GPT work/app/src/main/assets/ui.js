@@ -163,6 +163,17 @@ if(serverPanel&&!serverPanel.querySelector('#server-manager')){
 }
 
 
+
+// API key controls: generated key is local-only; this build does not expose an API endpoint.
+const apiKeyInput=document.getElementById('api-key'),apiGen=document.querySelector('#screen-api .action-generate'),apiMcp=document.querySelector('#screen-api .mcp-row .switch'),apiTools=document.querySelector('#screen-api .api-secondary');
+if(apiTools){apiTools.innerHTML='<div style="padding:12px;color:#d5eaff;font:12px var(--ui-font);line-height:1.6"><strong style="color:#8ee8ff">MCP runtime</strong><p>Tool execution and MCP server connections are not implemented in this build. This switch is a UI preference only.</p><p id="api-capability-status">Local API endpoint is not exposed.</p><button id="api-copy-key" style="padding:8px">Copy key</button><button id="api-save-key" style="padding:8px">Save key</button></div>'}
+function apiRefresh(){try{const s=JSON.parse(window.RootAI?.getSnapshot?.()||'{}');if(apiKeyInput&&s.generatedApiKey&&!apiKeyInput.value)apiKeyInput.value=s.generatedApiKey}catch(_){}}
+apiGen?.addEventListener('click',()=>{const key=window.RootAI?.generateApiKey?.();if(apiKeyInput&&key){apiKeyInput.value=key;const st=document.getElementById('api-capability-status');if(st)st.textContent='Key generated and stored locally. Endpoint not exposed in this build.'}});
+document.getElementById('api-copy-key')?.addEventListener('click',()=>{if(apiKeyInput?.value)window.RootAI?.copyText?.(apiKeyInput.value);else{const st=document.getElementById('api-capability-status');if(st)st.textContent='Generate or enter a key first'}});
+document.getElementById('api-save-key')?.addEventListener('click',()=>{const st=document.getElementById('api-capability-status');if(st)st.textContent='Generated key storage is handled by the Native Generate action; manually entered keys are not persisted.'});
+apiMcp?.addEventListener('click',()=>{apiMcp.classList.toggle('on');const st=document.getElementById('api-capability-status');if(st)st.textContent='MCP execution is not implemented. Toggle state is visual only.'});
+apiRefresh();
+
 // Settings screen: populate controls and persist preferences locally.
 const settingDefaults={language:'en',awake:false,startup:'dashboard',stream:true,enter:true,savechats:true,confirm:false,motion:false,context:4096,temperature:0.7,opacity:0.23};
 function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}return {...settingDefaults,...v}}
