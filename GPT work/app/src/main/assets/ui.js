@@ -161,7 +161,7 @@ if(serverPanel&&!serverPanel.querySelector('#server-manager')){
  window.RootApp.onNativeEvent=(function(prev){return function(n,d){if(prev)prev(n,d);if(n==='serverTest')status.textContent=(d?.ok?'Success: ':'Failed: ')+(d?.message||'');if(n==='snapshot'){loadServerSnapshot();renderServer()}}})(window.RootApp.onNativeEvent);
  loadServerSnapshot();renderServer();
 }
-document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='server'){try{serverPanel.style.visibility='visible'}catch(_){}loadServerSnapshot?.();renderServer?.()}});
+
 
 // Settings screen: populate controls and persist preferences locally.
 const settingDefaults={language:'en',awake:false,startup:'dashboard',stream:true,enter:true,savechats:true,confirm:false,motion:false,context:4096,temperature:0.7,opacity:0.23};
