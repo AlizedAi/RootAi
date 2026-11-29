@@ -163,3 +163,8 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - Workflow جدید GitHub Actions برای بررسی syntax فایل JavaScript با Node و ساخت APK آزمایشی Debug با Gradle اضافه شد.
 - این workflow روی push به main (در مسیرهای پروژه) و اجرای دستی فعال است؛ نتیجه build تا زمان مشاهده اجرای Actions تأییدشده نیست.
 - فایل تغییرکرده: `.github/workflows/rootai-check.yml`.
+
+
+## ۳۰ نوامبر ۲۰۲۶ — رفع خطای syntax شناسایی‌شده توسط CI
+- اجرای GitHub Actions خطای syntax در `ui.js` را مشخص کرد: escape نویسه newline به‌صورت literal در اتصال دکمه Chat/Log باقی مانده بود.
+- این مورد اصلاح شد؛ اجرای مجدد CI برای تأیید syntax و build در انتظار است.
