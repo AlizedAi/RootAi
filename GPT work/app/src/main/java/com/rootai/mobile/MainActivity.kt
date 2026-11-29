@@ -430,14 +430,14 @@ class MainActivity : AppCompatActivity() {
         JSONObject().put("ok", false).put("code", lastCode).put("message", lastMessage)
     }
 
-    private suspend fun sendRemote(text: String) {
+    private suspend fun sendRemote(text: String, history: JSONArray? = null) {
         val profile = activeProfile() ?: throw IllegalStateException("Select a server profile first.")
         val base = profile.optString("url").trim().trimEnd('/')
         require(base.startsWith("http://") || base.startsWith("https://")) { "The active server URL is invalid." }
         val endpoint = if (base.endsWith("/v1")) "$base/chat/completions" else "$base/v1/chat/completions"
         val body = JSONObject()
             .put("model", profile.optString("model", ""))
-            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", text)))
+            .put("messages", (history ?: JSONArray()).put(JSONObject().put("role", "user").put("content", text)))
             .put("stream", false)
         val result = withContext(Dispatchers.IO) {
             val connection = URL(endpoint).openConnection() as HttpURLConnection
@@ -636,7 +636,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     emit("messageStart", JSONObject())
                     if (settings().optString("chatMode", "local") == "remote") {
-                        sendRemote(message)
+                        sendRemote(message, history)
                     } else {
                         if (inference?.state?.value?.isModelLoaded != true) {
                             throw IllegalStateException("Load a GGUF model before starting a local chat.")
