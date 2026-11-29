@@ -52,7 +52,21 @@
   </div>
   <div class="screen" id="screen-server" data-screen="server" hidden>
    <header class="page-head"><span class="head-icon server-icon">▤</span><span class="head-title">Server</span></header>
-   <section class="glass-panel main-panel"></section>
+   <section class="glass-panel main-panel settings-frame"><div class="settings-scroll"><div class="settings-intro"><small>ROOT AI · PREFERENCES</small><h2>Settings</h2><p>Customize the app's behavior and appearance.</p></div>
+<section class="settings-group"><h3>General</h3>
+<div class="setting-row"><div><strong>Language</strong><small>App display language</small></div><select id="setting-language"><option value="en">English</option><option value="fa">فارسی</option></select></div>
+<div class="setting-row"><div><strong>Keep screen awake</strong><small>Prevent screen timeout while app is open</small></div><button class="setting-toggle" id="setting-awake" role="switch" aria-checked="false"></button></div>
+<div class="setting-row"><div><strong>Startup page</strong><small>Page shown when app opens</small></div><select id="setting-startup"><option value="dashboard">Dashboard</option><option value="chat">Chat</option><option value="model">Models</option><option value="server">Server</option><option value="api">API</option></select></div></section>
+<section class="settings-group"><h3>Chat &amp; AI</h3>
+<div class="setting-row"><div><strong>Stream responses</strong><small>Show model output as it is generated</small></div><button class="setting-toggle" id="setting-stream" role="switch" aria-checked="true"></button></div>
+<div class="setting-row"><div><strong>Enter to send</strong><small>Use Enter to send; Shift+Enter for newline</small></div><button class="setting-toggle" id="setting-enter" role="switch" aria-checked="true"></button></div>
+<div class="setting-row"><div><strong>Save conversations</strong><small>Keep chats in local app storage</small></div><button class="setting-toggle" id="setting-savechats" role="switch" aria-checked="true"></button></div>
+<div class="setting-row"><div><strong>Confirm new chat</strong><small>Ask before starting a new conversation</small></div><button class="setting-toggle" id="setting-confirm" role="switch" aria-checked="false"></button></div>
+<div class="setting-row"><div><strong>Default context size</strong><small>Tokens (model-dependent)</small></div><input id="setting-context" type="number" min="512" max="32768" step="512" value="4096"></div>
+<div class="setting-row"><div><strong>Default temperature</strong><small>Creativity of responses</small></div><input id="setting-temperature" type="number" min="0" max="2" step="0.05" value="0.7"></div></section>
+<section class="settings-group"><h3>Appearance</h3><div class="setting-row"><div><strong>Reduce animations</strong><small>Limit visual transitions</small></div><button class="setting-toggle" id="setting-motion" role="switch" aria-checked="false"></button></div>
+<div class="setting-row"><div><strong>Glass transparency</strong><small>Panel opacity</small></div><input id="setting-opacity" type="range" min="0.08" max="0.5" step="0.02" value="0.23"></div></section>
+<section class="settings-group"><h3>Privacy &amp; Storage</h3><div class="setting-row"><div><strong>Clear chat history</strong><small>Remove saved conversations</small></div><button class="setting-action" id="setting-clear-chats">Clear</button></div><div class="setting-row"><div><strong>Reset preferences</strong><small>Restore settings to defaults</small></div><button class="setting-action" id="setting-reset">Reset</button></div></section><div id="settings-status" role="status"></div></div></section>
    <nav class="side-nav">
     <button class="nav-pill" data-go="chat" aria-label="Chat"><svg viewBox="0 0 32 32"><path d="M7 10h18v12H7zM12 7h8v3h-8zM11 15h2m6 0h2M12 19h8"/></svg></button>
     <button class="nav-pill" data-go="model" aria-label="Models"><svg viewBox="0 0 32 32"><path d="m16 4 11 6v12l-11 6-11-6V10zM5 10l11 6 11-6M16 16v12"/></svg></button>
