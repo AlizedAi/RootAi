@@ -90,8 +90,15 @@
   </div>
   <div class="screen" id="screen-model" data-screen="model" hidden>
    <header class="page-head"><span class="head-icon model-icon">◉</span><span class="head-title">Models</span></header>
-   <section class="glass-panel main-panel">
-    <button class="import-models">Import Models <span>+</span></button>
+   <section class="glass-panel main-panel models-frame">
+    <div class="models-content">
+     <div class="models-heading"><div><span class="models-eyebrow">LOCAL LIBRARY</span><h2>Your Models</h2></div><button id="models-refresh" title="Refresh">↻</button></div>
+     <div class="models-active" id="models-active"><span class="active-indicator"></span><div><small>ACTIVE MODEL</small><strong id="models-active-name">No model loaded</strong><span id="models-active-mode">Ready to load a GGUF model</span></div></div>
+     <button class="import-models" id="models-import">Import Models <span>+</span></button>
+     <div class="models-search"><span>⌕</span><input id="models-search" type="search" placeholder="Search models" aria-label="Search models"></div>
+     <div id="models-list" class="models-list"><div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div></div>
+     <div id="models-status" class="models-status" role="status"></div>
+    </div>
    </section>
    <nav class="side-nav">
     <button class="nav-pill" data-go="chat" aria-label="Chat"><svg viewBox="0 0 32 32"><path d="M7 10h18v12H7zM12 7h8v3h-8zM11 15h2m6 0h2M12 19h8"/></svg></button>
