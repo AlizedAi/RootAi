@@ -629,7 +629,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface fun sendMessage(text: String) {
-            val message = text.trim()
+            var message = text.trim()
+            var history: JSONArray? = null
+            try {
+                val envelope = JSONObject(text)
+                if (envelope.has("text")) {
+                    message = envelope.optString("text").trim()
+                    history = envelope.optJSONArray("messages")
+                }
+            } catch (_: Exception) {}
             if (message.isEmpty() || sending) return
             sending = true
             scope.launch(Dispatchers.IO) {
