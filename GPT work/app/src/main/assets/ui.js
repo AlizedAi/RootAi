@@ -129,7 +129,7 @@ function renderDashboard(){
   card("نکته‌ها",'<ul class="dash-steps"><li>فضای RAM آزاد و اندازه مدل روی سرعت و امکان بارگذاری اثر دارند.</li><li>تا زمانی که مدل بارگذاری نشده باشد، گفت‌وگوی محلی در دسترس نیست.</li><li>برای اتصال به سرویس بیرونی، تنظیمات صفحه Server را بررسی کنید.</li></ul>');
  const dashboard=card("وضعیت حافظه",'<div class="grid2"><div class="metric"><span class="muted">RAM آزاد</span><strong>'+bytes(available)+'</strong></div><div class="metric"><span class="muted">RAM مصرف‌شده</span><strong>'+(total?bytes(used):"—")+'</strong></div><div class="metric"><span class="muted">RAM کل</span><strong>'+bytes(total)+'</strong></div><div class="metric"><span class="muted">درصد مصرف</span><strong>'+(total?pct+"%":"—")+'</strong></div></div>')+
   card("مدل بارگذاری‌شده",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>وضعیت</span><b>'+(modelActive?"Loaded":"بارگذاری نشده")+'</b></div><button class="btn secondary" data-go="model">مدیریت مدل‌ها</button>')+
-  card("حالت پردازش مدل",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>پردازش واقعی</span><b>'+esc(String(compute).toUpperCase())+'</b></div><div class="kv"><span>GPU layers target</span><b>'+(s.activeGpuLayers===-1?"همه":(s.activeGpuLayers||0))+"</b></div><div class=\"kv\"><span>GPU backend</span><b>"+esc(s.backend||"نامشخص")+"</b></div><button class=\"btn secondary\" data-action=\"openComputeSettings\">تنظیمات پردازش</button>')+
+  card("حالت پردازش مدل",'<div class="kv"><span>مدل فعال</span><b>'+esc(active)+'</b></div><div class="kv"><span>پردازش واقعی</span><b>'+esc(String(compute).toUpperCase())+'</b></div><div class="kv"><span>GPU layers target</span><b>'+(s.activeGpuLayers===-1?"همه":(s.activeGpuLayers||0))+"</b></div><div class=\"kv\"><span>GPU backend</span><b>"+esc(s.backend||"نامشخص")+"</b></div><button class=\"btn secondary\" data-action=\"openComputeSettings\">تنظیمات پردازش</button>")+
   card("وضعیت موتور",'<div class="kv"><span>Engine</span><b>'+esc(s.engineState||"نامشخص")+'</b></div><div class="kv"><span>Backend</span><b>'+esc(s.backend||"نامشخص")+'</b></div><div class="kv"><span>هسته‌های CPU</span><b>'+esc(s.cpuCores||"—")+'</b></div>')+
   '<div class="row"><button class="btn secondary" data-go="chat">رفتن به Chat</button><button class="btn secondary" data-go="server">تنظیم Server</button></div>';
  const pages=[{name:"About",body:about},{name:"HINT",body:hints},{name:"Dashboard",body:dashboard}];
@@ -224,7 +224,7 @@ function renderModel(){
     const gpu=
      '<div class="kv"><span>Global compute mode</span><b>'+esc(state.settings.computeMode||"auto")+"</b></div>"+
      '<div class="kv"><span>Detected backend</span><b>'+esc(state.snapshot.backend||"Not initialized")+"</b></div>"+
-     '<div class="notice">تنظیمات CPU، GPU، تعداد لایه‌های قابل انتقال و fallback به‌صورت یکپارچه در صفحه Settings مدیریت می‌شوند.</div>"+
+     '<div class="notice">تنظیمات CPU، GPU، تعداد لایه‌های قابل انتقال و fallback به‌صورت یکپارچه در صفحه Settings مدیریت می‌شوند.</div>'+
      '<button class="btn secondary" data-action="openComputeSettings">Open processing settings</button>';
     const rope=
      selectField("RoPE scaling type","ropeScaling",cfg.ropeScaling,[["none","None"],["linear","Linear"],["yarn","YaRN"]])+
