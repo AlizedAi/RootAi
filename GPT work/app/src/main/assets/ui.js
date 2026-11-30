@@ -265,37 +265,167 @@ settingInit();applyLocale(settingValues.language);
 try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,reduceMotion:settingValues.motion}))}catch(_){}
 })();
 
-// First-run entry screen permission flow. Only RECORD_AUDIO is a runtime permission;
-// internet is normal Android permission and document picking uses the system picker.
+// Root AI startup sequence: permission gate, logo transfer, bottom-up reveal, and nav entrance.
 (function(){
+ const splash=document.getElementById('startup-screen');
+ const splashLogo=splash?.querySelector('.startup-logo');
+ const splashContent=splash?.querySelector('.startup-content');
  const status=document.getElementById('startup-status');
+ const brand=document.getElementById('brand-mark');
+ const dashboard=document.querySelector('.screen[data-screen="dashboard"]');
+ const navButtons=[...(dashboard?.querySelectorAll('.side-nav .nav-pill')||[])];
+ let permissionFinished=false;
+ let startupFinished=false;
+ let reducedMotion=false;
+ try{
+  const saved=JSON.parse(localStorage.getItem('rootai-settings')||'{}');
+  reducedMotion=!!saved.motion;
+ }catch(_){}
+ const setStatus=value=>{if(status)status.textContent=value};
+ function showAboutDashboard(){
+  if(window.RootAiUI?.show)window.RootAiUI.show('dashboard');
+  document.querySelectorAll('[data-dash-page]').forEach((page,index)=>page.classList.toggle('active',index===0));
+  document.querySelectorAll('.dash-dot').forEach((dot,index)=>{
+   dot.classList.toggle('active',index===0);
+   dot.setAttribute('aria-current',index===0?'page':'false');
+  });
+  const label=document.getElementById('dash-page-label');
+  if(label)label.textContent='About';
+ }
+ function resetNav(){
+  navButtons.forEach(button=>{
+   button.style.opacity='1';
+   button.style.transform='';
+   button.querySelector('svg')?.style.removeProperty('transform');
+  });
+ }
+ function animateNavigation(){
+  if(reducedMotion||!navButtons.length){resetNav();return Promise.resolve()}
+  const animations=[];
+  navButtons.forEach((button,index)=>{
+   const icon=button.querySelector('svg');
+   const from=[ 
+    'translateY(-105vh) scale(.92)',
+    'translateY(-105vh) rotate(-13deg) scale(.9)',
+    'translateY(-105vh) translateX(-8px) scale(.9)',
+    'translateY(-105vh) rotate(18deg) scale(.86)',
+    'translateY(-105vh) rotate(-22deg) scale(.9)'
+   ][index]||'translateY(-105vh) scale(.9)';
+   button.style.opacity='0';
+   button.style.transform=from;
+   const fall=button.animate([
+    {transform:from,opacity:0,offset:0},
+    {transform:'translateY(9px) scale(1.035)',opacity:1,offset:.78},
+    {transform:'translateY(-3px) scale(.99)',opacity:1,offset:.9},
+    {transform:'translateY(0) scale(1)',opacity:1,offset:1}
+   ],{duration:760,delay:index*125,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
+   fall.onfinish=()=>{button.style.opacity='1';button.style.transform='';};
+   animations.push(fall.finished.catch(()=>{}));
+   if(icon){
+    const iconFrom=[
+     'rotate(-28deg) scale(.55)','rotate(38deg) scale(.55)',
+     'translateX(-9px) scale(.65)','rotate(-55deg) scale(.55)',
+     'rotate(75deg) scale(.55)'
+    ][index]||'scale(.6)';
+    const iconAnim=icon.animate([
+     {transform:iconFrom,opacity:.35},
+     {transform:'rotate(8deg) scale(1.12)',opacity:1,offset:.72},
+     {transform:'rotate(0) scale(1)',opacity:1}
+    ],{duration:590,delay:index*125+90,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
+    iconAnim.onfinish=()=>icon.style.removeProperty('transform');
+    animations.push(iconAnim.finished.catch(()=>{}));
+   }
+  });
+  return Promise.all(animations);
+ }
+ async function runStartupAnimation(){
+  if(startupFinished)return;
+  startupFinished=true;
+  showAboutDashboard();
+  if(!splash){resetNav();return}
+  if(reducedMotion||!splashLogo||!brand){
+   resetNav();
+   splash.remove();
+   return;
+  }
+  const source=splashLogo.getBoundingClientRect();
+  const target=brand.getBoundingClientRect();
+  if(!source.width||!source.height||!target.width||!target.height){
+   resetNav();splash.remove();return;
+  }
+  brand.style.opacity='0';
+  if(splashContent){
+   [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
+    node.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
+     {duration:230,easing:'ease-out',fill:'forwards'});
+   });
+  }
+  splashLogo.style.position='fixed';
+  splashLogo.style.left=source.left+'px';
+  splashLogo.style.top=source.top+'px';
+  splashLogo.style.width=source.width+'px';
+  splashLogo.style.height=source.height+'px';
+  splashLogo.style.margin='0';
+  splashLogo.style.zIndex='10002';
+  splashLogo.style.transformOrigin='top left';
+  splashLogo.style.pointerEvents='none';
+  document.body.appendChild(splashLogo);
+  const logoMove=splashLogo.animate([
+   {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
+   {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
+  ],{duration:920,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'});
+  const reveal=splash.animate([
+   {clipPath:'inset(0 0 0 0)'},
+   {clipPath:'inset(0 0 100% 0)'}
+  ],{duration:1120,easing:'cubic-bezier(.65,0,.25,1)',fill:'forwards'});
+  await Promise.all([logoMove.finished.catch(()=>{}),reveal.finished.catch(()=>{})]);
+  splashLogo.remove();
+  brand.style.opacity='1';
+  splash.remove();
+  await animateNavigation();
+ }
+ function finishPermissionFlow(message){
+  if(permissionFinished)return;
+  permissionFinished=true;
+  if(message)setStatus(message);
+  // Let the permission result remain readable briefly before the visual transition.
+  window.setTimeout(runStartupAnimation,420);
+ }
  const previous=window.RootApp&&window.RootApp.onNativeEvent;
  if(window.RootApp){
   window.RootApp.onNativeEvent=function(name,data){
    if(typeof previous==='function')previous(name,data);
-   if(name==='microphonePermission'&&status){
-    status.textContent=data&&data.granted
-     ? 'Microphone permission granted'
-     : 'Microphone access not granted. You can enable it later in Chat settings.';
-   }else if(name==='startupPermissionsComplete'&&status){
-    status.textContent='Microphone access not enabled. You can enable it later in Chat settings.';
+   if(name==='microphonePermission'){
+    const granted=!!(data&&data.granted);
+    finishPermissionFlow(granted?'Microphone permission granted':'Microphone access not enabled. You can enable it later in Chat settings.');
+   }else if(name==='startupPermissionsComplete'){
+    finishPermissionFlow('Microphone access not enabled. You can enable it later in Chat settings.');
    }
   };
  }
- function beginStartupPermissionFlow(){
-  if(!status)return;
+ function beginPermissionFlow(){
+  if(!splash){resetNav();return}
   try{
-   if(window.RootAI&&window.RootAI.hasMicrophonePermission&&window.RootAI.hasMicrophonePermission()){
-    status.textContent='Microphone permission already available';
+   if(window.RootAI?.hasMicrophonePermission?.()){
+    setStatus('Microphone permission already available');
    }else{
-    status.textContent='Requesting microphone permission…';
+    setStatus('Requesting microphone permission…');
    }
-   window.RootAI&&window.RootAI.requestStartupPermissions&&window.RootAI.requestStartupPermissions();
+   if(window.RootAI?.requestStartupPermissions){
+    window.RootAI.requestStartupPermissions();
+   }else{
+    setStatus('Continuing without optional microphone access');
+    finishPermissionFlow();
+   }
   }catch(error){
-   status.textContent='Permission setup unavailable. You can enable microphone access later.';
-   console.warn('Startup permission flow:',error);
+   setStatus('Permission setup unavailable. Continuing without microphone access.');
+   console.warn('Root AI startup permission flow:',error);
+   finishPermissionFlow();
   }
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',beginStartupPermissionFlow,{once:true});
- else beginStartupPermissionFlow();
+ // The dashboard/About state is the defined landing state after every cold launch.
+ showAboutDashboard();
+ navButtons.forEach(button=>{button.style.opacity='0';button.style.transform='translateY(-105vh)'});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',beginPermissionFlow,{once:true});
+ else beginPermissionFlow();
 })();
