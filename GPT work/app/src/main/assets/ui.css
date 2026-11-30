@@ -148,3 +148,36 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 #screen-model .models-heading{justify-content:flex-start;margin-bottom:10px}#screen-model .models-active,#screen-model .models-search,#screen-model #models-refresh{display:none!important}.model-card-head{margin-bottom:9px}.model-card-name{font-size:13px}.model-card-actions button:last-child{flex:1}.model-settings-panel{margin-top:9px;padding:10px;border:1px solid rgba(185,220,255,.25);border-radius:12px;background:rgba(4,22,50,.36)}.model-settings-panel h3{margin:0 0 9px;color:#8ee8ff;font-size:12px;overflow-wrap:anywhere}.model-settings-panel .model-config{grid-template-columns:1fr 1fr}.model-settings-panel .model-config label:last-of-type{grid-column:1/-1}
 
 .rtl-layout .settings-scroll,.rtl-layout .settings-group,.rtl-layout .setting-row,.rtl-layout .models-content,.rtl-layout .model-settings-panel,.rtl-layout .chat-panel,.rtl-layout .chat-options-panel{direction:rtl;text-align:right}.rtl-layout .model-config label{text-align:right}.rtl-layout input,.rtl-layout textarea{direction:rtl}
+
+
+/* Chat panel consolidation and attachment tool menu */
+#screen-chat .chat-panel{display:flex;flex-direction:column;gap:0;padding:8px 8px 4px}
+#screen-chat .conversation-bar{position:relative;inset:auto;width:100%;height:34px;min-height:34px;flex:none;margin:0 0 3px;border:0;border-bottom:1px solid rgba(194,222,255,.25);border-radius:8px;background:transparent;backdrop-filter:none;padding:0 2px;font-size:15px}
+#screen-chat .conversation-bar button{min-width:32px;height:30px;border:0;background:transparent;color:#fff;font-size:25px}
+#screen-chat .chat-top{position:relative;inset:auto;width:100%;height:36px;min-height:36px;flex:none;padding:0 2px;gap:9px;font-size:14px}
+#screen-chat .chat-top #chat-log-shortcut{width:32px;height:32px;margin:0;border:0;border-radius:8px;background:transparent;box-shadow:none;font-size:23px}
+#screen-chat .chat-top #chat-model-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#screen-chat .chat-options-panel{left:8px;right:8px;top:82px;width:auto;height:calc(100% - 170px);max-height:calc(100% - 170px)}
+#screen-chat .chat-messages{top:78px;bottom:76px;left:4%;right:4%;padding:8px 2px}
+#screen-chat .chat-composer{left:3%;right:3%;bottom:5%;min-height:54px;max-height:88px;height:auto;padding:5px;gap:4px;align-items:center;border-radius:14px}
+#screen-chat .chat-composer textarea{flex:1;width:0;min-width:0;min-height:38px;max-height:68px;padding:5px;font-size:12px}
+#screen-chat .chat-composer>button{flex:none;width:29px;min-width:29px;height:32px;padding:0;border:1px solid rgba(190,220,255,.25);border-radius:9px;background:rgba(85,140,195,.25);color:#e8f8ff;font-size:21px;line-height:1;cursor:pointer}
+#screen-chat #chat-send{color:#8dffce;font-size:27px;border:0;background:transparent}
+#screen-chat #chat-voice{font-size:18px}
+#screen-chat #chat-attach-toggle{font-size:24px}
+#screen-chat .chat-attachment{bottom:calc(5% + 60px);left:4%;right:4%}
+#screen-chat .chat-status{bottom:0;height:12px}
+#screen-chat .chat-attachment-menu{position:absolute;z-index:7;right:3%;bottom:calc(5% + 62px);width:92%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px;border:1px solid rgba(190,220,255,.42);border-radius:13px;background:rgba(5,20,45,.97);box-shadow:0 10px 24px rgba(0,0,0,.4);backdrop-filter:blur(14px)}
+#screen-chat .chat-attachment-menu[hidden]{display:none}
+#screen-chat .chat-attachment-menu button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px;border:1px solid rgba(180,220,255,.16);border-radius:9px;background:rgba(80,125,175,.12);color:#a9bfd2;font:10px var(--ui-font);opacity:.38}
+#screen-chat .chat-attachment-menu button span{font-size:19px;line-height:1}
+#screen-chat .chat-attachment-menu button.enabled{opacity:1;color:#e8faff;border-color:rgba(98,220,255,.45);background:rgba(30,130,205,.24);cursor:pointer}
+#screen-chat .chat-attachment-menu button:disabled{cursor:default}
+#screen-chat.keyboard-open .chat-composer{bottom:calc(5% + var(--keyboard-chat-bottom,0px))}
+#screen-chat.keyboard-open .chat-messages{bottom:calc(76px + var(--keyboard-chat-bottom,0px))}
+#screen-chat.keyboard-open .chat-attachment-menu{bottom:calc(5% + 62px + var(--keyboard-chat-bottom,0px))}
+@media(max-height:650px){
+ #screen-chat .chat-messages{top:78px;bottom:72px}
+ #screen-chat .chat-composer{bottom:5%;min-height:50px}
+ #screen-chat .chat-options-panel{height:calc(100% - 150px);max-height:calc(100% - 150px)}
+}
