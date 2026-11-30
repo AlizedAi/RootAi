@@ -111,11 +111,8 @@ class MainActivity : AppCompatActivity() {
         appendLog("INFO", "Application started")
         appendLog("INFO", "Main activity created; WebView initialized")
 
-        // Request the only runtime permission currently used by the app.
-        // File imports use Android's document picker and do not require storage permission.
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            webView.post { microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
-        }
+        // Runtime permissions are requested from the black startup screen after its logo is visible.
+        // File imports use Android's document picker and need no broad storage permission.
     }
 
     private fun enterImmersiveMode() {
@@ -506,6 +503,19 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (hasMicrophonePermission()) emit("microphonePermission", JSONObject().put("granted", true))
                 else microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+
+        @JavascriptInterface fun requestStartupPermissions() {
+            runOnUiThread {
+                if (hasMicrophonePermission()) {
+                    emit("microphonePermission", JSONObject().put("granted", true))
+                } else if (!prefs.getBoolean("startup_microphone_permission_asked", false)) {
+                    prefs.edit().putBoolean("startup_microphone_permission_asked", true).apply()
+                    microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    emit("startupPermissionsComplete", JSONObject().put("microphone", "not_granted"))
+                }
             }
         }
 
