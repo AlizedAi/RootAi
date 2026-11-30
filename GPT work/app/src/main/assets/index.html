@@ -92,12 +92,6 @@
     <div class="chat-options-panel" id="chat-options-panel" hidden><div class="chat-option-row"><span>Microphone</span><button class="chat-option-switch" id="chat-option-mic" role="switch" aria-checked="false"></button></div><div class="chat-option-row"><span>Think</span><button class="chat-option-switch" id="chat-option-think" role="switch" aria-checked="false"></button></div><div class="chat-option-row"><span>Memory</span><button class="chat-option-switch" id="chat-option-memory" role="switch" aria-checked="false"></button></div><div class="chat-option-row"><span>Tools</span><button class="chat-option-switch" id="chat-option-tools" role="switch" aria-checked="false"></button></div><div class="chat-recent-heading">Recent</div><div class="chat-recent-list" id="chat-recent-list"></div></div>
     <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
     <div class="chat-attachment" id="chat-attachment" hidden><span id="chat-attachment-name">Image attached</span><button id="chat-clear-image" aria-label="Remove attachment">×</button></div>
-    <div class="chat-composer">
-     <button id="chat-send" aria-label="Send message" title="Send">›</button>
-     <button id="chat-voice" aria-label="Voice input" title="Voice input">♩</button>
-     <textarea id="chat-input" rows="2" placeholder="Message Root AI…" aria-label="Message Root AI"></textarea>
-     <button id="chat-attach-toggle" aria-label="Attachments" title="Attachments">+</button>
-    </div>
     <div class="chat-attachment-menu" id="chat-attachment-menu" hidden>
      <button type="button" data-chat-tool="image" disabled><span>▧</span>Image</button>
      <button type="button" data-chat-tool="video" disabled><span>▣</span>Video</button>
@@ -106,8 +100,13 @@
      <button type="button" data-chat-tool="agent" disabled><span>✧</span>Agent</button>
     </div>
     <div id="chat-status" class="chat-status" role="status"></div>
+    <div class="conversation-bar chat-composer" id="conversation-bar">
+     <button id="chat-send" aria-label="Send message" title="Send">›</button>
+     <button id="chat-voice" aria-label="Voice input" title="Voice input">♩</button>
+     <textarea id="chat-input" rows="2" placeholder="Message Root AI…" aria-label="Message Root AI"></textarea>
+     <button id="chat-attach-toggle" aria-label="Attachments" title="Attachments">+</button>
+    </div>
    </section>
-   <div class="conversation-bar" id="conversation-bar"><button id="chat-add-conversation" aria-label="New conversation">+</button><span>Conversations</span><button id="chat-open-conversations" aria-label="Open conversations">›</button></div>
    <div class="chat-history-drawer" id="chat-history-drawer" hidden><div class="chat-history-head"><span>Conversations</span><button id="chat-history-close" aria-label="Close">×</button></div><div id="chat-history-list"></div></div>
    <nav class="side-nav">
     <button class="nav-pill" data-go="model" aria-label="Models"><svg viewBox="0 0 32 32"><path d="m16 4 11 6v12l-11 6-11-6V10zM5 10l11 6 11-6M16 16v12"/></svg></button>
