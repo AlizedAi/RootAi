@@ -264,3 +264,38 @@ settingInit();applyLocale(settingValues.language);
 // Persist initial defaults so the native inference configuration uses the same values as the UI.
 try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,reduceMotion:settingValues.motion}))}catch(_){}
 })();
+
+// First-run entry screen permission flow. Only RECORD_AUDIO is a runtime permission;
+// internet is normal Android permission and document picking uses the system picker.
+(function(){
+ const status=document.getElementById('startup-status');
+ const previous=window.RootApp&&window.RootApp.onNativeEvent;
+ if(window.RootApp){
+  window.RootApp.onNativeEvent=function(name,data){
+   if(typeof previous==='function')previous(name,data);
+   if(name==='microphonePermission'&&status){
+    status.textContent=data&&data.granted
+     ? 'Microphone permission granted'
+     : 'Microphone access not granted. You can enable it later in Chat settings.';
+   }else if(name==='startupPermissionsComplete'&&status){
+    status.textContent='Microphone access not enabled. You can enable it later in Chat settings.';
+   }
+  };
+ }
+ function beginStartupPermissionFlow(){
+  if(!status)return;
+  try{
+   if(window.RootAI&&window.RootAI.hasMicrophonePermission&&window.RootAI.hasMicrophonePermission()){
+    status.textContent='Microphone permission already available';
+   }else{
+    status.textContent='Requesting microphone permission…';
+   }
+   window.RootAI&&window.RootAI.requestStartupPermissions&&window.RootAI.requestStartupPermissions();
+  }catch(error){
+   status.textContent='Permission setup unavailable. You can enable microphone access later.';
+   console.warn('Startup permission flow:',error);
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',beginStartupPermissionFlow,{once:true});
+ else beginStartupPermissionFlow();
+})();
