@@ -224,3 +224,12 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - وضعیت گزینه‌ها ذخیره محلی می‌شود؛ Microphone با مجوز Android و ورودی صوتی پل Native مرتبط است و در حالت خاموش ورودی صوتی از داخل برنامه مسدود می‌شود.
 - Think/Memory/Tools به‌صورت flags و خلاصه مکالمات سه‌روز اخیر در payload ارسال می‌شوند؛ پشتیبانی اجرایی موتور برای Think/Tools هنوز نیازمند Native/engine implementation است و این تغییر به‌تنهایی تضمین نمی‌کند مدل رفتارهای Agent یا reasoning را اجرا کند.
 - Build و تست گوشی هنوز تأیید نشده‌اند.
+
+
+## ۳۰ نوامبر ۲۰۲۶ — بازچینی صفحه Models
+- دکمه Refresh و بخش Active Model و کادر جست‌وجو از صفحه Models حذف شدند.
+- Import Models به بالای فهرست منتقل شد.
+- کارت مدل‌ها فقط نام مدل و دکمه Load/Unload و Settings را نشان می‌دهد؛ حذف مدل و برچسب‌های مشخصات از کارت حذف شده‌اند.
+- Settings هر مدل به‌صورت پنل جداگانه زیر همان کارت باز می‌شود و تنظیمات Context size، Temperature، Top K، Top P، Repeat penalty، Seed، Max output tokens و System prompt را دربر می‌گیرد.
+- فایل‌های تغییرکرده: `index.html`, `ui.css`, `ui.js`.
+- Build و تست گوشی هنوز تأیید نشده‌اند.
