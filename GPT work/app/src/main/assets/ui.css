@@ -146,3 +146,5 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 
 /* Models screen compact revised layout */
 #screen-model .models-heading{justify-content:flex-start;margin-bottom:10px}#screen-model .models-active,#screen-model .models-search,#screen-model #models-refresh{display:none!important}.model-card-head{margin-bottom:9px}.model-card-name{font-size:13px}.model-card-actions button:last-child{flex:1}.model-settings-panel{margin-top:9px;padding:10px;border:1px solid rgba(185,220,255,.25);border-radius:12px;background:rgba(4,22,50,.36)}.model-settings-panel h3{margin:0 0 9px;color:#8ee8ff;font-size:12px;overflow-wrap:anywhere}.model-settings-panel .model-config{grid-template-columns:1fr 1fr}.model-settings-panel .model-config label:last-of-type{grid-column:1/-1}
+
+.rtl-layout .settings-scroll,.rtl-layout .settings-group,.rtl-layout .setting-row,.rtl-layout .models-content,.rtl-layout .model-settings-panel,.rtl-layout .chat-panel,.rtl-layout .chat-options-panel{direction:rtl;text-align:right}.rtl-layout .model-config label{text-align:right}.rtl-layout input,.rtl-layout textarea{direction:rtl}
