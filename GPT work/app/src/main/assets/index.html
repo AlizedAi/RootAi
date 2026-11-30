@@ -6,6 +6,26 @@
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
+<section id="startup-screen" role="status" aria-label="Root AI startup">
+ <div class="startup-content">
+  <div class="startup-logo" aria-hidden="true">
+   <svg viewBox="0 0 100 72" role="img">
+    <defs>
+     <radialGradient id="startup-orb"><stop stop-color="#8cfaff"/><stop offset=".48" stop-color="#087cff"/><stop offset="1" stop-color="#061a67"/></radialGradient>
+     <linearGradient id="startup-orbit" x2="1" y2="1"><stop stop-color="#04f4ff"/><stop offset=".55" stop-color="#367eff"/><stop offset="1" stop-color="#d2fbff"/></linearGradient>
+    </defs>
+    <circle cx="50" cy="35" r="27" fill="url(#startup-orb)" stroke="#18cfff" stroke-width="1.8"/>
+    <g fill="none" stroke="#6beaff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+     <rect x="39" y="22" width="22" height="25" rx="3"/><path d="M44 18v4m6-5v5m6-4v4M44 47v4m6-4v5m6-5v4M35 28h4m-4 7h4m-4 7h4m22-14h4m-4 7h4m-4 7h4"/>
+     <path d="M50 26v17m-8-9h8m0-3c-5-6-8 2-5 5m5-5c5-6 8 2 5 5m-5 3c-4 6-7 1-5-2m5 2c4 6 7 1 5-2"/>
+    </g>
+    <ellipse cx="50" cy="35" rx="47" ry="13" transform="rotate(-18 50 35)" fill="none" stroke="url(#startup-orbit)" stroke-width="2.2"/>
+   </svg>
+  </div>
+  <div class="startup-wordmark">RooT <span>Ai</span></div>
+  <p id="startup-status" aria-live="polite">Preparing Root AI…</p>
+ </div>
+</section>
 <main id="app" aria-label="Root Ai">
  <div id="stage">
   <div class="brand-mark" id="brand-mark" data-go="dashboard" role="button" tabindex="0" aria-label="Root Ai logo — Dashboard">
