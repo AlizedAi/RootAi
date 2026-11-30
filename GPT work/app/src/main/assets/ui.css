@@ -242,3 +242,25 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 #screen-chat.keyboard-open .conversation-bar.chat-composer{bottom:var(--keyboard-chat-bottom,0px);}
 #screen-chat.keyboard-open .chat-messages{bottom:calc(76px + var(--keyboard-chat-bottom,0px));}
 #screen-chat.keyboard-open .chat-attachment-menu{bottom:calc(64px + var(--keyboard-chat-bottom,0px));}
+
+
+/* Chat composer: five visible lines and lift fully above the on-screen keyboard */
+#screen-chat .conversation-bar.chat-composer{
+  height:auto;
+  min-height:58px;
+  max-height:112px;
+  box-sizing:border-box;
+  bottom:0;
+  align-items:center;
+}
+#screen-chat .conversation-bar.chat-composer #chat-input{
+  box-sizing:border-box;
+  min-height:38px;
+  max-height:94px;
+  line-height:1.4;
+  overflow-y:hidden;
+}
+#screen-chat .conversation-bar.chat-composer #chat-input.chat-input-scroll{overflow-y:auto;}
+#screen-chat .chat-messages{bottom:calc(var(--chat-composer-height, 76px) + 10px);}
+#screen-chat.keyboard-open .conversation-bar.chat-composer{bottom:var(--keyboard-chat-bottom,0px);}
+#screen-chat.keyboard-open .chat-messages{bottom:calc(var(--chat-composer-height, 76px) + 10px + var(--keyboard-chat-bottom,0px));}
