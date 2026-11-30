@@ -204,3 +204,41 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 #screen-chat #chat-voice{order:2}
 #screen-chat #chat-input{order:3}
 #screen-chat #chat-attach-toggle{order:4}
+
+
+/* Conversation composer is part of the main chat panel and flush with its bottom edge */
+#screen-chat .chat-panel{position:relative;}
+#screen-chat .conversation-bar.chat-composer{
+  position:absolute;
+  left:0;
+  right:0;
+  top:auto;
+  bottom:0;
+  width:auto;
+  height:58px;
+  min-height:58px;
+  max-height:58px;
+  margin:0;
+  padding:6px 9px;
+  border:1px solid rgba(190,220,255,.4);
+  border-bottom:0;
+  border-radius:0 0 14px 14px;
+  background:rgba(10,35,70,.72);
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+  gap:5px;
+  backdrop-filter:blur(8px);
+}
+#screen-chat .conversation-bar.chat-composer #chat-send{order:1;}
+#screen-chat .conversation-bar.chat-composer #chat-voice{order:2;}
+#screen-chat .conversation-bar.chat-composer #chat-input{order:3;}
+#screen-chat .conversation-bar.chat-composer #chat-attach-toggle{order:4;}
+#screen-chat .conversation-bar.chat-composer #chat-input{flex:1;width:0;min-width:0;}
+#screen-chat .conversation-bar.chat-composer>button{flex:none;}
+#screen-chat .chat-messages{bottom:76px;}
+#screen-chat .chat-attachment-menu{bottom:64px;}
+#screen-chat.keyboard-open .conversation-bar.chat-composer{bottom:var(--keyboard-chat-bottom,0px);}
+#screen-chat.keyboard-open .chat-messages{bottom:calc(76px + var(--keyboard-chat-bottom,0px));}
+#screen-chat.keyboard-open .chat-attachment-menu{bottom:calc(64px + var(--keyboard-chat-bottom,0px));}
