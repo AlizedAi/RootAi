@@ -151,9 +151,9 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 
 
 /* Chat panel consolidation and attachment tool menu */
-#screen-chat .chat-panel{display:flex;flex-direction:column;gap:0;padding:8px 8px 4px}
-#screen-chat .conversation-bar{position:relative;inset:auto;width:100%;height:34px;min-height:34px;flex:none;margin:0 0 3px;border:0;border-bottom:1px solid rgba(194,222,255,.25);border-radius:8px;background:transparent;backdrop-filter:none;padding:0 2px;font-size:15px}
-#screen-chat .conversation-bar button{min-width:32px;height:30px;border:0;background:transparent;color:#fff;font-size:25px}
+#screen-chat .chat-panel{display:flex;flex-direction:column;gap:0;padding:8px 8px 4px;height:60.5%}
+#screen-chat .conversation-bar{position:absolute;left:5.83%;bottom:9.29%;width:65.83%;height:5%;min-height:34px;border:1px solid rgba(194,222,255,.4);border-radius:22px;background:rgba(147,183,225,.28);display:flex;align-items:center;justify-content:space-between;color:#d8edff;font-size:15px;backdrop-filter:blur(8px);padding:0 2px}
+#screen-chat .conversation-bar button{min-width:32px;height:100%;border:0;background:transparent;color:#fff;font-size:25px}
 #screen-chat .chat-top{position:relative;inset:auto;width:100%;height:36px;min-height:36px;flex:none;padding:0 2px;gap:9px;font-size:14px}
 #screen-chat .chat-top #chat-log-shortcut{width:32px;height:32px;margin:0;border:0;border-radius:8px;background:transparent;box-shadow:none;font-size:23px}
 #screen-chat .chat-top #chat-model-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
