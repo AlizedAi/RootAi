@@ -3,6 +3,23 @@
  const names=new Set(screens.map(s=>s.dataset.screen));
  const brand=document.getElementById('brand-mark');
  const logScreen=document.getElementById('screen-log');
+ // Replay icon micro-interactions on touch as well as hover.
+ const playButtonIcon=(target)=>{
+  const button=target?.closest?.('.nav-pill,.dashboard-key,.chat-top button,.chat-composer>button');
+  const icon=button?.querySelector('svg');
+  if(!icon)return;
+  const motion=icon.classList.contains('icon-settings')?'icon-play-gear':icon.classList.contains('icon-model')?'icon-play-cube':icon.classList.contains('icon-chat')?'icon-play-chat':'icon-play';
+  icon.classList.remove('icon-play','icon-play-gear','icon-play-cube','icon-play-chat');
+  void icon.getBoundingClientRect();
+  icon.classList.add(motion);
+ };
+ document.addEventListener('pointerdown',event=>playButtonIcon(event.target),{passive:true});
+ document.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')playButtonIcon(event.target);});
+ document.addEventListener('animationend',event=>{
+  const icon=event.target;
+  if(icon?.classList)icon.classList.remove('icon-play','icon-play-gear','icon-play-cube','icon-play-chat');
+ });
+
 
  // Dashboard shortcut exists on every screen except Dashboard and Log.
  screens.filter(s=>!['dashboard','log'].includes(s.dataset.screen)).forEach(screen=>{
