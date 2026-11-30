@@ -413,3 +413,89 @@ MCP integration is complete only when:
 ---
 
 **MCP project note:** This section defines the intended architecture and implementation plan. It does not claim that an MCP Client, MCP Server, MCP Manager UI, or any MCP-connected tool has already been implemented or tested.
+
+
+## 12. Final architecture decisions and implementation handoff
+
+This section is the **authoritative clarification** of the intended architecture. If an earlier paragraph in this document sounds as though MCP creates additional Agent directions or requires a separate Windows MCP application, follow the decisions in this section.
+
+### 12.1 There are exactly three Agent execution directions
+
+Root AI has only these three user-facing Agent directions:
+
+1. **Local Agent:** Root AI performs tasks on the Android phone where it is installed.
+2. **Remote Access:** another authorized device sends tasks to Root AI, and the Android phone performs those tasks locally.
+3. **Remote Device:** Root AI on Android sends tasks to an authorized remote device, initially a Windows PC, and that device performs them.
+
+MCP does **not** add three more directions. There are not six Agent paths. MCP is a shared tool-connection protocol/layer that can be used by one or more of the three directions where it is useful.
+
+### 12.2 MCP is a shared integration layer, not a second Agent
+
+Keep the Agent Core, task router, shared task model, policy engine, permission/approval broker, and activity history common to all three directions.
+
+The Agent Core decides what the user wants, where the work should happen, and which capabilities are appropriate. It may invoke native internal tools directly or invoke tools exposed by an MCP server through the MCP Client Manager. Every invocation, including MCP calls, must pass Root AI validation and permission policy.
+
+MCP is optional for a particular tool. Do not wrap every internal function in MCP merely for uniformity. Use native interfaces when they are simpler, safer, and more efficient; use MCP where standardized discovery and interoperability with an MCP client/server are valuable.
+
+### 12.3 Windows implementation decision: one Windows Agent application with an embedded MCP Server
+
+Build **one Root AI Windows Agent / companion application**. It must contain the actual Windows-side capability implementations and an embedded MCP Server interface.
+
+This means:
+- The Windows Agent is the installed/running computer-side software that actually interacts with Windows.
+- Its native modules perform the real work: Windows UI Automation, application launching, approved file access, log inspection, and restricted command execution.
+- Its embedded MCP Server exposes selected, permission-checked capabilities to Root AI using MCP.
+- Root AI on Android connects to that server as an MCP Client after the Windows device has been securely paired.
+- Do **not** create a second, separately installed MCP-only application for the Windows Agent in the initial design.
+- Do **not** assume MCP alone can control Windows. Without a running server implementation and underlying Windows tools, MCP is only a protocol and cannot perform the actions.
+
+The Windows Agent may run as a desktop application initially. A Windows service or background component can be considered later if required, with clear installation, lifecycle, security, and user-visibility design.
+
+### 12.4 Android implementation decision
+
+- Implement local Android capabilities as native Kotlin modules/adapters called by the shared Agent tool interface.
+- Root AI may use its MCP Client Manager to connect to external MCP servers.
+- An embedded MCP Server on Android is optional and is only needed when the Remote Access design specifically requires other MCP clients to discover and call phone capabilities through MCP.
+- Do not create a separate Android MCP app or a separate Agent for each direction.
+- Keep Android permissions, consent prompts, and sensitive-action approvals under Root AI and Android OS control.
+
+### 12.5 How the three directions use the shared architecture
+
+| Agent direction | Where the task executes | How tools are provided |
+|---|---|---|
+| Local Agent | Current Android phone | Native Kotlin tools first; MCP connections when useful |
+| Remote Access | Current Android phone, at the request of a paired device | Authenticated remote task interface; optionally an embedded Android MCP Server |
+| Remote Device | Paired remote computer, initially Windows | Windows Agent's native tools exposed through its embedded MCP Server |
+
+Device pairing and secure connectivity are still required for remote operation. MCP does not replace pairing, device identity, encryption, authorization, or network transport.
+
+### 12.6 Implementation order when the user says “implement the Agent”
+
+Treat the following as the default execution checklist. Do not ask the user to remember or restate this architecture.
+
+1. Inspect the current Root AI repository, existing Android code, UI assets, and build setup before editing. Preserve the user's supplied UI and existing working model/chat functionality.
+2. Map the existing project structure and identify the correct integration points. Do not invent a replacement UI or create duplicate project structures.
+3. Define shared Agent task, step, tool, device, permission, approval, and result models.
+4. Implement the model-independent Agent Core, Task Router, Tool Registry, permission/approval broker, task lifecycle, cancellation, and audit events.
+5. Implement Local Agent capabilities on Android using native Kotlin modules and Android's supported APIs, requesting permissions only when needed.
+6. Implement secure device pairing and the Remote Access task channel so an authorized external device can request approved actions on the phone.
+7. Build one Windows companion application containing both the actual Windows tool implementations and its embedded MCP Server. Do not split this into two separately installed programs unless a later technical requirement justifies it.
+8. Add the Android MCP Client Manager and connect Root AI to the paired Windows Agent's embedded MCP Server. Add external MCP server support as a controlled, optional capability.
+9. Add an embedded Android MCP Server only if required for the chosen Remote Access interoperability design; do not make it a prerequisite for local Android tools.
+10. Integrate the three directions into the existing Agent UI and provide clear target-device, connection, permission, approval, progress, and result states.
+11. Test each direction separately, then test cross-device workflows, security boundaries, failure/reconnect behavior, cancellation, and resource usage.
+12. Report precisely what was implemented, what built successfully, what was tested on an actual device/computer, and what remains incomplete. Never describe a planned feature as implemented or claim physical-device testing that was not performed.
+
+### 12.7 Non-negotiable design rules
+
+- Exactly three Agent execution directions; MCP is not another direction.
+- One shared Agent Core and one shared permission/approval policy.
+- One Windows Agent application with an embedded MCP Server in the initial Windows design.
+- Native Android tools first; embedded Android MCP Server only when needed for remote MCP interoperability.
+- No separate MCP-only Windows companion application in the initial design.
+- No unauthenticated remote control endpoints.
+- No silent or unapproved sensitive actions.
+- Preserve the user's existing UI and working app features; integrate incrementally.
+- Keep this document as the implementation handoff and update it when architectural decisions are explicitly changed.
+
+**Handoff note:** When the user later asks to implement the Agent, use this document as the source of truth and proceed from repository inspection and the implementation order above. The user should not need to memorize or re-explain the architecture.
