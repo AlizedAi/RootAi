@@ -310,3 +310,11 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 .icon-play-chat{animation:root-icon-chat .48s ease!important}
 
 @media(prefers-reduced-motion:reduce){.icon-play,.icon-play-gear,.icon-play-cube,.icon-play-chat{animation:none!important}}
+
+
+/* Root AI startup sequence: lightweight WebView-friendly motion. */
+#startup-screen{will-change:clip-path;contain:paint}
+#stage{will-change:transform}
+#brand-mark{opacity:1}
+#startup-screen.startup-finished{display:none}
+html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animation:none!important;transition:none!important}
