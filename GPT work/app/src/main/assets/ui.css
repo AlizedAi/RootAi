@@ -181,3 +181,26 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
  #screen-chat .chat-composer{bottom:5%;min-height:50px}
  #screen-chat .chat-options-panel{height:calc(100% - 150px);max-height:calc(100% - 150px)}
 }
+
+
+/* Conversation bar anchored directly beneath the main chat panel */
+#screen-chat .conversation-bar{
+  top:calc(24.61% + 60.5% + 0.6%);
+  bottom:auto;
+  left:5.83%;
+  width:65.83%;
+  height:5%;
+  min-height:34px;
+}
+#screen-chat .chat-composer{
+  left:3%;
+  right:3%;
+  bottom:5%;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+}
+#screen-chat #chat-send{order:1}
+#screen-chat #chat-voice{order:2}
+#screen-chat #chat-input{order:3}
+#screen-chat #chat-attach-toggle{order:4}
