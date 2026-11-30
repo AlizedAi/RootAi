@@ -10,7 +10,7 @@
    const key=document.createElement('button');
    key.type='button'; key.className='dashboard-key'; key.dataset.go='dashboard';
    key.setAttribute('aria-label','Dashboard');
-   key.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10M8 13v14h16V13M13 27v-9h6v9"/></svg>';
+   key.innerHTML='<svg class="dashboard-shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-6h6v6"/></svg>';
    screen.appendChild(key);
   }
  });
