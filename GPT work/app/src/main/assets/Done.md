@@ -233,3 +233,11 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - Settings هر مدل به‌صورت پنل جداگانه زیر همان کارت باز می‌شود و تنظیمات Context size، Temperature، Top K، Top P، Repeat penalty، Seed، Max output tokens و System prompt را دربر می‌گیرد.
 - فایل‌های تغییرکرده: `index.html`, `ui.css`, `ui.js`.
 - Build و تست گوشی هنوز تأیید نشده‌اند.
+
+
+## ۳۰ نوامبر ۲۰۲۶ — افزودن زبان و جهت نوشتار
+- زبان‌های English (پیش‌فرض)، Deutsch، Français، Español، Português، Simplified Chinese، Japanese، Korean، Arabic و فارسی به انتخاب زبان افزوده شدند.
+- تنظیم Text direction با حالت Automatic (وابسته به زبان)، LTR و RTL اضافه شد.
+- ترجمه اولیه بخش Settings برای زبان‌های منتخب و اعمال جهت صفحه با زبان/انتخاب کاربر پیاده‌سازی شد.
+- فایل‌های تغییرکرده: `index.html`, `ui.js`, `ui.css`, `Done.md`.
+- پوشش ترجمه هنوز کامل همه صفحه‌ها/عبارات نیست؛ build و تست گوشی تأیید نشده‌اند.
