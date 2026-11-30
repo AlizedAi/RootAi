@@ -95,15 +95,24 @@ const dp=[...document.querySelectorAll('[data-dash-page]')];let di=0,dx0=0,dy0=0
  const chatStatus=document.getElementById('chat-status'), chatDrawer=document.getElementById('chat-history-drawer');
  const chatModelLabel=document.getElementById('chat-model-label');
  function updateChatModelLabel(source){
-  if(!chatModelLabel)return;
   let active='';
+  let snap=source&&typeof source==='object'?(source.snapshot&&typeof source.snapshot==='object'?source.snapshot:source):null;
   if(typeof source==='string')active=source;
-  else if(source&&typeof source==='object'){
-   const snap=source.snapshot&&typeof source.snapshot==='object'?source.snapshot:source;
-   active=typeof snap.activeModel==='string'?snap.activeModel:'';
-   if(!active&&typeof source.name==='string'&&source.name)active=source.name;
-  }
-  chatModelLabel.textContent=active.trim()||'Chat With Model';
+  else if(snap){active=typeof snap.activeModel==='string'?snap.activeModel:'';if(!active&&typeof source.name==='string')active=source.name;}
+  if(chatModelLabel)chatModelLabel.textContent=active.trim()||'Chat With Model';
+  if(snap)refreshChatToolAvailability(snap);
+ }
+ function refreshChatToolAvailability(snap){
+  const menu=document.getElementById('chat-attachment-menu');if(!menu)return;
+  const probe=snap?.multimodalProbe||{};
+  const sameProbe=!!snap?.activeModel&&snap.activeModel===snap.multimodalProbeModel&&!!snap?.projectorName&&snap.projectorName===snap.multimodalProbeProjector;
+  const probeOK=probe.ok===true||probe.success===true||probe.supported===true||probe.compatible===true||String(probe.status||'').toLowerCase()==='success';
+  const availability={image:!!(sameProbe&&probeOK),video:false,file:false,mcp:!!snap?.mcpConnected,agent:!!snap?.agentConnected};
+  menu.querySelectorAll('[data-chat-tool]').forEach(button=>{
+   const enabled=!!availability[button.dataset.chatTool];
+   button.disabled=!enabled;button.classList.toggle('enabled',enabled);
+   button.setAttribute('aria-disabled',String(!enabled));
+  });
  }
  const chatHistoryList=document.getElementById('chat-history-list'), chatAttach=document.getElementById('chat-attachment');
  let chatConversations=[],chatCurrent=null,chatPendingImage=null,chatStreaming=null;
@@ -124,7 +133,16 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  document.getElementById('chat-add-conversation')?.addEventListener('click',()=>newConversation());
  document.getElementById('chat-open-conversations')?.addEventListener('click',()=>{renderChatHistory();chatDrawer.hidden=false});
  document.getElementById('chat-history-close')?.addEventListener('click',()=>chatDrawer.hidden=true);
- document.getElementById('chat-image')?.addEventListener('click',()=>{if(window.RootAI?.pickChatImage)window.RootAI.pickChatImage();else chatStatus.textContent='Image attachment requires the Android app'});
+ const chatAttachmentMenu=document.getElementById('chat-attachment-menu');
+ document.getElementById('chat-attach-toggle')?.addEventListener('click',()=>{if(chatAttachmentMenu)chatAttachmentMenu.hidden=!chatAttachmentMenu.hidden});
+ document.addEventListener('click',e=>{if(chatAttachmentMenu&&!chatAttachmentMenu.hidden&&!e.target.closest('#chat-attachment-menu')&&!e.target.closest('#chat-attach-toggle'))chatAttachmentMenu.hidden=true});
+ chatAttachmentMenu?.querySelectorAll('[data-chat-tool]').forEach(button=>button.addEventListener('click',()=>{
+  if(button.disabled)return;
+  const tool=button.dataset.chatTool;
+  if(tool==='image'){chatAttachmentMenu.hidden=true;if(window.RootAI?.pickChatImage)window.RootAI.pickChatImage();else chatStatus.textContent='Image attachment requires the Android app'}
+  else if(tool==='mcp'||tool==='agent'){chatStatus.textContent='Connected tool list is not available yet.'}
+ }));
+
  document.getElementById('chat-clear-image')?.addEventListener('click',()=>{chatPendingImage=null;chatAttach.hidden=true;window.RootAI?.clearChatImage?.()});
  document.getElementById('chat-voice')?.addEventListener('click',()=>{if(!chatOptionState.mic){chatStatus.textContent='Enable Microphone in chat options first';return}if(window.RootAI?.startVoiceInput)window.RootAI.startVoiceInput();else chatStatus.textContent='Voice input requires the Android app'});
  window.RootApp={onNativeEvent(name,data){if(name==='token'){if(!chatStreaming)chatStreaming={role:'assistant',content:''};chatStreaming.content+=data.token||'';if(settingValues.stream){const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}}else if(name==='messageComplete'){if(chatStreaming){chatCurrent?.messages.push({role:'assistant',content:chatStreaming.content});persistChats();const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.removeAttribute('data-stream');bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}chatStreaming=null;setChatBusy(false)}else if(name==='messageStart'){setChatBusy(true)}else if(name==='error'){finishChatError(data.message||'An error occurred')}else if(name==='chatMediaSelected'){chatPendingImage=data.name||'Image';chatAttach.hidden=false;document.getElementById('chat-attachment-name').textContent=chatPendingImage;chatStatus.textContent='Image ready to send'}else if(name==='speechResult'){chatInput.value=(chatInput.value+' '+(data.text||'')).trim();chatInput.focus()}else if(name==='microphonePermission'){chatStatus.textContent=data.granted?'Microphone permission granted':'Microphone permission denied';if(data.granted&& !chatOptionState.mic){chatOptionState.mic=true;saveChatOptions()}else if(!data.granted){chatOptionState.mic=false;saveChatOptions()}}else if(name==='conversationReset'){chatStatus.textContent='Conversation context reset'}else if(['snapshot','modelImported','modelLoaded','modelUnloaded'].includes(name)){renderModels(data?.snapshot||data);if(name==='modelLoaded')updateChatModelLabel(data?.name||data?.snapshot);else if(name==='modelUnloaded'||name==='snapshot')updateChatModelLabel(data?.snapshot||data);document.dispatchEvent(new CustomEvent('rootai:deviceupdate'));if(modelStatus)modelStatus.textContent=name==='modelImported'?'Model imported':name==='modelLoaded'?'Model loaded':name==='modelUnloaded'?'Model unloaded':''}else if(name==='logsCleared'){renderLog()}else if(name==='modelStatus'){if(modelStatus)modelStatus.textContent=data?.status==='loading'?'Loading '+(data.name||'model')+'…':''}} ,back(){if(chatDrawer&&!chatDrawer.hidden){chatDrawer.hidden=true;return}window.RootAiUI?.show('dashboard')}};
