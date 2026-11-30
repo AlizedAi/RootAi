@@ -168,10 +168,28 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  document.getElementById('models-import')?.addEventListener('click',()=>window.RootAI?.pickModel());document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});renderModels();
  // Grow chat input to five lines, then scroll inside.
  const chatScreen=document.getElementById('screen-chat');
- function resizeChatInput(){if(!chatInput)return;chatInput.style.height='auto';const lh=parseFloat(getComputedStyle(chatInput).lineHeight)||18;const cap=lh*5+10;chatInput.style.height=Math.min(chatInput.scrollHeight,cap)+'px';chatInput.classList.toggle('chat-input-scroll',chatInput.scrollHeight>cap+1)}
- chatInput?.addEventListener('input',resizeChatInput);resizeChatInput();
- // Adjust the chat panel based on the keyboard-visible viewport.
- function syncChatViewport(){if(!chatScreen||!window.visualViewport)return;const vv=window.visualViewport;const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);chatScreen.style.setProperty('--keyboard-chat-bottom',kb+'px');chatScreen.classList.toggle('keyboard-open',kb>100)}
+ const chatComposer=document.getElementById('conversation-bar');
+ function resizeChatInput(){
+  if(!chatInput)return;
+  chatInput.style.height='auto';
+  const lh=parseFloat(getComputedStyle(chatInput).lineHeight)||18;
+  const cap=lh*5+10;
+  chatInput.style.height=Math.min(chatInput.scrollHeight,cap)+'px';
+  chatInput.classList.toggle('chat-input-scroll',chatInput.scrollHeight>cap+1);
+  if(chatScreen&&chatComposer)chatScreen.style.setProperty('--chat-composer-height',(chatComposer.offsetHeight||58)+'px');
+ }
+ chatInput?.addEventListener('input',resizeChatInput);
+ window.addEventListener('resize',resizeChatInput);
+ resizeChatInput();
+ // Keep the entire composer above the visible keyboard area.
+ function syncChatViewport(){
+  if(!chatScreen)return;
+  const vv=window.visualViewport;
+  const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+  chatScreen.style.setProperty('--keyboard-chat-bottom',kb+'px');
+  chatScreen.classList.toggle('keyboard-open',kb>100);
+  resizeChatInput();
+ }
  if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport)}window.addEventListener('resize',syncChatViewport);syncChatViewport();
 
  // Complete diagnostics viewer and selection popup.
