@@ -272,3 +272,144 @@ The Agent project is not complete merely because the three cards appear in the U
 ---
 
 **Important project note:** This file is a design and planning specification only. No Agent functionality is claimed to have been implemented or tested by adding this document.
+
+
+## 11. Model Context Protocol (MCP) integration
+
+### 11.1 Role of MCP in Root AI
+
+Use the **Model Context Protocol (MCP)** as a standard interface for connecting the Agent to tools and external services. MCP complements the Agent architecture; it does not replace the Agent Core, Task Router, permission broker, device pairing, or secure remote transport.
+
+The responsibility split is:
+
+- **Agent Core:** understands the user's goal, plans tasks, chooses targets, applies policy, and decides when approval is required.
+- **MCP Client Manager:** connects to configured MCP servers, discovers their capabilities, manages sessions, and issues protocol requests.
+- **MCP Servers:** expose specific tools, resources, and (where useful) prompts through the MCP protocol.
+- **Permission / Approval Broker:** independently validates every requested operation and enforces user consent. A tool description or server response is never itself an authorization.
+
+MCP uses JSON-RPC messages and defines the Host, Client, and Server roles. In Root AI, the Android application is the MCP Host; its MCP Client Manager creates client connections to individual servers. Each server exposes only the capabilities it is designed and authorized to provide.
+
+MCP does not automatically implement a tool, grant Android or Windows privileges, or make a device remotely reachable. Root AI must implement the actual tools, operating-system integrations, identity, authorization, and connectivity.
+
+### 11.2 How MCP fits the three Agent directions
+
+**A. Local Agent — tools on this Android phone**
+
+- Implement Android capabilities first as native Kotlin modules/adapters (for example, file access, app launching, downloads, and approved accessibility actions).
+- Let the Agent Core call these through a common internal tool interface.
+- Where MCP interoperability is useful, expose selected capabilities through an embedded/local MCP server or an MCP adapter.
+- Avoid spawning a separate operating-system process for every Android tool. Prefer a central manager and in-process native modules to reduce memory, startup overhead, and lifecycle complexity.
+- Android permissions and confirmation screens remain controlled by Android and Root AI, not by MCP.
+
+**B. Remote Access — another device requests actions on this phone**
+
+- Root AI may optionally expose an authenticated MCP server endpoint so an approved remote MCP client can discover and call selected phone capabilities.
+- This endpoint must be disabled until explicitly configured and paired. It must not be an unauthenticated open control port.
+- Device pairing, identity, encryption, session expiry, revocation, network reachability, and Android foreground/background restrictions are separate responsibilities from MCP.
+- A remote MCP tool call is still passed through the phone's Agent policy and permission broker. The phone owner remains in control of sensitive actions.
+
+**C. Remote Device — this phone operates another device**
+
+- The Windows companion can run a separate MCP Server exposing a deliberately limited set of desktop tools.
+- Root AI on Android connects as an MCP Client to that Windows server after secure device pairing.
+- Candidate server tools include approved file inspection, application launch, Windows UI Automation, log retrieval, and restricted command execution.
+- Windows commands, file modifications, deletion, and other high-impact operations require local policy checks and approval on the appropriate device.
+
+### 11.3 MCP Client Manager
+
+Add a central **MCP Client Manager** to Root AI with responsibilities to:
+
+- Add, edit, enable, disable, and remove configured MCP servers.
+- Store server identity and connection configuration securely.
+- Establish and close client sessions and handle reconnects/timeouts.
+- Discover available tools, resources, and prompts.
+- Present tool names, descriptions, input schemas, and server identity for review.
+- Maintain an allowlist of enabled tools per server.
+- Validate arguments against the advertised schema and Root AI's own policy.
+- Route tool calls through the Agent Core and permission broker.
+- Record connection events, discovery results, approvals, failures, and tool-call summaries.
+- Support immediate disconnect and credential revocation.
+
+Do not automatically trust a newly discovered server or enable all of its tools. Discovery is informational; activation and permission grants require user action.
+
+### 11.4 MCP transports and remote connectivity
+
+Choose transport according to the deployment:
+
+- **stdio:** suitable when the host can launch and supervise a local MCP server process. This is generally more natural on desktop systems than on Android.
+- **Streamable HTTP:** suitable for remote MCP connections, with appropriate authentication, TLS, session handling, and authorization.
+- **WebRTC DataChannel:** may be evaluated as an additional peer-to-peer device transport or tunnel after pairing. It is not itself the definition of MCP and does not replace MCP message semantics, authentication policy, or server authorization.
+
+For Android, prefer in-process Kotlin adapters for local capabilities rather than relying on a collection of child processes. If an embedded MCP server is exposed to another device, use a carefully controlled service lifecycle and authenticated encrypted connections. LAN-first connectivity can be used where practical, with an authenticated relay option considered later.
+
+### 11.5 Proposed MCP Manager UI
+
+Add an MCP Manager screen or section under the app's settings/tools area. It should include:
+
+- **Add Server** — configure a local or remote MCP server.
+- **Import Configuration** — import a user-provided server configuration after validation and preview.
+- **Discover Tools** — request and display the server's available capabilities.
+- **Server Status** — show identity, transport, connection state, and last connection result.
+- **Enabled Tools** — allow the user to enable or disable individual tools.
+- **Permissions** — show the exact access granted to each tool and target device.
+- **Connection Logs** — show connection, discovery, authorization, and error events.
+- **Disconnect / Remove** — immediately close the session and optionally revoke stored credentials.
+
+The UI must distinguish clearly between discovered tools, enabled tools, and tools currently authorized for a particular action.
+
+### 11.6 Security requirements for MCP
+
+- Treat server metadata, tool descriptions, resource contents, prompts, and tool outputs as untrusted input.
+- Authenticate server identity and protect remote connections with encryption.
+- Do not connect to or trust unknown servers automatically.
+- Apply least privilege per server, tool, device, and session.
+- Validate tool arguments and target paths independently of model-generated content.
+- Require explicit approval for destructive, externally visible, financial, account-related, installation, or command-execution actions.
+- Show the user which server and tool will perform an action and on which device.
+- Keep secrets and credentials out of model context, ordinary logs, and exported diagnostics.
+- Support session expiry, immediate disconnect, and credential revocation.
+- Prevent a server from expanding its own permissions or silently enabling additional tools.
+- Log enough information for audit and troubleshooting while minimizing sensitive data retention.
+
+### 11.7 MCP implementation roadmap
+
+1. Define a Root AI internal tool interface and permission contract that is independent of MCP.
+2. Build the MCP Client Manager, server configuration model, connection lifecycle, and discovery UI.
+3. Connect one carefully selected test MCP server and validate tool discovery, schema validation, errors, and approvals.
+4. Implement native Android tool adapters and decide which capabilities, if any, should be exposed through an embedded MCP server.
+5. Add an authenticated embedded server for the Remote Access direction only after pairing, transport security, and lifecycle controls are ready.
+6. Implement a Windows MCP Server for the Desktop Agent with a small, read-only initial tool set.
+7. Connect Android Root AI to the paired Windows server and add approved write/automation tools incrementally.
+8. Test malicious or malformed tool metadata, invalid arguments, server disconnects, expired credentials, duplicate requests, and denied approvals.
+
+### 11.8 Model compatibility and resource use
+
+MCP is intended to keep tool connectivity separate from the language model. Different supported models (for example, Qwen or Gemma variants) should use the same Agent Core and tool interfaces, subject to their ability to produce valid tool requests and the application's orchestration layer.
+
+Keep one central MCP Client Manager and avoid unnecessary background processes on Android. Measure the actual memory, CPU, battery, and storage impact after implementation; do not assume MCP has zero overhead. MCP server processes running on a paired Windows computer consume that computer's resources, not Android RAM. Language-model weights, KV cache, and inference buffers remain separate from MCP and Agent memory estimates.
+
+### 11.9 MCP definition of done
+
+MCP integration is complete only when:
+
+- Root AI can securely configure and connect to a supported MCP server.
+- Server identity and discovered capabilities are visible to the user.
+- Tools remain disabled until explicitly enabled and permissioned.
+- Every tool call is validated and routed through Root AI policy.
+- Sensitive operations receive the correct approval prompt.
+- Disconnect and credential revocation work reliably.
+- The Android and Windows use cases are tested independently.
+- Failures, invalid schemas, malformed responses, timeouts, and reconnects are handled safely.
+- Documentation clearly distinguishes MCP protocol responsibilities from Agent planning, device pairing, operating-system permissions, and remote transport.
+
+### 11.10 MCP technical references
+
+- MCP architecture overview: https://modelcontextprotocol.io/docs/learn/architecture
+- MCP specification: https://modelcontextprotocol.io/specification
+- MCP tools concept: https://modelcontextprotocol.io/docs/concepts/tools
+- MCP authorization: https://modelcontextprotocol.io/specification/draft/basic/authorization
+- MCP security best practices: https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+
+---
+
+**MCP project note:** This section defines the intended architecture and implementation plan. It does not claim that an MCP Client, MCP Server, MCP Manager UI, or any MCP-connected tool has already been implemented or tested.
