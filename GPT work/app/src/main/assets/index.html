@@ -88,7 +88,6 @@
   <div class="screen" id="screen-chat" data-screen="chat" hidden>
    <header class="page-head"><span class="head-icon chat-icon">◧</span><span class="head-title">Chat</span></header>
    <section class="glass-panel chat-panel" aria-label="Conversations and chat">
-    <div class="conversation-bar" id="conversation-bar"><button id="chat-add-conversation" aria-label="New conversation">+</button><span>Conversations</span><button id="chat-open-conversations" aria-label="Open conversations">›</button></div>
     <div class="chat-top"><button id="chat-log-shortcut" aria-label="Chat options" title="Chat options">~</button><span id="chat-model-label">Chat With Model</span><button id="chat-new" aria-label="New chat" title="New chat">+</button></div>
     <div class="chat-options-panel" id="chat-options-panel" hidden><div class="chat-option-row"><span>Microphone</span><button class="chat-option-switch" id="chat-option-mic" role="switch" aria-checked="false"></button></div><div class="chat-option-row"><span>Think</span><button class="chat-option-switch" id="chat-option-think" role="switch" aria-checked="false"></button></div><div class="chat-option-row"><span>Memory</span><button class="chat-option-switch" id="chat-option-memory" role="switch" aria-checked="false"></button></div><div class="chat-option-row"><span>Tools</span><button class="chat-option-switch" id="chat-option-tools" role="switch" aria-checked="false"></button></div><div class="chat-recent-heading">Recent</div><div class="chat-recent-list" id="chat-recent-list"></div></div>
     <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
@@ -108,6 +107,7 @@
     </div>
     <div id="chat-status" class="chat-status" role="status"></div>
    </section>
+   <div class="conversation-bar" id="conversation-bar"><button id="chat-add-conversation" aria-label="New conversation">+</button><span>Conversations</span><button id="chat-open-conversations" aria-label="Open conversations">›</button></div>
    <div class="chat-history-drawer" id="chat-history-drawer" hidden><div class="chat-history-head"><span>Conversations</span><button id="chat-history-close" aria-label="Close">×</button></div><div id="chat-history-list"></div></div>
    <nav class="side-nav">
     <button class="nav-pill" data-go="model" aria-label="Models"><svg viewBox="0 0 32 32"><path d="m16 4 11 6v12l-11 6-11-6V10zM5 10l11 6 11-6M16 16v12"/></svg></button>
