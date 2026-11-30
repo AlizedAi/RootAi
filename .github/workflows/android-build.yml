@@ -1,10 +1,6 @@
 name: Build Root AI Android APK
 
 on:
-  push:
-    branches:
-      - main
-      - fix/original-lunacy-ui
   workflow_dispatch:
 
 permissions:
