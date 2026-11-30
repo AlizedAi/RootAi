@@ -1,5 +1,6 @@
 :root{
- --ui-font:"Exo 2",Roboto,"Segoe UI",Arial,sans-serif;
+ /* Noto-first multilingual stack: uses installed Android glyph fallbacks, works offline, and avoids a bundled font payload. */
+ --ui-font:"Noto Sans","Noto Sans Arabic","Noto Sans SC","Noto Sans JP","Noto Sans KR",Roboto,"Segoe UI",Arial,sans-serif;
  --text:#F1F7FF;--muted:#A9C6DF;--cyan:#70DFFF;--blue:#178CFF;
  --glass-rgb:160,194,235;--glass-border:rgba(190,225,255,.48);
  --glass-blur:3px;--glass-opacity:.23;--button-glass-rgb:135,182,236;--button-glass-opacity:.33;
