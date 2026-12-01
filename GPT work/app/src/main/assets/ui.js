@@ -732,8 +732,15 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
     {clipPath:'inset(100% 0 0 0)'},
     {clipPath:'inset(0 0 0 0)'}
    ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
-   const navigation=animateNavigation(Math.max(0,totalDuration-1260),Math.min(1,totalDuration/1260));
-   await Promise.all([logoMove?logoMove.finished.catch(()=>{}):Promise.resolve(),reveal.finished.catch(()=>{}),navigation]);
+   // Fly Key Animation is an independent effect: it must never control or delay
+   // the logo transfer and bottom-up screen reveal.
+   if(flyKeyAnimation&&!reducedMotion){
+    animateNavigation(Math.max(0,totalDuration-1260),Math.min(1,totalDuration/1260))
+     .catch(error=>{console.warn('Fly Key Animation failed independently',error);resetNav();});
+   }else{
+    resetNav();
+   }
+   await Promise.all([logoMove?logoMove.finished.catch(()=>{}):Promise.resolve(),reveal.finished.catch(()=>{})]);
   }catch(error){
    console.warn('Startup animation failed; opening dashboard without animation',error);
    resetNav();
