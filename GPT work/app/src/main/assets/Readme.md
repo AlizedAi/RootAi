@@ -210,3 +210,15 @@ The Connections category currently provides four navigation entries in this orde
 - Delete removes only the GGUF copy stored in Root AI's private internal `files/models` directory. It never deletes or modifies the original source file in Downloads, Documents, or another user-selected location.
 - Deleting the currently loaded model first unloads it, then removes its internal copy and its per-model metadata/settings. The action is guarded by a confirmation prompt and native canonical-path validation.
 - Source-level verification is not a substitute for an Android build and device test.
+
+
+## Hugging Face model discovery and downloads
+
+- Download Models searches the public Hugging Face Hub for GGUF repositories based on the selected capabilities: image understanding, text, coding, assistant and chat. Results are filtered to public, non-gated repositories and single-file GGUF quantizations.
+- Recommendations use current available Android RAM and a conservative model-file size budget. This is a screening estimate, not a guarantee that every model will run; architecture, context length, projector requirements and device thermal limits also matter.
+- Downloads are handled by Android Download Manager and saved to the public `Downloads/Root AI` folder. Progress and completion are shown in the Models page.
+- Browser opens the Hugging Face repository page. Open launches Android's Downloads screen; Android does not guarantee that third-party file managers can be commanded to select and scroll to one exact file.
+- Load copies the completed download into Root AI's private internal model directory and loads that copy. The original file in Downloads remains untouched.
+- Image-capable GGUF models may require a separate compatible multimodal projector (mmproj). The initial model downloader does not automatically fetch or configure that companion file, so an image tag alone does not guarantee that image chat is ready.
+- Only public non-gated GGUF files are suggested; gated models requiring account authentication are excluded. Review each model card and its license before downloading.
+- Source-level verification only; an Android build and device test are required before release.
