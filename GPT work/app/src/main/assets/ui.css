@@ -518,3 +518,24 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .settings-detail .settings-group{margin-bottom:10px}
 @keyframes settings-page-in{from{opacity:.55;transform:translateX(7px)}to{opacity:1;transform:translateX(0)}}
 html.reduce-motion .settings-home,html.reduce-motion .settings-detail{animation:none!important}
+
+/* General settings: identity and live device information */
+.settings-profile-field{padding:10px 2px;border-top:1px solid rgba(185,220,255,.12)}
+.settings-profile-field:first-of-type{border-top:0}
+.settings-profile-field label{display:flex;flex-direction:column;gap:3px;color:#edf8ff}
+.settings-profile-field label strong{font-size:10px;font-weight:600}
+.settings-profile-field label small,.settings-note{font-size:8px;line-height:1.45;color:#a9c8e3}
+.settings-apply-line{display:flex;align-items:center;gap:7px;margin-top:8px}
+.settings-apply-line input{flex:1;min-width:0;width:0;border:1px solid rgba(170,210,245,.28);border-radius:8px;padding:8px 9px;background:rgba(4,20,45,.8);color:#eaf8ff;font:10px var(--ui-font);outline:none}
+.settings-apply-line input:focus{border-color:#72dfff;box-shadow:0 0 0 2px rgba(80,190,235,.12)}
+.settings-apply-line .setting-action{min-width:55px}
+.settings-note{margin:8px 2px 2px}
+.settings-device-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 1px 9px}
+.settings-device-heading h3{margin:0 0 3px}
+.settings-device-heading small{font-size:8px;color:#a9c8e3}
+.settings-device-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.device-info-card{display:flex;flex-direction:column;gap:5px;min-width:0;min-height:65px;padding:9px;border:1px solid rgba(190,220,255,.16);border-radius:10px;background:rgba(4,20,45,.38)}
+.device-info-card>small{font-size:8px;color:#9fc6e5}
+.device-info-card>strong{font-size:11px;line-height:1.25;color:#effaff;font-weight:600;overflow-wrap:anywhere}
+.device-info-card>span{font-size:7px;line-height:1.35;color:#85aac9;overflow-wrap:anywhere}
+@media(min-width:520px){.settings-device-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
