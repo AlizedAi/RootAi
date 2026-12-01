@@ -390,7 +390,7 @@ class MainActivity : AppCompatActivity() {
         val gpuBackend = try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
         val glVersion = try { (getSystemService(ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.glEsVersion } catch (_: Exception) { "" }
         return JSONObject()
-            .put("availableRam", mem.availMem).put("totalRam", mem.totalMem)
+            .put("availableRam", mem.availMem).put("totalRam", mem.totalMem).put("usedRam", (mem.totalMem - mem.availMem).coerceAtLeast(0))
             .put("cpuModel", cpu.ifBlank { "Not reported by device" })
             .put("cpuCores", Runtime.getRuntime().availableProcessors())
             .put("cpuAbi", Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown ABI")
@@ -496,9 +496,15 @@ class MainActivity : AppCompatActivity() {
         val base = profile.optString("url").trim().trimEnd('/')
         require(base.startsWith("http://") || base.startsWith("https://")) { "The active server URL is invalid." }
         val endpoint = if (base.endsWith("/v1")) "$base/chat/completions" else "$base/v1/chat/completions"
+        val messages = JSONArray()
+        val identity = identitySystemPrompt(settings())
+        if (identity.isNotBlank()) messages.put(JSONObject().put("role", "system").put("content", identity))
+        val priorMessages = history ?: JSONArray()
+        for (i in 0 until priorMessages.length()) messages.put(priorMessages.get(i))
+        messages.put(JSONObject().put("role", "user").put("content", text))
         val body = JSONObject()
             .put("model", profile.optString("model", ""))
-            .put("messages", (history ?: JSONArray()).put(JSONObject().put("role", "user").put("content", text)))
+            .put("messages", messages)
             .put("stream", false)
         val result = withContext(Dispatchers.IO) {
             val connection = URL(endpoint).openConnection() as HttpURLConnection
@@ -753,11 +759,17 @@ class MainActivity : AppCompatActivity() {
                 val value = JSONObject(json)
                 prefs.edit().putString("settings", value.toString()).apply()
                 if (inference?.state?.value?.isModelLoaded == true) {
-                    val activeName = prefs.getString("activeModel", "") ?: ""
-                    val modelPrompt = if (activeName.isNotBlank()) inferenceConfig(activeName).systemPrompt else ""
-                    val combinedPrompt = listOf(value.optString("alwaysOnContext", ""), identitySystemPrompt(value), modelPrompt)
-                        .filter { it.isNotBlank() }.joinToString("\n\n")
-                    inference?.setSystemPrompt(combinedPrompt)
+                    scope.launch {
+                        try {
+                            val activeName = prefs.getString("activeModel", "") ?: ""
+                            val modelPrompt = if (activeName.isNotBlank()) inferenceConfig(activeName).systemPrompt else ""
+                            val combinedPrompt = listOf(value.optString("alwaysOnContext", ""), identitySystemPrompt(value), modelPrompt)
+                                .filter { it.isNotBlank() }.joinToString("\n\n")
+                            inference?.setSystemPrompt(combinedPrompt)
+                        } catch (e: Exception) {
+                            appendLog("WARN", "Could not refresh model personalization: " + e.message)
+                        }
+                    }
                 }
                 appendLog("INFO", "Application settings saved")
                 emit("settingsSaved", snapshot())
