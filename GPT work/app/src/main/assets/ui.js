@@ -919,23 +919,13 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
  }
  function beginPermissionFlow(){
   if(!splash){resetNav();return}
-  try{
-   if(window.RootAI?.hasMicrophonePermission?.()){
-    setStatus('Microphone permission already available');
-   }else{
-    setStatus('Requesting microphone permission…');
-   }
-   if(window.RootAI?.requestStartupPermissions){
-    window.RootAI.requestStartupPermissions();
-   }else{
-    setStatus('Continuing without optional microphone access');
-    finishPermissionFlow();
-   }
-  }catch(error){
-   setStatus('Permission setup unavailable. Continuing without microphone access.');
-   console.warn('Root AI startup permission flow:',error);
-   finishPermissionFlow();
-  }
+  // Microphone is optional and must never block the app's initial launch.
+  let hasMicrophone=false;
+  try{hasMicrophone=!!window.RootAI?.hasMicrophonePermission?.()}catch(_){}
+  setStatus(hasMicrophone
+   ? 'Microphone permission already available'
+   : 'Microphone permission can be enabled later in Chat settings.');
+  finishPermissionFlow();
  }
  // The dashboard/About state is the defined landing state after every cold launch.
  showAboutDashboard();
