@@ -199,13 +199,27 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  chatInput?.addEventListener('input',resizeChatInput);
  window.addEventListener('resize',resizeChatInput);
  resizeChatInput();
- // Keep the entire composer above the visible keyboard area.
+ // Position the existing composer immediately above the keyboard.
+ // The lift is measured from the Chat panel's bottom edge to the keyboard's top edge,
+ // not from the screen bottom (the panel does not fill the screen).
  function syncChatViewport(){
   if(!chatScreen)return;
   const vv=window.visualViewport;
-  const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
-  chatScreen.style.setProperty('--keyboard-chat-bottom',kb+'px');
-  chatScreen.classList.toggle('keyboard-open',kb>100);
+  const viewportTop=vv?vv.offsetTop:0;
+  const viewportHeight=vv?vv.height:window.innerHeight;
+  const obscured=Math.max(0,window.innerHeight-viewportHeight-viewportTop);
+  const keyboardOpen=obscured>100;
+  let lift=0;
+  if(keyboardOpen){
+   const panel=chatScreen.querySelector('.chat-panel');
+   if(panel){
+    const panelBottom=panel.getBoundingClientRect().bottom;
+    const keyboardTop=viewportTop+viewportHeight;
+    lift=Math.max(0,panelBottom-keyboardTop+4);
+   }
+  }
+  chatScreen.style.setProperty('--keyboard-chat-bottom',lift+'px');
+  chatScreen.classList.toggle('keyboard-open',keyboardOpen);
   resizeChatInput();
  }
  if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport)}window.addEventListener('resize',syncChatViewport);syncChatViewport();
