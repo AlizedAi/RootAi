@@ -475,7 +475,13 @@ class MainActivity : AppCompatActivity() {
         val memoryInfo = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(memoryInfo)
         val availableRam = memoryInfo.availMem.coerceAtLeast(0L)
-        val safeModelLimit = ((availableRam - 768L * 1024L * 1024L).coerceAtLeast(0L) * 0.72).toLong()
+        val cpuCores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+        val storageFree = StatFs(Environment.getDataDirectory().absolutePath).availableBytes.coerceAtLeast(0L)
+        val ramBudget = ((availableRam - 768L * 1024L * 1024L).coerceAtLeast(0L) * 0.72).toLong()
+        // Keep enough free storage for the public Downloads original and the private app copy to coexist.
+        val storageBudget = ((storageFree - 1536L * 1024L * 1024L).coerceAtLeast(0L) / 2L)
+        val cpuFactor = when { cpuCores <= 2 -> 0.78; cpuCores <= 4 -> 0.88; cpuCores <= 6 -> 0.94; else -> 1.0 }
+        val safeModelLimit = minOf((ramBudget * cpuFactor).toLong(), storageBudget)
         val results = linkedMapOf<String, JSONObject>()
         val quantRanks = listOf("Q4_K_M", "Q5_K_M", "Q4_K_S", "Q4_0", "Q3_K_M", "IQ4_XS", "Q2_K", "Q5_0")
         for ((capability, query) in queries) {
@@ -541,7 +547,7 @@ class MainActivity : AppCompatActivity() {
                 val downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + Uri.encode(fileName) + "?download=true"
                 val browserUrl = "https://huggingface.co/" + repoId + "/tree/main"
                 val downloads = model.optLong("downloads", 0L)
-                val reason = "Fits the current safe memory estimate (" +
+                val reason = "Fits the current RAM/storage estimate with " + cpuCores + " CPU cores (" +
                     String.format(Locale.US, "%.1f", safeModelLimit / (1024.0 * 1024.0 * 1024.0)) +
                     " GB model-file budget). Selected for " + capability + "."
                 val candidate = JSONObject().put("repoId", repoId).put("fileName", fileName)
@@ -554,6 +560,7 @@ class MainActivity : AppCompatActivity() {
         }
         val sorted = results.values.sortedByDescending { it.optLong("downloads") }.take(5)
         JSONObject().put("models", JSONArray(sorted)).put("availableRamBytes", availableRam)
+            .put("availableStorageBytes", storageFree).put("cpuCores", cpuCores)
             .put("safeModelLimitBytes", safeModelLimit)
             .put("message", if (sorted.isEmpty()) "No public GGUF file matched your choices and current memory budget." else "Best compatible public GGUF matches, ranked by Hugging Face downloads.")
     }
