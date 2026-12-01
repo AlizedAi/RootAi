@@ -758,7 +758,8 @@ class MainActivity : AppCompatActivity() {
                         val active = prefs.getString("activeModel", "") ?: ""
                         if (active.isNotBlank()) {
                             val config = inferenceConfig(active)
-                            val prompt = listOf(identitySystemPrompt(settings(), active), config.systemPrompt)
+                            val currentSettings = settings()
+                            val prompt = listOf(currentSettings.optString("alwaysOnContext", ""), identitySystemPrompt(currentSettings, active), config.systemPrompt)
                                 .filter { it.isNotBlank() }.joinToString("\n\n")
                             engine.setSystemPrompt(prompt)
                         }
