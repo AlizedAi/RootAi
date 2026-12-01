@@ -319,12 +319,12 @@ apiRefresh();
 const localeDict={"de":{"Setting":"Einstellungen","Settings":"Einstellungen","General":"Allgemein","Language":"Sprache","Text direction":"Textrichtung","Keep screen awake":"Bildschirm eingeschaltet lassen","Startup page":"Startseite","Chat & AI":"Chat & KI","Stream responses":"Antworten streamen","Enter to send":"Enter zum Senden","Save conversations":"Gespräche speichern","Confirm new chat":"Neuen Chat bestätigen","Default context size":"Standard-Kontextgröße","Default temperature":"Standard-Temperatur","Appearance":"Darstellung","Reduce animations":"Animationen reduzieren","Glass transparency":"Glas-Transparenz","Privacy & Storage":"Datenschutz & Speicher","Clear chat history":"Chatverlauf löschen","Reset preferences":"Einstellungen zurücksetzen","Clear":"Löschen","Reset":"Zurücksetzen","Automatic (language)":"Automatisch (Sprache)","Left to right (LTR)":"Links nach rechts (LTR)","Right to left (RTL)":"Rechts nach links (RTL)"},"fr":{"Setting":"Paramètres","Settings":"Paramètres","General":"Général","Language":"Langue","Text direction":"Direction du texte","Keep screen awake":"Garder l'écran allumé","Startup page":"Page de démarrage","Chat & AI":"Chat et IA","Stream responses":"Réponses en streaming","Enter to send":"Entrée pour envoyer","Save conversations":"Enregistrer les conversations","Confirm new chat":"Confirmer le nouveau chat","Default context size":"Taille de contexte","Default temperature":"Température","Appearance":"Apparence","Reduce animations":"Réduire les animations","Glass transparency":"Transparence","Privacy & Storage":"Confidentialité et stockage","Clear chat history":"Effacer l'historique","Reset preferences":"Réinitialiser","Clear":"Effacer","Reset":"Réinitialiser","Automatic (language)":"Automatique","Left to right (LTR)":"De gauche à droite","Right to left (RTL)":"De droite à gauche"},"es":{"Setting":"Configuración","Settings":"Configuración","General":"General","Language":"Idioma","Text direction":"Dirección del texto","Keep screen awake":"Mantener pantalla encendida","Startup page":"Página inicial","Chat & AI":"Chat e IA","Stream responses":"Transmitir respuestas","Enter to send":"Enter para enviar","Save conversations":"Guardar conversaciones","Confirm new chat":"Confirmar nuevo chat","Default context size":"Contexto predeterminado","Default temperature":"Temperatura","Appearance":"Apariencia","Reduce animations":"Reducir animaciones","Glass transparency":"Transparencia","Privacy & Storage":"Privacidad y almacenamiento","Clear chat history":"Borrar historial","Reset preferences":"Restablecer preferencias","Clear":"Borrar","Reset":"Restablecer","Automatic (language)":"Automática","Left to right (LTR)":"Izquierda a derecha","Right to left (RTL)":"Derecha a izquierda"},"pt":{"Setting":"Configurações","Settings":"Configurações","General":"Geral","Language":"Idioma","Text direction":"Direção do texto","Keep screen awake":"Manter tela ligada","Startup page":"Página inicial","Chat & AI":"Chat e IA","Stream responses":"Transmitir respostas","Enter to send":"Enter para enviar","Save conversations":"Salvar conversas","Confirm new chat":"Confirmar novo chat","Default context size":"Contexto padrão","Default temperature":"Temperatura","Appearance":"Aparência","Reduce animations":"Reduzir animações","Glass transparency":"Transparência","Privacy & Storage":"Privacidade e armazenamento","Clear chat history":"Limpar histórico","Reset preferences":"Redefinir preferências","Clear":"Limpar","Reset":"Redefinir","Automatic (language)":"Automática","Left to right (LTR)":"Esquerda para direita","Right to left (RTL)":"Direita para esquerda"},"zh":{"Setting":"设置","Settings":"设置","General":"常规","Language":"语言","Text direction":"文字方向","Keep screen awake":"保持屏幕常亮","Startup page":"启动页面","Chat & AI":"聊天与 AI","Stream responses":"流式输出","Enter to send":"回车发送","Save conversations":"保存对话","Confirm new chat":"确认新聊天","Default context size":"默认上下文长度","Default temperature":"默认温度","Appearance":"外观","Reduce animations":"减少动画","Glass transparency":"玻璃透明度","Privacy & Storage":"隐私与存储","Clear chat history":"清除聊天记录","Reset preferences":"重置设置","Clear":"清除","Reset":"重置","Automatic (language)":"自动","Left to right (LTR)":"从左到右","Right to left (RTL)":"从右到左"},"ja":{"Setting":"設定","Settings":"設定","General":"一般","Language":"言語","Text direction":"文字方向","Keep screen awake":"画面を常にオン","Startup page":"起動ページ","Chat & AI":"チャットと AI","Stream responses":"回答をストリーミング","Enter to send":"Enterで送信","Save conversations":"会話を保存","Confirm new chat":"新しいチャットを確認","Default context size":"既定のコンテキスト","Default temperature":"既定の温度","Appearance":"外観","Reduce animations":"アニメーションを減らす","Glass transparency":"透明度","Privacy & Storage":"プライバシーと保存","Clear chat history":"チャット履歴を削除","Reset preferences":"設定をリセット","Clear":"削除","Reset":"リセット","Automatic (language)":"自動","Left to right (LTR)":"左から右","Right to left (RTL)":"右から左"},"ko":{"Setting":"설정","Settings":"설정","General":"일반","Language":"언어","Text direction":"텍스트 방향","Keep screen awake":"화면 켜짐 유지","Startup page":"시작 페이지","Chat & AI":"채팅 및 AI","Stream responses":"응답 스트리밍","Enter to send":"Enter로 보내기","Save conversations":"대화 저장","Confirm new chat":"새 채팅 확인","Default context size":"기본 컨텍스트","Default temperature":"기본 온도","Appearance":"모양","Reduce animations":"애니메이션 줄이기","Glass transparency":"투명도","Privacy & Storage":"개인정보 및 저장소","Clear chat history":"채팅 기록 삭제","Reset preferences":"설정 초기화","Clear":"삭제","Reset":"초기화","Automatic (language)":"자동","Left to right (LTR)":"왼쪽에서 오른쪽","Right to left (RTL)":"오른쪽에서 왼쪽"},"ar":{"Setting":"الإعدادات","Settings":"الإعدادات","General":"عام","Language":"اللغة","Text direction":"اتجاه النص","Keep screen awake":"إبقاء الشاشة مضاءة","Startup page":"صفحة البداية","Chat & AI":"الدردشة والذكاء الاصطناعي","Stream responses":"عرض الرد تدريجيًا","Enter to send":"Enter للإرسال","Save conversations":"حفظ المحادثات","Confirm new chat":"تأكيد محادثة جديدة","Default context size":"حجم السياق","Default temperature":"درجة الحرارة","Appearance":"المظهر","Reduce animations":"تقليل الحركة","Glass transparency":"الشفافية","Privacy & Storage":"الخصوصية والتخزين","Clear chat history":"مسح سجل الدردشة","Reset preferences":"إعادة ضبط الإعدادات","Clear":"مسح","Reset":"إعادة ضبط","Automatic (language)":"تلقائي","Left to right (LTR)":"من اليسار إلى اليمين","Right to left (RTL)":"من اليمين إلى اليسار"},"fa":{"Setting":"تنظیمات","Settings":"تنظیمات","General":"عمومی","Language":"زبان","Text direction":"جهت نوشتار","Keep screen awake":"روشن نگه داشتن صفحه","Startup page":"صفحه آغاز","Chat & AI":"چت و هوش مصنوعی","Stream responses":"نمایش تدریجی پاسخ","Enter to send":"Enter برای ارسال","Save conversations":"ذخیره گفتگوها","Confirm new chat":"تأیید چت جدید","Default context size":"اندازه پیش‌فرض Context","Default temperature":"Temperature پیش‌فرض","Appearance":"ظاهر","Reduce animations":"کاهش انیمیشن","Glass transparency":"شفافیت شیشه","Privacy & Storage":"حریم خصوصی و ذخیره‌سازی","Clear chat history":"پاک کردن تاریخچه چت","Reset preferences":"بازنشانی تنظیمات","Clear":"پاک کردن","Reset":"بازنشانی","Automatic (language)":"خودکار بر اساس زبان","Left to right (LTR)":"چپ به راست (LTR)","Right to left (RTL)":"راست به چپ (RTL)"}};
 function applyLocale(lang){const dict=localeDict[lang]||{};document.documentElement.lang=lang;const dirSetting=settingValues.direction||'auto';document.documentElement.dir=dirSetting==='auto'?(['fa','ar'].includes(lang)?'rtl':'ltr'):dirSetting;document.body.dir=document.documentElement.dir;const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const v=n.nodeValue.trim();if(v&&dict[v])n.nodeValue=n.nodeValue.replace(v,dict[v])}document.querySelectorAll('[placeholder]').forEach(e=>{if(dict[e.placeholder])e.placeholder=dict[e.placeholder]});document.querySelectorAll('[aria-label]').forEach(e=>{if(dict[e.getAttribute('aria-label')])e.setAttribute('aria-label',dict[e.getAttribute('aria-label')])});const l=document.getElementById('setting-language');if(l)l.value=lang;const dir=document.getElementById('setting-direction');if(dir)dir.value=dirSetting;document.documentElement.classList.toggle('rtl-layout',document.documentElement.dir==='rtl')}
 // Settings screen: populate controls and persist preferences locally.
-const settingDefaults={language:'en',direction:'auto',userName:'Admin',assistantName:'',awake:false,startup:'dashboard',stream:true,enter:true,savechats:true,confirm:false,motion:false,context:4096,temperature:0.7,opacity:0.23};
-function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}return {...settingDefaults,...v,userName:String(v.userName||'').trim()||'Admin'}}
+const settingDefaults={language:'en',direction:'auto',userName:'Admin',assistantName:'',awake:false,startup:'dashboard',stream:true,enter:true,savechats:true,confirm:false,motion:false,animationOn:true,logoAnimation:true,electricityAnimation:true,flyKeyAnimation:true,welcomeTime:5,blurTone:3,fontFamily:'Noto Sans',fontColor:'#F1F7FF',fontScale:100,context:4096,temperature:0.7,opacity:0.23};
+function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}const out={...settingDefaults,...v,userName:String(v.userName||'').trim()||'Admin'};if(v.animationOn===undefined)out.animationOn=!Boolean(v.motion);out.motion=!out.animationOn;return out}
 function activeModelDisplayName(source){let snap=source&&typeof source==='object'?(source.snapshot&&typeof source.snapshot==='object'?source.snapshot:source):null;if(!snap){try{snap=JSON.parse(window.RootAI?.getSnapshot?.()||'{}')}catch(_){snap={}}}return String(snap?.activeModel||'').trim()}
 function refreshAssistantNameField(source){const input=document.getElementById('setting-assistant-name');if(input&&!String(settingValues.assistantName||'').trim())input.value=activeModelDisplayName(source)}
 let settingValues=settingLoad();
-function settingSave(){try{localStorage.setItem('rootai-settings',JSON.stringify(settingValues))}catch(_){}try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,textDirection:settingValues.direction,glassOpacity:settingValues.opacity,reduceMotion:settingValues.motion,userName:settingValues.userName,assistantName:settingValues.assistantName}))}catch(_){}try{window.RootAI?.setKeepScreenAwake?.(!!settingValues.awake)}catch(_){}const st=document.getElementById('settings-status');if(st)st.textContent='Preferences saved';}
+function settingSave(){settingValues.motion=!settingValues.animationOn;try{localStorage.setItem('rootai-settings',JSON.stringify(settingValues))}catch(_){}try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,textDirection:settingValues.direction,glassOpacity:settingValues.opacity,glassBlur:settingValues.blurTone,reduceMotion:!settingValues.animationOn,userName:settingValues.userName,assistantName:settingValues.assistantName,animationOn:settingValues.animationOn,logoAnimation:settingValues.logoAnimation,electricityAnimation:settingValues.electricityAnimation,flyKeyAnimation:settingValues.flyKeyAnimation,welcomeTime:settingValues.welcomeTime,fontFamily:settingValues.fontFamily,fontColor:settingValues.fontColor,fontScale:settingValues.fontScale}))}catch(_){}applyUISettings();try{window.RootAI?.setKeepScreenAwake?.(!!settingValues.awake)}catch(_){}const st=document.getElementById('settings-status');if(st)st.textContent='Preferences saved';}
 function initSettingsSections(){
  const home=document.getElementById('settings-home');
  const detail=document.getElementById('settings-detail');
@@ -375,9 +375,52 @@ function applyIdentityField(key,inputId){
 }
 applyIdentityField('userName','setting-user-name');
 applyIdentityField('assistantName','setting-assistant-name');
-function settingInit(){const keys={language:'setting-language',direction:'setting-direction',startup:'setting-startup',context:'setting-context',temperature:'setting-temperature',opacity:'setting-opacity'};Object.entries(keys).forEach(([k,id])=>{const el=document.getElementById(id);if(el){el.value=settingValues[k];el.addEventListener('change',()=>{settingValues[k]=k==='context'?Math.max(512,Math.min(32768,Math.round(Number(el.value)/512)*512)):k==='temperature'?Math.max(0,Math.min(2,Number(el.value))):k==='opacity'?Math.max(0.08,Math.min(0.5,Number(el.value))):el.value;el.value=settingValues[k];settingSave();if(k==='opacity')document.documentElement.style.setProperty('--glass-opacity',settingValues.opacity);if(k==='language'||k==='direction'){applyLocale(settingValues.language);location.reload()}})}});
-const toggles={awake:'setting-awake',stream:'setting-stream',enter:'setting-enter',savechats:'setting-savechats',confirm:'setting-confirm',motion:'setting-motion'};Object.entries(toggles).forEach(([k,id])=>{const el=document.getElementById(id);if(el){el.setAttribute('aria-checked',String(k==='motion'?!settingValues.motion:!!settingValues[k]));el.addEventListener('click',()=>{settingValues[k]=!settingValues[k];el.setAttribute('aria-checked',String(k==='motion'?!settingValues.motion:settingValues[k]));settingSave();if(k==='motion')document.documentElement.classList.toggle('reduce-motion',settingValues[k]);if(k==='awake')window.RootAI?.setKeepScreenAwake?.(settingValues[k])})}});
+function applyFontScaleToText(root=document.getElementById('stage')){
+ if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];let node;while(node=walker.nextNode())if(node.nodeValue.trim())nodes.push(node);
+ for(const textNode of nodes){const el=textNode.parentElement;if(!el||el.dataset.fontScaleBound)return;const size=parseFloat(getComputedStyle(el).fontSize);if(Number.isFinite(size)&&size>0){el.style.fontSize='calc(var(--font-scale, 1) * '+size+'px)';el.dataset.fontScaleBound='1';}}
+ root.querySelectorAll('input:not([type=hidden]),textarea,select,button').forEach(el=>{if(el.dataset.fontScaleBound)return;const size=parseFloat(getComputedStyle(el).fontSize);if(Number.isFinite(size)&&size>0){el.style.fontSize='calc(var(--font-scale, 1) * '+size+'px)';el.dataset.fontScaleBound='1';}});
+}
+function applyUISettings(){
+ const root=document.documentElement;
+ const animationOn=settingValues.animationOn!==false;
+ root.classList.toggle('reduce-motion',!animationOn);
+ root.classList.toggle('no-electricity-animation',!animationOn||!settingValues.electricityAnimation);
+ root.classList.toggle('logo-animation-off',!animationOn||!settingValues.logoAnimation);
+ root.classList.toggle('fly-key-animation-off',!animationOn||!settingValues.flyKeyAnimation);
+ root.style.setProperty('--glass-blur',Math.max(0,Math.min(6,Number(settingValues.blurTone??3)))+'px');
+ const fonts={'Noto Sans':'"Noto Sans","Noto Sans Arabic","Noto Sans SC","Noto Sans JP","Noto Sans KR",Roboto,"Segoe UI",Arial,sans-serif','Roboto':'Roboto,"Noto Sans",Arial,sans-serif','System UI':'system-ui,"Noto Sans",sans-serif','Arial':'Arial,"Noto Sans",sans-serif','Serif':'Georgia,"Noto Serif",serif','Monospace':'monospace'};
+ root.style.setProperty('--ui-font',fonts[settingValues.fontFamily]||fonts['Noto Sans']);
+ root.style.setProperty('--font-scale',String(Math.max(80,Math.min(120,Number(settingValues.fontScale??100)))/100));
+ root.style.setProperty('--user-font-color',settingValues.fontColor||'#F1F7FF');
+ applyFontScaleToText();
+ document.querySelectorAll('[data-animation-child]').forEach(row=>{
+  const enabled=animationOn;
+  row.classList.toggle('setting-disabled',!enabled);
+  const control=row.querySelector('button');
+  if(control)control.disabled=!enabled;
+ });
+ const welcome=document.getElementById('setting-welcome-time');if(welcome)welcome.value=settingValues.welcomeTime;
+ const welcomeOut=document.getElementById('setting-welcome-time-value');if(welcomeOut)welcomeOut.textContent=settingValues.welcomeTime+' s';
+ const blur=document.getElementById('setting-blur-tone');if(blur)blur.value=settingValues.blurTone;
+ const blurOut=document.getElementById('setting-blur-tone-value');if(blurOut)blurOut.textContent=settingValues.blurTone;
+ const size=document.getElementById('setting-font-size');if(size)size.value=settingValues.fontScale;
+ const sizeOut=document.getElementById('setting-font-size-value');if(sizeOut)sizeOut.textContent=settingValues.fontScale+'%';
+ const font=document.getElementById('setting-font-family');if(font)font.value=settingValues.fontFamily;
+ const color=document.getElementById('setting-font-color');if(color)color.value=settingValues.fontColor;
+ const master=document.getElementById('setting-animation-on');if(master)master.setAttribute('aria-checked',String(animationOn));
+ for(const [key,id] of [['logoAnimation','setting-logo-animation'],['electricityAnimation','setting-electricity-animation'],['flyKeyAnimation','setting-fly-key-animation']]){const el=document.getElementById(id);if(el)el.setAttribute('aria-checked',String(!!settingValues[key]));}
+}
+function settingInit(){const keys={language:'setting-language',direction:'setting-direction',startup:'setting-startup',context:'setting-context',temperature:'setting-temperature',opacity:'setting-opacity',welcomeTime:'setting-welcome-time',blurTone:'setting-blur-tone',fontScale:'setting-font-size'};Object.entries(keys).forEach(([k,id])=>{const el=document.getElementById(id);if(el){el.value=settingValues[k];el.addEventListener('input',()=>{settingValues[k]=k==='context'?Math.max(512,Math.min(32768,Math.round(Number(el.value)/512)*512)):k==='temperature'?Math.max(0,Math.min(2,Number(el.value))):k==='opacity'?Math.max(0.08,Math.min(0.5,Number(el.value))):k==='welcomeTime'?Math.max(0,Math.min(10,Number(el.value))):k==='blurTone'?Math.max(0,Math.min(6,Number(el.value))):k==='fontScale'?Math.max(80,Math.min(120,Number(el.value))):el.value;el.value=settingValues[k];settingSave();if(k==='opacity')document.documentElement.style.setProperty('--glass-opacity',settingValues.opacity);if(k==='welcomeTime')document.getElementById('setting-welcome-time-value').textContent=settingValues.welcomeTime+' s';if(k==='blurTone')document.getElementById('setting-blur-tone-value').textContent=settingValues.blurTone;if(k==='fontScale'){document.getElementById('setting-font-size-value').textContent=settingValues.fontScale+'%';document.querySelectorAll('#stage *').forEach(el=>{if(el.dataset.fontScaleBound){el.style.removeProperty('font-size');delete el.dataset.fontScaleBound}});applyFontScaleToText()}if(k==='language'||k==='direction'){applyLocale(settingValues.language);location.reload()}})}});
+const toggles={awake:'setting-awake',stream:'setting-stream',enter:'setting-enter',savechats:'setting-savechats',confirm:'setting-confirm',animationOn:'setting-animation-on',logoAnimation:'setting-logo-animation',electricityAnimation:'setting-electricity-animation',flyKeyAnimation:'setting-fly-key-animation'};Object.entries(toggles).forEach(([k,id])=>{const el=document.getElementById(id);if(el){el.setAttribute('aria-checked',String(!!settingValues[k]));el.addEventListener('click',()=>{settingValues[k]=!settingValues[k];el.setAttribute('aria-checked',String(settingValues[k]));settingSave();if(k==='awake')window.RootAI?.setKeepScreenAwake?.(settingValues[k])})}});
+const font=document.getElementById('setting-font-family');if(font){font.value=settingValues.fontFamily;font.addEventListener('change',()=>{settingValues.fontFamily=font.value;settingSave()})}
+const color=document.getElementById('setting-font-color');if(color){color.value=settingValues.fontColor;color.addEventListener('input',()=>{settingValues.fontColor=color.value;settingSave()})}
+
 document.getElementById('setting-clear-chats')?.addEventListener('click',()=>{if(confirm('Delete all saved conversations?')){localStorage.removeItem('rootai-chat-history');chatConversations=[];chatCurrent=null;chatStreaming=null;if(chatMsgs)chatMsgs.innerHTML='';if(chatHistoryList)chatHistoryList.innerHTML='';if(window.RootAI?.resetConversation)try{window.RootAI.resetConversation()}catch(_){}renderChat();settingSave();const st=document.getElementById('settings-status');if(st)st.textContent='Conversation history cleared'}});document.getElementById('setting-reset')?.addEventListener('click',()=>{if(confirm('Reset all app preferences to defaults?')){settingValues={...settingDefaults};settingSave();location.reload()}});
+applyUISettings();
+const fontScaleObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)applyFontScaleToText(node)})));
+const stageForFontScale=document.getElementById('stage');if(stageForFontScale)fontScaleObserver.observe(stageForFontScale,{childList:true,subtree:true});
 if(!settingValues.savechats){chatConversations=[];chatCurrent=null;try{localStorage.removeItem('rootai-chat-history')}catch(_){}renderChat()}if(settingValues.opacity!==undefined)document.documentElement.style.setProperty('--glass-opacity',settingValues.opacity);if(settingValues.motion)document.documentElement.classList.add('reduce-motion');window.RootAI?.setKeepScreenAwake?.(!!settingValues.awake);const start=settingValues.startup;if(names.has(start)&&start!=='dashboard')show(start);}
 settingInit();applyLocale(settingValues.language);renderGeneralDeviceInfo();
 // Persist initial defaults so the native inference configuration uses the same values as the UI.
@@ -395,12 +438,17 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
  const navButtons=[...(dashboard?.querySelectorAll('.side-nav .nav-pill')||[])];
  let permissionFinished=false;
  let startupFinished=false;
- let reducedMotion=false;
+ let reducedMotion=false,logoAnimation=true,flyKeyAnimation=true,welcomeDuration=5000;
  try{
   const saved=JSON.parse(localStorage.getItem('rootai-settings')||'{}');
-  reducedMotion=!!saved.motion;
+  const animationOn=saved.animationOn===undefined?!Boolean(saved.motion):!!saved.animationOn;
+  reducedMotion=!animationOn;
+  logoAnimation=saved.logoAnimation!==false;
+  flyKeyAnimation=saved.flyKeyAnimation!==false;
+  welcomeDuration=Math.max(0,Math.min(10,Number(saved.welcomeTime??5)))*1000;
  }catch(_){}
  const setStatus=value=>{if(status)status.textContent=value};
+ if(!reducedMotion){document.documentElement.classList.toggle('no-electricity-animation',!JSON.parse(localStorage.getItem('rootai-settings')||'{}').electricityAnimation);document.documentElement.classList.toggle('logo-animation-off',!logoAnimation);document.documentElement.classList.toggle('fly-key-animation-off',!flyKeyAnimation)}else document.documentElement.classList.add('reduce-motion');
  function showAboutDashboard(){
   if(window.RootAiUI?.show)window.RootAiUI.show('dashboard');
   document.querySelectorAll('[data-dash-page]').forEach((page,index)=>page.classList.toggle('active',index===0));
@@ -419,7 +467,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   });
  }
  function animateNavigation(startDelay=0){
-  if(reducedMotion||!navButtons.length){resetNav();return Promise.resolve()}
+  if(reducedMotion||!flyKeyAnimation||!navButtons.length){resetNav();return Promise.resolve()}
   const animations=[];
   navButtons.forEach((button,index)=>{
    const icon=button.querySelector('svg');
@@ -462,7 +510,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   startupFinished=true;
   showAboutDashboard();
   if(!splash){resetNav();return}
-  if(reducedMotion||!splashLogo||!brand||!stage){
+  if(reducedMotion||welcomeDuration===0||!splashLogo||!brand||!stage){
    resetNav();
    splash.remove();
    return;
@@ -472,41 +520,43 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   if(!source.width||!source.height||!target.width||!target.height){
    resetNav();splash.remove();return;
   }
-  brand.style.opacity='0';
+  if(logoAnimation)brand.style.opacity='0';
   if(splashContent){
    [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
     node.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
      {duration:520,easing:'ease-out',fill:'forwards'});
    });
   }
-  splashLogo.style.position='fixed';
-  splashLogo.style.left=source.left+'px';
-  splashLogo.style.top=source.top+'px';
-  splashLogo.style.width=source.width+'px';
-  splashLogo.style.height=source.height+'px';
-  splashLogo.style.margin='0';
-  splashLogo.style.zIndex='10002';
-  splashLogo.style.transformOrigin='top left';
-  splashLogo.style.pointerEvents='none';
-  document.body.appendChild(splashLogo);
+  if(logoAnimation){
+   splashLogo.style.position='fixed';
+   splashLogo.style.left=source.left+'px';
+   splashLogo.style.top=source.top+'px';
+   splashLogo.style.width=source.width+'px';
+   splashLogo.style.height=source.height+'px';
+   splashLogo.style.margin='0';
+   splashLogo.style.zIndex='10002';
+   splashLogo.style.transformOrigin='top left';
+   splashLogo.style.pointerEvents='none';
+   document.body.appendChild(splashLogo);
+  }else{
+   splashLogo.remove();
+  }
 
   // Keep the black permission screen fixed behind the app. Reveal the app stage
   // from its bottom edge upward while the logo travels to the permanent header.
   stage.style.zIndex='10001';
   stage.style.clipPath='inset(100% 0 0 0)';
-  const totalDuration=5000;
-  const logoMove=splashLogo.animate([
+  const totalDuration=welcomeDuration;
+  const logoMove=logoAnimation?splashLogo.animate([
    {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
    {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
-  ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
+  ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'}):null;
   const reveal=stage.animate([
    {clipPath:'inset(100% 0 0 0)'},
    {clipPath:'inset(0 0 0 0)'}
   ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
-  // The navigation keys begin near the end so their staggered landing finishes
-  // together with the five-second reveal instead of extending the whole intro.
-  const navigation=animateNavigation(3740);
-  await Promise.all([logoMove.finished.catch(()=>{}),reveal.finished.catch(()=>{}),navigation]);
+  const navigation=animateNavigation(Math.max(0,totalDuration-1260));
+  await Promise.all([logoMove?logoMove.finished.catch(()=>{}):Promise.resolve(),reveal.finished.catch(()=>{}),navigation]);
   splashLogo.remove();
   brand.style.opacity='1';
   stage.style.clipPath='';
