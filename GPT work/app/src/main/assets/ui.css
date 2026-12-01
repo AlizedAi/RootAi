@@ -587,3 +587,10 @@ html.fly-key-animation-off .nav-pill{animation:none!important}
 #stage input:not([type=range]):not([type=color]),#stage textarea{color:var(--user-font-color)!important}
 #stage input[type=color]{color-scheme:dark}
 #startup-screen{color:var(--user-font-color)}
+
+
+/* Chat & Models settings: readable custom instructions and privacy controls */
+#setting-custom-instructions{display:block;width:100%;min-height:112px;resize:vertical;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid rgba(170,210,245,.28);border-radius:10px;background:rgba(4,20,45,.8);color:#eaf8ff;font:10px/1.5 var(--ui-font);outline:none}
+#setting-custom-instructions:focus{border-color:#72dfff;box-shadow:0 0 0 2px rgba(80,190,235,.12)}
+#setting-custom-instructions::placeholder{color:#7899b8}
+#screen-chat #chat-open-conversations[hidden],#screen-chat #chat-log-shortcut[hidden]{display:none!important}
