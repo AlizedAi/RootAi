@@ -337,6 +337,36 @@ class MainActivity : AppCompatActivity() {
         emit("modelUnloaded", snapshot())
     }
 
+    private suspend fun deleteModel(name: String) {
+        require(!sending) { "Wait until the current generation finishes before deleting a model." }
+        val safeName = name.trim()
+        require(safeName.isNotBlank() && safeName.endsWith(".gguf", true)) { "Invalid model file name." }
+        val target = File(modelsDir, safeName).canonicalFile
+        require(target.parentFile == modelsDir.canonicalFile && target.isFile) {
+            "The selected model is not stored in Root AI's internal model folder."
+        }
+        val activeName = prefs.getString("activeModel", "") ?: ""
+        if (activeName == safeName) {
+            val engine = inference
+            if (engine?.state?.value?.isModelLoaded == true) engine.cleanUp()
+            prefs.edit().remove("activeModel").remove("activeComputeMode").remove("activeGpuLayers").apply()
+        }
+        require(target.delete()) { "Root AI could not delete its internal copy of this model." }
+        val metadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+        metadata.remove(safeName)
+        val modelSettings = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
+        modelSettings.remove(safeName)
+        val editor = prefs.edit()
+            .putString("modelMetadata", metadata.toString())
+            .putString("modelSettings", modelSettings.toString())
+        if (prefs.getString("multimodalProbeModel", "") == safeName) {
+            editor.remove("multimodalProbe").remove("multimodalProbeModel").remove("multimodalProbeProjector")
+        }
+        editor.apply()
+        appendLog("INFO", "Deleted internal model copy $safeName; external source files were not touched")
+        emit("modelDeleted", JSONObject().put("name", safeName).put("snapshot", snapshot()))
+    }
+
     private suspend fun resetConversation() {
         if (sending) throw IllegalStateException("Wait until the current generation finishes.")
         val engine = inference
@@ -805,6 +835,17 @@ class MainActivity : AppCompatActivity() {
             scope.launch {
                 try { withContext(Dispatchers.IO) { this@MainActivity.unloadModel() } }
                 catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Unload failed")) }
+            }
+        }
+
+        @JavascriptInterface fun deleteModel(name: String) {
+            scope.launch {
+                try { withContext(Dispatchers.IO) { this@MainActivity.deleteModel(name) } }
+                catch (e: Exception) {
+                    appendLog("ERROR", "Model delete failed: ${e.message}")
+                    emit("error", JSONObject().put("message", e.message ?: "Model delete failed"))
+                    emit("snapshot", snapshot())
+                }
             }
         }
 
