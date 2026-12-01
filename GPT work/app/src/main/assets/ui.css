@@ -493,3 +493,28 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-chat.keyboard-open #conversation-bar.conversation-bar.chat-composer{
   bottom:var(--keyboard-chat-bottom,0px);
 }
+
+/* Android-style Settings category navigation and detail pages */
+.settings-frame{overflow:hidden}
+.settings-scroll{position:absolute;inset:0;padding:11px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.settings-home,.settings-detail{min-height:100%;animation:settings-page-in .2s ease-out}
+.settings-category-list{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.settings-category{display:flex;align-items:center;gap:10px;width:100%;min-height:55px;padding:8px 9px;border:1px solid rgba(190,220,255,.13);border-radius:11px;background:rgba(7,29,59,.28);color:#eaf8ff;text-align:left}
+.settings-category:active{background:rgba(37,111,163,.32)}
+.settings-category-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border:1px solid rgba(100,210,255,.25);border-radius:10px;background:rgba(31,119,174,.17);color:#83eaff;font-size:17px}
+.settings-category-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.settings-category-copy strong{font-size:11px;font-weight:600;color:#f0f8ff}
+.settings-category-copy small{font-size:8px;line-height:1.35;color:#a9c8e3}
+.settings-chevron{font-size:22px;line-height:1;color:#7bcff0;padding:0 3px}
+.settings-category-exit .settings-category-icon{color:#ffb5bd;border-color:rgba(255,150,165,.25)}
+.settings-detail-heading{display:flex;align-items:center;gap:10px;padding:1px 2px 12px;border-bottom:1px solid rgba(190,220,255,.16);margin-bottom:10px}
+.settings-detail-heading h2{margin:0;color:#eaf8ff;font-size:16px;font-weight:600}
+.settings-back{width:31px;height:31px;flex:none;border:1px solid rgba(190,220,255,.25);border-radius:9px;background:rgba(8,36,68,.55);color:#8ceaff;font-size:24px;line-height:1}
+.settings-section-content[hidden],.settings-home[hidden],.settings-detail[hidden]{display:none!important}
+.settings-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;padding:18px;text-align:center;color:#aac9e5}
+.settings-placeholder>span{display:grid;place-items:center;width:48px;height:48px;margin-bottom:12px;border:1px solid rgba(100,210,255,.28);border-radius:15px;background:rgba(31,119,174,.16);font-size:24px;color:#83eaff}
+.settings-placeholder strong{font-size:13px;color:#eaf8ff;font-weight:600}
+.settings-placeholder p{font-size:10px;line-height:1.5;margin:7px 0;color:#a9c8e3}
+.settings-detail .settings-group{margin-bottom:10px}
+@keyframes settings-page-in{from{opacity:.55;transform:translateX(7px)}to{opacity:1;transform:translateX(0)}}
+html.reduce-motion .settings-home,html.reduce-motion .settings-detail{animation:none!important}
