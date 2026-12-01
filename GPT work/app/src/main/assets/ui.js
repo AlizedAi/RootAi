@@ -224,6 +224,57 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  }
  if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport)}window.addEventListener('resize',syncChatViewport);syncChatViewport();
 
+ // Keep the application layout fixed when the Android keyboard opens.
+ // Scroll only the focused field's nearest scrollable content area; if none exists,
+ // move only that field wrapper enough to keep it visible.
+ const keyboardFocusTargets=new Set();
+ function clearKeyboardFocusLift(){
+  keyboardFocusTargets.forEach(el=>{el.style.removeProperty('transform');el.style.removeProperty('z-index');});
+  keyboardFocusTargets.clear();
+ }
+ function keepFocusedFieldVisible(field){
+  if(!(field instanceof HTMLElement)||!field.matches('input,textarea,[contenteditable="true"]'))return;
+  const vv=window.visualViewport;
+  if(!vv)return;
+  const keyboardTop=vv.offsetTop+vv.height;
+  const gap=12;
+  const target=field.closest('.field-row,.setting-row,label')||field;
+  const rect=target.getBoundingClientRect();
+  const overflow=rect.bottom-(keyboardTop-gap);
+  if(overflow<=0)return;
+  let parent=field.parentElement,scrollHost=null;
+  while(parent&&parent!==document.body){
+   const style=getComputedStyle(parent);
+   if(/auto|scroll/.test(style.overflowY)&&parent.scrollHeight>parent.clientHeight+2){scrollHost=parent;break;}
+   parent=parent.parentElement;
+  }
+  if(scrollHost){
+   scrollHost.scrollBy({top:overflow+8,behavior:document.documentElement.classList.contains('reduce-motion')?'auto':'smooth'});
+  }else{
+   clearKeyboardFocusLift();
+   target.style.transform='translateY(-'+Math.ceil(overflow+8)+'px)';
+   target.style.zIndex='20';
+   keyboardFocusTargets.add(target);
+  }
+ }
+ document.addEventListener('focusin',event=>{
+  const field=event.target;
+  if(!(field instanceof HTMLElement)||!field.matches('input,textarea,[contenteditable="true"]'))return;
+  window.setTimeout(()=>keepFocusedFieldVisible(field),140);
+ });
+ document.addEventListener('focusout',event=>{
+  if(event.target?.matches?.('input,textarea,[contenteditable="true"]')){
+   window.setTimeout(()=>{if(!document.activeElement?.matches?.('input,textarea,[contenteditable="true"]'))clearKeyboardFocusLift()},120);
+  }
+ });
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',()=>{
+   const active=document.activeElement;
+   if(active?.matches?.('input,textarea,[contenteditable="true"]'))window.setTimeout(()=>keepFocusedFieldVisible(active),80);
+   else clearKeyboardFocusLift();
+  });
+ }
+
  // Complete diagnostics viewer and selection popup.
  const logBox=document.getElementById('log-entries'),logCount=document.getElementById('log-count'),logPopup=document.getElementById('log-selection-tools');
  function logTime(ms){try{return new Date(ms).toLocaleString(undefined,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}catch(_){return String(ms)}}
