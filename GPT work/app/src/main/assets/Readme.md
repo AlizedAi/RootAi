@@ -252,3 +252,9 @@ The Connections category currently provides four navigation entries in this orde
 - Generation commits the assistant turn to native chat history both when the model emits EOG and when it reaches the configured token limit, preventing the next turn from being formatted as if the previous assistant response never happened.
 - Prompt position tracking now advances by the number of tokens actually decoded after truncation, avoiding a mismatch between the KV cache and the tracked position.
 - These are source changes; a successful Android build and on-device tests are still required to confirm runtime behavior.
+
+
+## Settings: Logs and Exit actions
+- The Settings > Logs category opens the dedicated full-screen Log page and refreshes its entries.
+- The Settings > Exit category immediately closes Root AI through the native Android bridge.
+- Exit removes the app task from Recents with `finishAndRemoveTask()` on supported Android versions (and uses `finishAffinity()` as a fallback), allowing Activity shutdown cleanup to destroy the inference engine and WebView rather than leaving the app task in the background.
