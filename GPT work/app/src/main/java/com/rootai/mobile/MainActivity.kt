@@ -59,6 +59,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -180,9 +181,50 @@ class MainActivity : AppCompatActivity() {
         return current
     }
 
-    private fun modelSettings(name: String): JSONObject {
+    /** Stable app-level model identities, independent of display names and GGUF filenames. */
+    private fun ensureModelRegistry(): JSONObject {
+        val registry = try { JSONObject(prefs.getString("modelRegistry", "{}")) } catch (_: Exception) { JSONObject() }
+        val metadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+        val modelSettings = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
+        var changed = false
+        modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf", true) }?.forEach { file ->
+            var modelId: String? = null
+            val keys = registry.keys()
+            while (keys.hasNext()) { val key = keys.next(); if (registry.optJSONObject(key)?.optString("fileName") == file.name) { modelId = key; break } }
+            if (modelId == null) {
+                val generatedId = "mdl_" + UUID.randomUUID().toString().replace("-", "")
+                modelId = generatedId
+                registry.put(generatedId, JSONObject().put("id", generatedId).put("displayName", file.nameWithoutExtension).put("fileName", file.name).put("createdAt", System.currentTimeMillis()))
+                changed = true
+            } else {
+                val existingId = modelId!!
+                val entry = registry.optJSONObject(existingId) ?: JSONObject()
+                if (!entry.has("id")) { entry.put("id", existingId); changed = true }
+                if (!entry.has("displayName") || entry.optString("displayName").isBlank()) { entry.put("displayName", file.nameWithoutExtension); changed = true }
+                if (entry.optString("fileName") != file.name) { entry.put("fileName", file.name); changed = true }
+                registry.put(existingId, entry)
+            }
+            val stableId = modelId!!
+            if (metadata.has(file.name)) { if (!metadata.has(stableId)) metadata.put(stableId, metadata.optJSONObject(file.name) ?: JSONObject()); metadata.remove(file.name); changed = true }
+            if (modelSettings.has(file.name)) { if (!modelSettings.has(stableId)) modelSettings.put(stableId, modelSettings.optJSONObject(file.name) ?: JSONObject()); modelSettings.remove(file.name); changed = true }
+        }
+        if (changed || !prefs.contains("modelRegistry")) prefs.edit().putString("modelRegistry", registry.toString()).putString("modelMetadata", metadata.toString()).putString("modelSettings", modelSettings.toString()).apply()
+        return registry
+    }
+
+    private fun resolveModelRecord(idOrFileName: String): Pair<String, JSONObject> {
+        val registry = ensureModelRegistry()
+        val keys = registry.keys()
+        while (keys.hasNext()) { val id = keys.next(); val entry = registry.optJSONObject(id) ?: continue
+            if (id == idOrFileName || entry.optString("fileName") == idOrFileName) return id to entry
+        }
+        throw IllegalArgumentException("The selected model is no longer registered in Root AI.")
+    }
+
+    private fun modelSettings(idOrFileName: String): JSONObject {
         val all = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
-        return all.optJSONObject(name) ?: JSONObject()
+        val id = try { resolveModelRecord(idOrFileName).first } catch (_: Exception) { idOrFileName }
+        return all.optJSONObject(id) ?: all.optJSONObject(idOrFileName) ?: JSONObject()
     }
 
     private fun inferenceConfig(name: String): ModelInferenceConfig {
@@ -240,8 +282,9 @@ class MainActivity : AppCompatActivity() {
             } ?: throw IllegalStateException("Android could not open the selected file.")
             require(target.length() > 8) { "The selected GGUF file is empty or incomplete." }
 
+            val modelId = resolveModelRecord(target.name).first
             val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
-            allMetadata.put(target.name, metadataJson)
+            allMetadata.put(modelId, metadataJson)
             prefs.edit().putString("modelMetadata", allMetadata.toString()).apply()
 
             appendLog("INFO", "Imported and parsed GGUF model ${target.name} (${target.length()} bytes)")
@@ -290,85 +333,66 @@ class MainActivity : AppCompatActivity() {
         } finally { cursor?.close() }
     }
 
-    private suspend fun loadModel(name: String) {
+    private suspend fun loadModel(idOrFileName: String) {
         if (sending) throw IllegalStateException("Wait until the current generation finishes.")
-        val file = File(modelsDir, name)
+        val (modelId, record) = resolveModelRecord(idOrFileName)
+        val fileName = record.optString("fileName")
+        val displayName = record.optString("displayName", File(fileName).nameWithoutExtension)
+        val file = File(modelsDir, fileName)
         require(file.exists() && file.isFile) { "The selected model file no longer exists." }
         val engine = engine()
-        withTimeout(120_000) {
-            engine.state.first {
-                it is InferenceEngine.State.Initialized ||
-                    it is InferenceEngine.State.ModelReady ||
-                    it is InferenceEngine.State.Error
-            }
-        }
+        withTimeout(120_000) { engine.state.first { it is InferenceEngine.State.Initialized || it is InferenceEngine.State.ModelReady || it is InferenceEngine.State.Error } }
         if (engine.state.value.isModelLoaded || engine.state.value is InferenceEngine.State.Error) engine.cleanUp()
-        emit("modelStatus", JSONObject().put("status", "loading").put("name", name))
-        val config = inferenceConfig(name)
+        emit("modelStatus", JSONObject().put("status", "loading").put("id", modelId).put("name", displayName))
+        val config = inferenceConfig(modelId)
         engine.loadModel(file.absolutePath, config)
         val appSettings = settings()
-        val alwaysOn = appSettings.optString("alwaysOnContext", "")
-        val systemPrompt = listOf(alwaysOn, identitySystemPrompt(appSettings, name), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+        val systemPrompt = listOf(appSettings.optString("alwaysOnContext", ""), identitySystemPrompt(appSettings, displayName), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
         if (systemPrompt.isNotBlank()) engine.setSystemPrompt(systemPrompt)
         val backend = engine.backendInfo()
-        val backendDetected = backend.isNotBlank() && !backend.equals("CPU only", true) &&
-            !backend.equals("CPU", true) && !backend.equals("Unavailable", true) &&
-            !backend.equals("Not initialized", true)
+        val backendDetected = backend.isNotBlank() && !backend.equals("CPU only", true) && !backend.equals("CPU", true) && !backend.equals("Unavailable", true) && !backend.equals("Not initialized", true)
         val gpuAvailable = backendDetected && (config.gpuBackend.equals("auto", true) || backend.contains(config.gpuBackend, true))
         val activeComputeMode = when (config.computeMode.lowercase(Locale.ROOT)) {
-            "gpu" -> "GPU"
-            "hybrid" -> if (gpuAvailable) "CPU + GPU" else "CPU"
-            "auto" -> if (gpuAvailable) "CPU + GPU" else "CPU"
-            else -> "CPU"
+            "gpu" -> "GPU"; "hybrid" -> if (gpuAvailable) "CPU + GPU" else "CPU"; "auto" -> if (gpuAvailable) "CPU + GPU" else "CPU"; else -> "CPU"
         }
-        val activeGpuLayers = when (activeComputeMode) {
-            "GPU" -> -1
-            "CPU + GPU" -> config.gpuLayers
-            else -> 0
-        }
-        prefs.edit().putString("activeModel", name)
-            .putString("activeComputeMode", activeComputeMode)
-            .putInt("activeGpuLayers", activeGpuLayers).apply()
-        appendLog("INFO", "Loaded model ${name} using ${config.computeMode.uppercase(Locale.ROOT)}")
-        emit("modelLoaded", JSONObject().put("name", name).put("snapshot", snapshot()))
+        val activeGpuLayers = when (activeComputeMode) { "GPU" -> -1; "CPU + GPU" -> config.gpuLayers; else -> 0 }
+        prefs.edit().putString("activeModel", fileName).putString("activeModelId", modelId).putString("activeComputeMode", activeComputeMode).putInt("activeGpuLayers", activeGpuLayers).apply()
+        appendLog("INFO", "Loaded model $displayName ($modelId) using ${config.computeMode.uppercase(Locale.ROOT)}")
+        emit("modelLoaded", JSONObject().put("id", modelId).put("name", displayName).put("fileName", fileName).put("snapshot", snapshot()))
     }
 
     private suspend fun unloadModel() {
         val engine = inference
         if (engine?.state?.value?.isModelLoaded == true) engine.cleanUp()
-        prefs.edit().remove("activeModel").remove("activeComputeMode").remove("activeGpuLayers").apply()
+        prefs.edit().remove("activeModel").remove("activeModelId").remove("activeComputeMode").remove("activeGpuLayers").apply()
         appendLog("INFO", "Model unloaded")
         emit("modelUnloaded", snapshot())
     }
 
-    private suspend fun deleteModel(name: String) {
+    private suspend fun deleteModel(idOrFileName: String) {
         require(!sending) { "Wait until the current generation finishes before deleting a model." }
-        val safeName = name.trim()
-        require(safeName.isNotBlank() && safeName.endsWith(".gguf", true)) { "Invalid model file name." }
+        val (modelId, record) = resolveModelRecord(idOrFileName)
+        val safeName = record.optString("fileName")
+        val displayName = record.optString("displayName", File(safeName).nameWithoutExtension)
         val target = File(modelsDir, safeName).canonicalFile
-        require(target.parentFile == modelsDir.canonicalFile && target.isFile) {
-            "The selected model is not stored in Root AI's internal model folder."
-        }
-        val activeName = prefs.getString("activeModel", "") ?: ""
-        if (activeName == safeName) {
+        require(target.parentFile == modelsDir.canonicalFile && target.isFile) { "The selected model is not stored in Root AI's internal model folder." }
+        if ((prefs.getString("activeModelId", "") ?: "") == modelId || (prefs.getString("activeModel", "") ?: "") == safeName) {
             val engine = inference
             if (engine?.state?.value?.isModelLoaded == true) engine.cleanUp()
-            prefs.edit().remove("activeModel").remove("activeComputeMode").remove("activeGpuLayers").apply()
+            prefs.edit().remove("activeModel").remove("activeModelId").remove("activeComputeMode").remove("activeGpuLayers").apply()
         }
         require(target.delete()) { "Root AI could not delete its internal copy of this model." }
         val metadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
-        metadata.remove(safeName)
+        metadata.remove(modelId); metadata.remove(safeName)
         val modelSettings = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
-        modelSettings.remove(safeName)
-        val editor = prefs.edit()
-            .putString("modelMetadata", metadata.toString())
-            .putString("modelSettings", modelSettings.toString())
-        if (prefs.getString("multimodalProbeModel", "") == safeName) {
-            editor.remove("multimodalProbe").remove("multimodalProbeModel").remove("multimodalProbeProjector")
-        }
+        modelSettings.remove(modelId); modelSettings.remove(safeName)
+        val registry = ensureModelRegistry()
+        registry.remove(modelId)
+        val editor = prefs.edit().putString("modelRegistry", registry.toString()).putString("modelMetadata", metadata.toString()).putString("modelSettings", modelSettings.toString())
+        if ((prefs.getString("multimodalProbeModelId", "") ?: "") == modelId || (prefs.getString("multimodalProbeModel", "") ?: "") == safeName) editor.remove("multimodalProbe").remove("multimodalProbeModel").remove("multimodalProbeModelId").remove("multimodalProbeProjector")
         editor.apply()
-        appendLog("INFO", "Deleted internal model copy $safeName; external source files were not touched")
-        emit("modelDeleted", JSONObject().put("name", safeName).put("snapshot", snapshot()))
+        appendLog("INFO", "Deleted internal model copy $displayName ($modelId); external source files were not touched")
+        emit("modelDeleted", JSONObject().put("id", modelId).put("name", displayName).put("fileName", safeName).put("snapshot", snapshot()))
     }
 
 
@@ -772,6 +796,11 @@ class MainActivity : AppCompatActivity() {
             .put("temperatureSource", if (tempRaw == Int.MIN_VALUE) "Sensor unavailable" else "Battery sensor")
             .put("backgroundAllowed", backgroundAllowed)
             .put("activeModel", if (inference?.state?.value?.isModelLoaded == true) prefs.getString("activeModel", "") else "")
+            .put("activeModelId", if (inference?.state?.value?.isModelLoaded == true) prefs.getString("activeModelId", "") else "")
+            .put("activeModelName", if (inference?.state?.value?.isModelLoaded == true) {
+                try { resolveModelRecord(prefs.getString("activeModelId", "") ?: "").second.optString("displayName") }
+                catch (_: Exception) { File(prefs.getString("activeModel", "") ?: "").nameWithoutExtension }
+            } else "")
     }
 
     private fun settings(): JSONObject =
@@ -793,14 +822,19 @@ class MainActivity : AppCompatActivity() {
     private fun snapshot(): JSONObject {
         val modelRows = JSONArray()
         val lastModel = prefs.getString("activeModel", "") ?: ""
+        val activeModelId = prefs.getString("activeModelId", "") ?: ""
         val loaded = inference?.state?.value?.isModelLoaded == true
+        val registry = ensureModelRegistry()
         val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
-        modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf", true) }?.sortedBy { it.name.lowercase(Locale.ROOT) }?.forEach {
-            modelRows.put(JSONObject()
-                .put("name", it.name)
-                .put("size", it.length())
-                .put("active", loaded && it.name == lastModel)
-                .put("metadata", allMetadata.optJSONObject(it.name) ?: JSONObject()))
+        val keys = registry.keys()
+        while (keys.hasNext()) {
+            val id = keys.next(); val record = registry.optJSONObject(id) ?: continue
+            val fileName = record.optString("fileName"); val file = File(modelsDir, fileName)
+            if (!file.isFile) continue
+            val displayName = record.optString("displayName", file.nameWithoutExtension)
+            modelRows.put(JSONObject().put("id", id).put("name", displayName).put("displayName", displayName).put("fileName", fileName)
+                .put("size", file.length()).put("active", loaded && (id == activeModelId || fileName == lastModel))
+                .put("metadata", allMetadata.optJSONObject(id) ?: JSONObject()))
         }
         val memory = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo()
@@ -814,6 +848,11 @@ class MainActivity : AppCompatActivity() {
         val result = JSONObject()
             .put("models", modelRows)
             .put("activeModel", if (loaded) lastModel else "")
+            .put("activeModelId", if (loaded) activeModelId else "")
+            .put("activeModelName", if (loaded) {
+                try { resolveModelRecord(activeModelId.ifBlank { lastModel }).second.optString("displayName", File(lastModel).nameWithoutExtension) }
+                catch (_: Exception) { File(lastModel).nameWithoutExtension }
+            } else "")
             .put("lastModel", lastModel)
             .put("engineState", engineState)
             .put("backend", backendInfo)
@@ -832,6 +871,7 @@ class MainActivity : AppCompatActivity() {
             .put("projectorName", prefs.getString("projectorName", ""))
             .put("multimodalProbe", try { JSONObject(prefs.getString("multimodalProbe", "{}")) } catch (_: Exception) { JSONObject() })
             .put("multimodalProbeModel", prefs.getString("multimodalProbeModel", ""))
+            .put("multimodalProbeModelId", prefs.getString("multimodalProbeModelId", ""))
             .put("multimodalProbeProjector", prefs.getString("multimodalProbeProjector", ""))
             .put("logs", JSONArray(prefs.getString("logs", "[]")))
         return result
@@ -1109,9 +1149,11 @@ class MainActivity : AppCompatActivity() {
                     }
                     val result = withContext(Dispatchers.IO) { JSONObject(engine.probeMultimodal(path)) }
                     val activeName = prefs.getString("activeModel", "") ?: ""
+                    val activeId = prefs.getString("activeModelId", "") ?: ""
                     val projectorName = prefs.getString("projectorName", "") ?: ""
                     prefs.edit().putString("multimodalProbe", result.toString())
                         .putString("multimodalProbeModel", activeName)
+                        .putString("multimodalProbeModelId", activeId)
                         .putString("multimodalProbeProjector", projectorName).apply()
                     appendLog("INFO", "Multimodal capability probe completed: ${result.optString("reason")}")
                     emit("multimodalProbe", snapshot())
@@ -1297,13 +1339,14 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) { emit("error", JSONObject().put("message", "Settings could not be saved: ${e.message}")) }
         }
 
-        @JavascriptInterface fun saveModelSettings(name: String, json: String) {
+        @JavascriptInterface fun saveModelSettings(idOrFileName: String, json: String) {
             try {
+                val (modelId, record) = resolveModelRecord(idOrFileName)
                 val all = try { JSONObject(prefs.getString("modelSettings", "{}")) } catch (_: Exception) { JSONObject() }
-                all.put(name, JSONObject(json))
+                all.put(modelId, JSONObject(json))
                 prefs.edit().putString("modelSettings", all.toString()).apply()
-                appendLog("INFO", "Saved settings for $name")
-                emit("modelSettingsSaved", JSONObject().put("name", name))
+                appendLog("INFO", "Saved model settings for $modelId")
+                emit("modelSettingsSaved", JSONObject().put("id", modelId).put("name", record.optString("displayName")))
             } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Model settings could not be saved")) }
         }
 
