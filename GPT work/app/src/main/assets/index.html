@@ -241,6 +241,20 @@
      <div class="models-heading"><div><span class="models-eyebrow">LOCAL LIBRARY</span><h2>Your Models</h2></div></div>
      <button class="import-models" id="models-import">Import Models <span>+</span></button>
      <div id="models-list" class="models-list"><div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div></div>
+     <section class="hf-download-section" aria-labelledby="hf-download-title">
+      <div class="hf-section-heading"><span class="models-eyebrow">HUGGING FACE</span><h2 id="hf-download-title">Download Models</h2><p>Choose what you want your model to do. Root AI will look for GGUF models that fit your available memory.</p></div>
+      <div class="hf-capability-block"><div class="hf-field-title">Model Capability</div><div class="hf-capabilities">
+       <label><input type="checkbox" name="hf-capability" value="image"><span>Image understanding</span></label>
+       <label><input type="checkbox" name="hf-capability" value="text"><span>Text</span></label>
+       <label><input type="checkbox" name="hf-capability" value="coding"><span>Coding</span></label>
+       <label><input type="checkbox" name="hf-capability" value="assistant"><span>Assistant</span></label>
+       <label><input type="checkbox" name="hf-capability" value="chat"><span>Chat</span></label>
+      </div></div>
+      <button class="hf-search-button" id="hf-find-models">Find the best models for my phone</button>
+      <div class="hf-status" id="hf-search-status" role="status">Select one or more capabilities to get recommendations.</div>
+      <div class="hf-model-results" id="hf-model-results"></div>
+      <div class="hf-downloads-block"><h3>Your Downloads</h3><div id="hf-downloads-list" class="hf-downloads-list"><div class="hf-empty">Downloaded models will appear here.</div></div></div>
+     </section>
      <div id="models-status" class="models-status" role="status"></div>
     </div>
    </section>
