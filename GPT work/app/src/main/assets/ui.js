@@ -2,6 +2,7 @@
  const screens=[...document.querySelectorAll('[data-screen]')];
  const names=new Set(screens.map(s=>s.dataset.screen));
  const brand=document.getElementById('brand-mark');
+ const stage=document.getElementById('stage');
  const logScreen=document.getElementById('screen-log');
  // Replay icon micro-interactions on touch as well as hover.
  const playButtonIcon=(target)=>{
@@ -299,12 +300,12 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
    button.querySelector('svg')?.style.removeProperty('transform');
   });
  }
- function animateNavigation(){
+ function animateNavigation(startDelay=0){
   if(reducedMotion||!navButtons.length){resetNav();return Promise.resolve()}
   const animations=[];
   navButtons.forEach((button,index)=>{
    const icon=button.querySelector('svg');
-   const from=[ 
+   const from=[
     'translateY(-105vh) scale(.92)',
     'translateY(-105vh) rotate(-13deg) scale(.9)',
     'translateY(-105vh) translateX(-8px) scale(.9)',
@@ -318,7 +319,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
     {transform:'translateY(9px) scale(1.035)',opacity:1,offset:.78},
     {transform:'translateY(-3px) scale(.99)',opacity:1,offset:.9},
     {transform:'translateY(0) scale(1)',opacity:1,offset:1}
-   ],{duration:760,delay:index*125,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
+   ],{duration:760,delay:startDelay+index*125,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
    fall.onfinish=()=>{button.style.opacity='1';button.style.transform='';};
    animations.push(fall.finished.catch(()=>{}));
    if(icon){
@@ -331,7 +332,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
      {transform:iconFrom,opacity:.35},
      {transform:'rotate(8deg) scale(1.12)',opacity:1,offset:.72},
      {transform:'rotate(0) scale(1)',opacity:1}
-    ],{duration:590,delay:index*125+90,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
+    ],{duration:590,delay:startDelay+index*125+90,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
     iconAnim.onfinish=()=>icon.style.removeProperty('transform');
     animations.push(iconAnim.finished.catch(()=>{}));
    }
@@ -343,7 +344,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   startupFinished=true;
   showAboutDashboard();
   if(!splash){resetNav();return}
-  if(reducedMotion||!splashLogo||!brand){
+  if(reducedMotion||!splashLogo||!brand||!stage){
    resetNav();
    splash.remove();
    return;
@@ -357,7 +358,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   if(splashContent){
    [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
     node.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
-     {duration:230,easing:'ease-out',fill:'forwards'});
+     {duration:520,easing:'ease-out',fill:'forwards'});
    });
   }
   splashLogo.style.position='fixed';
@@ -370,19 +371,29 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   splashLogo.style.transformOrigin='top left';
   splashLogo.style.pointerEvents='none';
   document.body.appendChild(splashLogo);
+
+  // Keep the black permission screen fixed behind the app. Reveal the app stage
+  // from its bottom edge upward while the logo travels to the permanent header.
+  stage.style.zIndex='10001';
+  stage.style.clipPath='inset(100% 0 0 0)';
+  const totalDuration=5000;
   const logoMove=splashLogo.animate([
    {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
    {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
-  ],{duration:920,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'});
-  const reveal=splash.animate([
-   {clipPath:'inset(0 0 0 0)'},
-   {clipPath:'inset(0 0 100% 0)'}
-  ],{duration:1120,easing:'cubic-bezier(.65,0,.25,1)',fill:'forwards'});
-  await Promise.all([logoMove.finished.catch(()=>{}),reveal.finished.catch(()=>{})]);
+  ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
+  const reveal=stage.animate([
+   {clipPath:'inset(100% 0 0 0)'},
+   {clipPath:'inset(0 0 0 0)'}
+  ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
+  // The navigation keys begin near the end so their staggered landing finishes
+  // together with the five-second reveal instead of extending the whole intro.
+  const navigation=animateNavigation(3740);
+  await Promise.all([logoMove.finished.catch(()=>{}),reveal.finished.catch(()=>{}),navigation]);
   splashLogo.remove();
   brand.style.opacity='1';
+  stage.style.clipPath='';
+  stage.style.zIndex='';
   splash.remove();
-  await animateNavigation();
  }
  function finishPermissionFlow(message){
   if(permissionFinished)return;
