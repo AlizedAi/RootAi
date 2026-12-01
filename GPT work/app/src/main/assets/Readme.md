@@ -148,7 +148,7 @@ Microphone جلوش کلید خاموش روشن باشد که زمانی که �
 - تنظیم `Animations` به‌صورت پیش‌فرض روشن است؛ خاموش‌کردن آن، Startup را مستقیماً در وضعیت نهایی نمایش می‌دهد. مقدار انتخاب‌شده در تنظیمات محلی حفظ می‌شود.
 - درخواست مجوز میکروفون در مرحله‌ی شروع باقی مانده و در صورت ردشدن، ورود به برنامه متوقف نمی‌شود.
 
-**وضعیت تأیید:** ساختار فایل‌ها و نحو JavaScript بررسی شده‌اند؛ هنوز Build جدید اندروید ساخته و روی گوشی آزمایش نشده است. انیمیشن جابه‌جایی سربرگ و کلیدهای ناوبری هنگام تعویض صفحات، مرحله‌ی جداگانه‌ای است و در این تغییر پیاده‌سازی نشده است.
+**وضعیت تأیید:** ساختار فایل‌ها و نحو JavaScript بررسی شده‌اند؛ هنوز Build جدید اندروید ساخته و روی گوشی آزمایش نشده است. انیمیشن جابه‌جایی سربرگ و کلیدهای ناوبری هنگام تعویض صفحات در بخش «Animated page-header and navigation-key exchange» همین سند ثبت شده است.
 
 
 ### Startup transition timing and reveal (updated)
@@ -166,7 +166,7 @@ The UI category contains these persistent preferences, in this order:
 1. **Animation** — master switch for all application animations. When off, Logo Animation, Electricity Animation and Fly Key Animation remain stored but are disabled visually and cannot be changed until the master switch is enabled again.
 2. **Logo Animation** — controls the logo movement during the welcome transition.
 3. **Electricity Animation** — controls the animated electric glow on the brand and navigation keys.
-4. **Fly Key Animation** — controls the staggered navigation-key entrance during startup.
+4. **Fly Key Animation** — controls the staggered navigation-key entrance during startup and the animated exchange between the active page header and the selected navigation key.
 5. **Welcome Animation Time** — 0–10 seconds, default 5 seconds. Zero skips the welcome motion.
 6. **Windows Blur Tone** — 0–6 px, default 3 px, matching the existing glass blur.
 7. **Font** — Noto Sans by default, with Roboto, System UI, Arial, Serif and Monospace alternatives.
