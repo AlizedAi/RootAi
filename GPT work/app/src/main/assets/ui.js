@@ -448,7 +448,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   welcomeDuration=Math.max(0,Math.min(10,Number(saved.welcomeTime??5)))*1000;
  }catch(_){}
  const setStatus=value=>{if(status)status.textContent=value};
- if(!reducedMotion){document.documentElement.classList.toggle('no-electricity-animation',!JSON.parse(localStorage.getItem('rootai-settings')||'{}').electricityAnimation);document.documentElement.classList.toggle('logo-animation-off',!logoAnimation);document.documentElement.classList.toggle('fly-key-animation-off',!flyKeyAnimation)}else document.documentElement.classList.add('reduce-motion');
+ if(!reducedMotion){const startupSettings=JSON.parse(localStorage.getItem('rootai-settings')||'{}');document.documentElement.classList.toggle('no-electricity-animation',startupSettings.electricityAnimation===false);document.documentElement.classList.toggle('logo-animation-off',!logoAnimation);document.documentElement.classList.toggle('fly-key-animation-off',!flyKeyAnimation)}else document.documentElement.classList.add('reduce-motion');
  function showAboutDashboard(){
   if(window.RootAiUI?.show)window.RootAiUI.show('dashboard');
   document.querySelectorAll('[data-dash-page]').forEach((page,index)=>page.classList.toggle('active',index===0));
