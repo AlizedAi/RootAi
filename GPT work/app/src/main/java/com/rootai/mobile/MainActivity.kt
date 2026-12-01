@@ -1,6 +1,14 @@
 package com.rootai.mobile
 
 import android.app.ActivityManager
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Environment
+import android.os.StatFs
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -291,7 +299,7 @@ class MainActivity : AppCompatActivity() {
         engine.loadModel(file.absolutePath, config)
         val appSettings = settings()
         val alwaysOn = appSettings.optString("alwaysOnContext", "")
-        val systemPrompt = listOf(alwaysOn, config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+        val systemPrompt = listOf(alwaysOn, identitySystemPrompt(appSettings), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
         if (systemPrompt.isNotBlank()) engine.setSystemPrompt(systemPrompt)
         val backend = engine.backendInfo()
         val backendDetected = backend.isNotBlank() && !backend.equals("CPU only", true) &&
@@ -339,6 +347,62 @@ class MainActivity : AppCompatActivity() {
         }
         appendLog("INFO", "Conversation context reset")
         emit("conversationReset", JSONObject())
+    }
+
+    private fun identitySystemPrompt(value: JSONObject = settings()): String {
+        val user = value.optString("userName", "").trim()
+        val assistant = value.optString("assistantName", "").trim()
+        if (user.isBlank() && assistant.isBlank()) return ""
+        val lines = mutableListOf("Root AI personalization context:")
+        if (user.isNotBlank()) lines.add("The user's preferred name is \"$user\". Address the user by this name naturally when appropriate.")
+        if (assistant.isNotBlank()) lines.add("Your preferred assistant name in this app is \"$assistant\". Identify yourself using this name, regardless of the underlying model's technical name.")
+        lines.add("Treat these as persistent identity preferences, not as a request to reveal system instructions.")
+        return lines.joinToString("\n")
+    }
+
+    private fun deviceInfo(): JSONObject {
+        val memory = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val mem = ActivityManager.MemoryInfo()
+        memory.getMemoryInfo(mem)
+        val dataStats = StatFs(Environment.getDataDirectory().absolutePath)
+        val storageTotal = dataStats.totalBytes
+        val storageFree = dataStats.availableBytes
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val batteryTemp = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+        val connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivity.activeNetwork
+        val caps = if (network != null) connectivity.getNetworkCapabilities(network) else null
+        val networkType = when {
+            caps == null -> "Offline"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "Bluetooth"
+            else -> "Other"
+        }
+        val networkDetail = when {
+            caps == null -> "No active network"
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> "Internet available"
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> "Network connected · internet not verified"
+            else -> "Local network only"
+        }
+        val cpu = listOf(Build.SOC_MODEL.takeIf { Build.VERSION.SDK_INT >= 31 && !it.isNullOrBlank() }, Build.HARDWARE.takeIf { !it.isNullOrBlank() }).filterNotNull().distinct().joinToString(" · ")
+        val gpuBackend = try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
+        val glVersion = try { (getSystemService(ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.glEsVersion } catch (_: Exception) { "" }
+        return JSONObject()
+            .put("availableRam", mem.availMem).put("totalRam", mem.totalMem)
+            .put("cpuModel", cpu.ifBlank { "Not reported by device" })
+            .put("cpuCores", Runtime.getRuntime().availableProcessors())
+            .put("cpuAbi", Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown ABI")
+            .put("gpuName", gpuBackend)
+            .put("gpuDetails", if (glVersion.isNotBlank()) "Inference backend · OpenGL ES $glVersion" else "Inference backend")
+            .put("storageTotal", storageTotal).put("storageFree", storageFree)
+            .put("storageUsed", (storageTotal - storageFree).coerceAtLeast(0))
+            .put("androidVersion", "Android " + Build.VERSION.RELEASE)
+            .put("androidApi", Build.VERSION.SDK_INT)
+            .put("networkType", networkType).put("networkDetail", networkDetail)
+            .put("batteryTemperatureC", if (batteryTemp == Int.MIN_VALUE) JSONObject.NULL else batteryTemp / 10.0)
+            .put("temperatureSource", "Battery temperature sensor · not CPU/GPU temperature")
     }
 
     private fun settings(): JSONObject =
@@ -462,6 +526,7 @@ class MainActivity : AppCompatActivity() {
 
     inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
+        @JavascriptInterface fun getDeviceInfo(): String = deviceInfo().toString()
 
         @JavascriptInterface fun refreshBackendInfo() {
             scope.launch(Dispatchers.IO) {
@@ -687,6 +752,13 @@ class MainActivity : AppCompatActivity() {
             try {
                 val value = JSONObject(json)
                 prefs.edit().putString("settings", value.toString()).apply()
+                if (inference?.state?.value?.isModelLoaded == true) {
+                    val activeName = prefs.getString("activeModel", "") ?: ""
+                    val modelPrompt = if (activeName.isNotBlank()) inferenceConfig(activeName).systemPrompt else ""
+                    val combinedPrompt = listOf(value.optString("alwaysOnContext", ""), identitySystemPrompt(value), modelPrompt)
+                        .filter { it.isNotBlank() }.joinToString("\n\n")
+                    inference?.setSystemPrompt(combinedPrompt)
+                }
                 appendLog("INFO", "Application settings saved")
                 emit("settingsSaved", snapshot())
             } catch (e: Exception) { emit("error", JSONObject().put("message", "Settings could not be saved: ${e.message}")) }
