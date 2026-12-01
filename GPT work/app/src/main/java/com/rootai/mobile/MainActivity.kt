@@ -530,7 +530,7 @@ class MainActivity : AppCompatActivity() {
                     val sibling = siblings.optJSONObject(j) ?: continue
                     val fileName = sibling.optString("rfilename")
                     val lower = fileName.lowercase(Locale.ROOT)
-                    if (!lower.endsWith(".gguf") || lower.contains("mmproj") || lower.contains("adapter") ||
+                    if (!lower.endsWith(".gguf") || fileName.contains("/") || lower.contains("mmproj") || lower.contains("adapter") ||
                         lower.contains("imatrix") || Regex("[-_]\\d{5}-of-\\d{5}").containsMatchIn(lower)) continue
                     val lfs = sibling.optJSONObject("lfs")
                     val size = if (lfs != null) lfs.optLong("size", sibling.optLong("size", 0L)) else sibling.optLong("size", 0L)
