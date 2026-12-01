@@ -224,6 +224,12 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_prepare(
     g_batch = common_batch(context);
     g_chat_templates = common_chat_templates_init(g_model, "");
     g_sampler = new_sampler();
+    const bool explicit_template = common_chat_templates_was_explicit(g_chat_templates.get());
+    const std::string template_source = common_chat_templates_source(g_chat_templates.get());
+    const std::string template_preview = template_source.substr(0, 180);
+    const bool supports_thinking = common_chat_templates_support_enable_thinking(g_chat_templates.get());
+    LOGi("Chat template diagnostics: explicit=%d jinja=enabled supports_thinking=%d source_bytes=%zu preview=%s",
+         explicit_template, supports_thinking, template_source.size(), template_preview.c_str());
     return 0;
 }
 
@@ -438,10 +444,18 @@ static std::string chat_add_and_format(const std::string &role, const std::strin
     common_chat_msg new_msg;
     new_msg.role = role;
     new_msg.content = content;
+    const size_t history_count = chat_msgs.size();
+    // Use the model's actual GGUF Jinja template. The legacy formatter cannot
+    // represent all current Gemma 3 / Qwen 3 template rules and control tokens.
     auto formatted = common_chat_format_single(
-            g_chat_templates.get(), chat_msgs, new_msg, role == ROLE_USER, /* use_jinja */ false);
+            g_chat_templates.get(), chat_msgs, new_msg, role == ROLE_USER, /* use_jinja */ true);
+    if (formatted.empty() && role != ROLE_SYSTEM && !content.empty()) {
+        LOGe("Chat template produced an empty %s prompt (history=%zu, input_bytes=%zu)",
+             role.c_str(), history_count, content.size());
+    }
     chat_msgs.push_back(new_msg);
-    LOGi("%s: Formatted and added %s message (%zu chars)", __func__, role.c_str(), formatted.size());
+    LOGi("%s: Jinja formatted %s message (history=%zu input_bytes=%zu formatted_bytes=%zu)",
+         __func__, role.c_str(), history_count, content.size(), formatted.size());
     return formatted;
 }
 
@@ -455,10 +469,32 @@ static llama_pos stop_generation_position;
 static std::string cached_token_chars;
 static std::ostringstream assistant_ss;
 
+static bool assistant_message_committed = false;
+static int generation_token_count = 0;
+static llama_token last_generated_token = LLAMA_TOKEN_NULL;
+static int same_token_run = 0;
+static int max_same_token_run = 0;
+
 static void reset_short_term_states() {
     stop_generation_position = 0;
     cached_token_chars.clear();
     assistant_ss.str("");
+    assistant_message_committed = false;
+    generation_token_count = 0;
+    last_generated_token = LLAMA_TOKEN_NULL;
+    same_token_run = 0;
+    max_same_token_run = 0;
+}
+
+static void finalize_assistant_message(const char *reason) {
+    if (assistant_message_committed) return;
+    const std::string output = assistant_ss.str();
+    if (!output.empty()) {
+        chat_add_and_format(ROLE_ASSISTANT, output);
+    }
+    assistant_message_committed = true;
+    LOGi("Generation finished: reason=%s tokens=%d output_bytes=%zu max_consecutive_same_token=%d",
+         reason, generation_token_count, output.size(), max_same_token_run);
 }
 
 static int decode_tokens_in_batches(
@@ -573,13 +609,14 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
     LOGd("%s: Tokenized user prompt into %zu tokens", __func__, user_tokens.size());
 
     // Ensure user prompt doesn't exceed the context size by truncating if necessary.
-    const int user_prompt_size = (int) user_tokens.size();
+    const int original_user_prompt_size = (int) user_tokens.size();
     const int max_batch_size = g_context_size - OVERFLOW_HEADROOM;
-    if (user_prompt_size > max_batch_size) {
-        const int skipped_tokens = user_prompt_size - max_batch_size;
+    if (original_user_prompt_size > max_batch_size) {
+        const int skipped_tokens = original_user_prompt_size - max_batch_size;
         user_tokens.resize(max_batch_size);
         LOGw("%s: User prompt too long! Skipped %d tokens!", __func__, skipped_tokens);
     }
+    const int processed_user_prompt_size = (int) user_tokens.size();
 
     // Decode user tokens in batches
     if (decode_tokens_in_batches(g_context, g_batch, user_tokens, current_position, true)) {
@@ -587,9 +624,11 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
         return 2;
     }
 
-    // Update position
-    current_position += user_prompt_size;
-    stop_generation_position = current_position + n_predict;
+    // Advance by the number of tokens actually decoded, not the pre-truncation size.
+    current_position += processed_user_prompt_size;
+    stop_generation_position = current_position + std::max(1, (int) n_predict);
+    LOGi("User prompt accepted: original_tokens=%d processed_tokens=%d next_position=%d max_new_tokens=%d",
+         original_user_prompt_size, processed_user_prompt_size, (int) current_position, (int) n_predict);
     return 0;
 }
 
@@ -804,15 +843,25 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_generateNextToken(
         shift_context();
     }
 
-    // Stop if reaching the marked position
+    // Stop if reaching the marked position. Preserve the completed assistant turn
+    // in chat history even when generation ends at max_tokens instead of EOG.
     if (current_position >= stop_generation_position) {
         LOGw("%s: STOP: hitting stop position: %d", __func__, stop_generation_position);
+        finalize_assistant_message("max_tokens");
         return nullptr;
     }
 
     // Sample next token
     const auto new_token_id = common_sampler_sample(g_sampler, g_context, -1);
     common_sampler_accept(g_sampler, new_token_id, true);
+    generation_token_count++;
+    if (new_token_id == last_generated_token) {
+        same_token_run++;
+    } else {
+        last_generated_token = new_token_id;
+        same_token_run = 1;
+    }
+    max_same_token_run = std::max(max_same_token_run, same_token_run);
 
     // Populate the batch with new token, then decode
     g_batch.clear();
@@ -828,7 +877,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_generateNextToken(
     // Stop if next token is EOG
     if (llama_vocab_is_eog(llama_model_get_vocab(g_model), new_token_id)) {
         LOGd("id: %d,\tIS EOG!\nSTOP.", new_token_id);
-        chat_add_and_format(ROLE_ASSISTANT, assistant_ss.str());
+        finalize_assistant_message("eog");
         return nullptr;
     }
 
