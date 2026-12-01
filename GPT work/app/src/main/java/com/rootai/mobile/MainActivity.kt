@@ -120,6 +120,46 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                     !url.startsWith("file:///android_asset/")
+
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    super.onPageStarted(view, url, favicon)
+                    appendLog("WEBVIEW", "Page started: $url")
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    appendLog("WEBVIEW", "Page finished: $url")
+                    view.evaluateJavascript(
+                        "(function(){return JSON.stringify({ready:document.readyState,uiLoaded:!!window.RootAiUI,startupPresent:!!document.getElementById('startup-screen'),stagePresent:!!document.getElementById('stage'),bodyChildren:document.body?document.body.children.length:0})})()"
+                    ) { result -> appendLog("WEBVIEW_DIAG", result ?: "No diagnostic result") }
+                }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                    error: android.webkit.WebResourceError
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request.isForMainFrame) {
+                        appendLog("WEBVIEW_ERROR", "Main frame load failed: ${error.errorCode} ${error.description}")
+                    } else {
+                        appendLog("WEBVIEW_RESOURCE", "Resource load failed: ${request.url} (${error.errorCode})")
+                    }
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                    errorResponse: android.webkit.WebResourceResponse
+                ) {
+                    super.onReceivedHttpError(view, request, errorResponse)
+                    appendLog("WEBVIEW_HTTP", "HTTP ${errorResponse.statusCode}: ${request.url}")
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                    appendLog("WEBVIEW_FATAL", "WebView renderer process exited; didCrash=${detail.didCrash()}")
+                    return super.onRenderProcessGone(view, detail)
+                }
             }
             addJavascriptInterface(RootBridge(), "RootAI")
         }
