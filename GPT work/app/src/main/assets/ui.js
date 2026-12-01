@@ -183,7 +183,7 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
 
  document.getElementById('chat-clear-image')?.addEventListener('click',()=>{chatPendingImage=null;chatAttach.hidden=true;window.RootAI?.clearChatImage?.()});
  document.getElementById('chat-voice')?.addEventListener('click',()=>{if(!chatOptionState.mic){chatStatus.textContent='Enable Microphone in chat options first';return}if(window.RootAI?.startVoiceInput)window.RootAI.startVoiceInput();else chatStatus.textContent='Voice input requires the Android app'});
- window.RootApp={onNativeEvent(name,data){if(name==='token'){if(!chatStreaming)chatStreaming={role:'assistant',content:''};chatStreaming.content+=data.token||'';if(settingValues.stream){const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}}else if(name==='messageComplete'){if(chatStreaming){chatCurrent?.messages.push({role:'assistant',content:chatStreaming.content});persistChats();const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.removeAttribute('data-stream');bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}chatStreaming=null;setChatBusy(false)}else if(name==='messageStart'){setChatBusy(true)}else if(name==='error'){finishChatError(data.message||'An error occurred')}else if(name==='chatMediaSelected'){chatPendingImage=data.name||'Image';chatAttach.hidden=false;document.getElementById('chat-attachment-name').textContent=chatPendingImage;chatStatus.textContent='Image ready to send'}else if(name==='speechResult'){chatInput.value=(chatInput.value+' '+(data.text||'')).trim();chatInput.focus()}else if(name==='microphonePermission'){chatStatus.textContent=data.granted?'Microphone permission granted':'Microphone permission denied';if(data.granted&& !chatOptionState.mic){chatOptionState.mic=true;saveChatOptions()}else if(!data.granted){chatOptionState.mic=false;saveChatOptions()}}else if(name==='conversationReset'){chatStatus.textContent='Conversation context reset'}else if(name==='archiveComplete'){setChatBusy(false);chatStatus.textContent=data?.memorySaved?'Conversation memory updated':'Conversation context reset'}else if(['snapshot','modelImported','modelLoaded','modelUnloaded','multimodalProbe'].includes(name)){renderModels(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded'||name==='snapshot'||name==='multimodalProbe'){updateChatModelLabel(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded')chatProbeRequested=false;if(name==='multimodalProbe'){chatProbeRequested=false;if(chatStatus)chatStatus.textContent='Image capability check completed'}}document.dispatchEvent(new CustomEvent('rootai:deviceupdate'));if(modelStatus)modelStatus.textContent=name==='modelImported'?'Model imported':name==='modelLoaded'?'Model loaded':name==='modelUnloaded'?'Model unloaded':''}else if(name==='logsCleared'){renderLog()}else if(name==='modelStatus'){if(modelStatus)modelStatus.textContent=data?.status==='loading'?'Loading '+(data.name||'model')+'…':''}} ,back(){if(chatDrawer&&!chatDrawer.hidden){chatDrawer.hidden=true;return}window.RootAiUI?.show('dashboard')}};
+ window.RootApp={onNativeEvent(name,data){if(name==='token'){if(!chatStreaming)chatStreaming={role:'assistant',content:''};chatStreaming.content+=data.token||'';if(settingValues.stream){const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}}else if(name==='messageComplete'){if(chatStreaming){chatCurrent?.messages.push({role:'assistant',content:chatStreaming.content});persistChats();const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.removeAttribute('data-stream');bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}chatStreaming=null;setChatBusy(false)}else if(name==='messageStart'){setChatBusy(true)}else if(name==='error'){finishChatError(data.message||'An error occurred')}else if(name==='chatMediaSelected'){chatPendingImage=data.name||'Image';chatAttach.hidden=false;document.getElementById('chat-attachment-name').textContent=chatPendingImage;chatStatus.textContent='Image ready to send'}else if(name==='speechResult'){chatInput.value=(chatInput.value+' '+(data.text||'')).trim();chatInput.focus()}else if(name==='microphonePermission'){chatStatus.textContent=data.granted?'Microphone permission granted':'Microphone permission denied';if(data.granted&& !chatOptionState.mic){chatOptionState.mic=true;saveChatOptions()}else if(!data.granted){chatOptionState.mic=false;saveChatOptions()}}else if(name==='conversationReset'){chatStatus.textContent='Conversation context reset'}else if(name==='archiveComplete'){setChatBusy(false);chatStatus.textContent=data?.memorySaved?'Conversation memory updated':'Conversation context reset'}else if(['snapshot','modelImported','modelLoaded','modelUnloaded','modelDeleted','multimodalProbe'].includes(name)){renderModels(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded'||name==='snapshot'||name==='multimodalProbe'){updateChatModelLabel(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded')chatProbeRequested=false;if(name==='multimodalProbe'){chatProbeRequested=false;if(chatStatus)chatStatus.textContent='Image capability check completed'}}document.dispatchEvent(new CustomEvent('rootai:deviceupdate'));if(modelStatus)modelStatus.textContent=name==='modelImported'?'Model imported':name==='modelLoaded'?'Model loaded':name==='modelUnloaded'?'Model unloaded':name==='modelDeleted'?'Model deleted from Root AI':''}else if(name==='logsCleared'){renderLog()}else if(name==='modelStatus'){if(modelStatus)modelStatus.textContent=data?.status==='loading'?'Loading '+(data.name||'model')+'…':''}} ,back(){if(chatDrawer&&!chatDrawer.hidden){chatDrawer.hidden=true;return}window.RootAiUI?.show('dashboard')}};
  try{updateChatModelLabel(JSON.parse(window.RootAI?.getSnapshot?.()||'{}'))}catch(_){updateChatModelLabel('')}
  if(!chatCurrent&&chatConversations.length)chatCurrent=chatConversations[0];renderChat();
 
@@ -191,13 +191,79 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  // Models library view with compact cards and expandable settings.
  const modelList=document.getElementById('models-list'),modelStatus=document.getElementById('models-status');
  function modelSize(n){if(!Number.isFinite(n)||n<0)return '—';let u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
- function renderModels(data){if(!modelList)return;let snap=data;try{if(!snap&&window.RootAI?.getSnapshot)snap=JSON.parse(window.RootAI.getSnapshot())}catch(_){snap=null}const rows=snap?.models||[],active=snap?.activeModel||'',settings=snap?.modelSettings||{};modelList.innerHTML='';if(!rows.length){modelList.innerHTML='<div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div>';return}rows.forEach(r=>{const cfg=settings[r.name]||{},card=document.createElement('article');card.className='model-card'+(r.name===active?' loaded':'');const head=document.createElement('div');head.className='model-card-head';const nm=document.createElement('div');nm.className='model-card-name';nm.textContent=r.name;head.append(nm);card.append(head);
- const actions=document.createElement('div');actions.className='model-card-actions';const load=document.createElement('button');load.className='primary';load.textContent=r.name===active?'Unload':'Load';load.onclick=()=>{if(window.RootAI){modelStatus.textContent=r.name===active?'Unloading model…':'Loading '+r.name+'…';if(r.name===active)window.RootAI.unloadModel?.();else window.RootAI.loadModel?.(r.name)}else modelStatus.textContent='Native bridge unavailable'};
- const toggle=document.createElement('button');toggle.textContent='Settings';toggle.onclick=()=>{const open=card.querySelector('.model-settings-panel');if(open){open.remove();toggle.textContent='Settings';return}document.querySelectorAll('.model-settings-panel').forEach(x=>x.remove());document.querySelectorAll('.model-card-actions button:last-child').forEach(x=>x.textContent='Settings');const panel=document.createElement('section');panel.className='model-settings-panel';const title=document.createElement('h3');title.textContent=r.name;panel.append(title);const form=document.createElement('div');form.className='model-config';
- function field(label,key,value,opts){const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');input.type='number';input.min=opts.min;input.max=opts.max;input.step=opts.step;input.value=value??opts.def;input.dataset.setting=key;l.append(input);form.append(l)}
- field('Context size','contextSize',cfg.contextSize,{min:512,max:32768,step:512,def:8192});field('Temperature','temperature',cfg.temperature,{min:0,max:2,step:0.05,def:0.3});field('Top K','topK',cfg.topK,{min:0,max:200,step:1,def:40});field('Top P','topP',cfg.topP,{min:0.01,max:1,step:0.01,def:0.95});field('Repeat penalty','repeatPenalty',cfg.repeatPenalty,{min:1,max:2,step:0.01,def:1.05});field('Seed (-1 random)','seed',cfg.seed,{min:-1,max:2147483647,step:1,def:-1});field('Max output tokens','maxTokens',cfg.maxTokens,{min:16,max:8192,step:16,def:512});const pl=document.createElement('label');pl.textContent='System prompt';const prompt=document.createElement('textarea');prompt.dataset.setting='systemPrompt';prompt.value=cfg.systemPrompt||'';prompt.placeholder='Optional instructions for this model';pl.append(prompt);form.append(pl);const save=document.createElement('button');save.className='model-save';save.textContent='Save settings';save.onclick=()=>{const v={};form.querySelectorAll('[data-setting]').forEach(x=>v[x.dataset.setting]=x.tagName==='TEXTAREA'?x.value:Number(x.value));if(window.RootAI?.saveModelSettings){v.contextSize=Math.max(512,Math.min(32768,Math.round(Number(v.contextSize)/512)*512));v.temperature=Math.max(0,Math.min(2,Number(v.temperature)));v.topK=Math.max(0,Math.min(200,Math.round(Number(v.topK))));v.topP=Math.max(0.01,Math.min(1,Number(v.topP)));v.repeatPenalty=Math.max(1,Math.min(2,Number(v.repeatPenalty)));v.maxTokens=Math.max(16,Math.min(8192,Math.round(Number(v.maxTokens))));v.seed=Math.max(-1,Math.min(2147483647,Math.round(Number(v.seed))));window.RootAI.saveModelSettings(r.name,JSON.stringify(v));modelStatus.textContent='Settings saved for '+r.name}else modelStatus.textContent='Native bridge unavailable'};form.append(save);panel.append(form);card.append(panel);toggle.textContent='Close settings'};
- actions.append(load,toggle);card.append(actions);modelList.append(card)})}
- document.getElementById('models-import')?.addEventListener('click',()=>window.RootAI?.pickModel());document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});renderModels();
+ function renderModels(data){
+  if(!modelList)return;
+  let snap=data;
+  try{if(!snap&&window.RootAI?.getSnapshot)snap=JSON.parse(window.RootAI.getSnapshot())}catch(_){snap=null}
+  const rows=snap?.models||[],active=snap?.activeModel||'',settings=snap?.modelSettings||{};
+  modelList.innerHTML='';
+  if(!rows.length){modelList.innerHTML='<div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div>';return}
+  rows.forEach(r=>{
+   const cfg=settings[r.name]||{},card=document.createElement('article');
+   card.className='model-card'+(r.name===active?' loaded':'');
+   const head=document.createElement('div');head.className='model-card-head';
+   const nm=document.createElement('div');nm.className='model-card-name';nm.textContent=r.name;
+   head.append(nm);card.append(head);
+   const size=document.createElement('div');size.className='model-card-size';size.textContent=modelSize(Number(r.size));card.append(size);
+   const actions=document.createElement('div');actions.className='model-card-actions';
+   const load=document.createElement('button');load.className='primary';load.textContent=r.name===active?'Unload':'Load';
+   load.onclick=()=>{
+    if(!window.RootAI){modelStatus.textContent='Native bridge unavailable';return}
+    modelStatus.textContent=r.name===active?'Unloading model…':'Loading '+r.name+'…';
+    if(r.name===active)window.RootAI.unloadModel?.();else window.RootAI.loadModel?.(r.name)
+   };
+   const toggle=document.createElement('button');toggle.className='settings';toggle.textContent='Settings';
+   toggle.onclick=()=>{
+    const open=card.querySelector('.model-settings-panel');
+    if(open){open.remove();toggle.textContent='Settings';return}
+    document.querySelectorAll('.model-settings-panel').forEach(x=>x.remove());
+    document.querySelectorAll('.model-card-actions .settings').forEach(x=>x.textContent='Settings');
+    const panel=document.createElement('section');panel.className='model-settings-panel';
+    const title=document.createElement('h3');title.textContent=r.name;panel.append(title);
+    const form=document.createElement('div');form.className='model-config';
+    function field(label,key,value,opts){
+     const l=document.createElement('label');l.textContent=label;
+     const input=document.createElement('input');input.type='number';input.min=opts.min;input.max=opts.max;input.step=opts.step;input.value=value??opts.def;input.dataset.setting=key;l.append(input);form.append(l)
+    }
+    field('Context size','contextSize',cfg.contextSize,{min:512,max:32768,step:512,def:8192});
+    field('Temperature','temperature',cfg.temperature,{min:0,max:2,step:0.05,def:0.3});
+    field('Top K','topK',cfg.topK,{min:0,max:200,step:1,def:40});
+    field('Top P','topP',cfg.topP,{min:0.01,max:1,step:0.01,def:0.95});
+    field('Repeat penalty','repeatPenalty',cfg.repeatPenalty,{min:1,max:2,step:0.01,def:1.05});
+    field('Seed (-1 random)','seed',cfg.seed,{min:-1,max:2147483647,step:1,def:-1});
+    field('Max output tokens','maxTokens',cfg.maxTokens,{min:16,max:8192,step:16,def:512});
+    const pl=document.createElement('label');pl.textContent='System prompt';
+    const prompt=document.createElement('textarea');prompt.dataset.setting='systemPrompt';prompt.value=cfg.systemPrompt||'';prompt.placeholder='Optional instructions for this model';pl.append(prompt);form.append(pl);
+    const save=document.createElement('button');save.className='model-save';save.textContent='Save settings';
+    save.onclick=()=>{
+     const v={};form.querySelectorAll('[data-setting]').forEach(x=>v[x.dataset.setting]=x.tagName==='TEXTAREA'?x.value:Number(x.value));
+     if(window.RootAI?.saveModelSettings){
+      v.contextSize=Math.max(512,Math.min(32768,Math.round(Number(v.contextSize)/512)*512));
+      v.temperature=Math.max(0,Math.min(2,Number(v.temperature)));
+      v.topK=Math.max(0,Math.min(200,Math.round(Number(v.topK))));
+      v.topP=Math.max(0.01,Math.min(1,Number(v.topP)));
+      v.repeatPenalty=Math.max(1,Math.min(2,Number(v.repeatPenalty)));
+      v.maxTokens=Math.max(16,Math.min(8192,Math.round(Number(v.maxTokens))));
+      v.seed=Math.max(-1,Math.min(2147483647,Math.round(Number(v.seed))));
+      window.RootAI.saveModelSettings(r.name,JSON.stringify(v));modelStatus.textContent='Settings saved for '+r.name
+     }else modelStatus.textContent='Native bridge unavailable'
+    };
+    form.append(save);panel.append(form);card.append(panel);toggle.textContent='Close settings'
+   };
+   const remove=document.createElement('button');remove.className='danger';remove.textContent='Delete';
+   remove.onclick=()=>{
+    const confirmed=window.confirm('Delete '+r.name+' from Root AI? Only the app\'s internal copy will be removed. The original file in Downloads or another folder will remain untouched.');
+    if(!confirmed)return;
+    if(!window.RootAI?.deleteModel){modelStatus.textContent='Delete is unavailable in this app build';return}
+    remove.disabled=true;modelStatus.textContent='Deleting '+r.name+'…';window.RootAI.deleteModel(r.name)
+   };
+   actions.append(load,toggle,remove);card.append(actions);modelList.append(card)
+  })
+ }
+ document.getElementById('models-import')?.addEventListener('click',()=>window.RootAI?.pickModel());
+ document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());
+ document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});
+ renderModels();
  // Grow chat input to five lines, then scroll inside.
  const chatScreen=document.getElementById('screen-chat');
  const chatComposer=document.getElementById('conversation-bar');
