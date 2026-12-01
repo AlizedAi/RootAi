@@ -176,7 +176,19 @@
        <section class="settings-group resource-group"><h3>Screen Awake</h3><div class="setting-row"><div><strong>Keep screen awake</strong><small>Prevent screen timeout while Root AI is open</small></div><button class="setting-toggle" id="setting-awake" role="switch" aria-checked="false"></button></div></section>
        <div class="resource-footer"><button class="setting-action" id="resource-refresh">Refresh resource information</button><small id="resource-updated">Live readings update when this page is opened or refreshed.</small></div>
       </div>
-      <div class="settings-section-content" id="settings-section-connections" hidden><div class="settings-placeholder"><span>⌁</span><strong>Connections</strong><p>Connection settings will be added here.</p></div></div>
+      <div class="settings-section-content" id="settings-section-connections" hidden>
+       <div class="connections-intro"><small>ROOT AI · CONNECTIONS</small><p>Connection controls are organized below. Detailed configuration will be enabled as the related Agent and MCP services become available.</p></div>
+       <div class="connections-category-list" aria-label="Connection settings">
+        <button type="button" class="connections-category" data-connection-section="api"><span class="connections-category-icon">⌘</span><span class="connections-category-copy"><strong>API Settings</strong><small>API access and service configuration</small></span><span class="settings-chevron">›</span></button>
+        <button type="button" class="connections-category" data-connection-section="mcp"><span class="connections-category-icon">⌁</span><span class="connections-category-copy"><strong>MCP Settings</strong><small>Model Context Protocol connections</small></span><span class="settings-chevron">›</span></button>
+        <button type="button" class="connections-category" data-connection-section="tools"><span class="connections-category-icon">⚒</span><span class="connections-category-copy"><strong>Tools Settings</strong><small>Local Agent tools and available actions</small></span><span class="settings-chevron">›</span></button>
+        <button type="button" class="connections-category" data-connection-section="permissions"><span class="connections-category-icon">◇</span><span class="connections-category-copy"><strong>All Permissions</strong><small>Review permissions used by Root AI</small></span><span class="settings-chevron">›</span></button>
+       </div>
+       <div class="connections-detail" id="connections-detail" hidden>
+        <div class="connections-detail-heading"><button type="button" class="settings-back" id="connections-back" aria-label="Back to Connections">‹</button><h3 id="connections-detail-title">API Settings</h3></div>
+        <div class="connections-detail-body" id="connections-detail-body"></div>
+       </div>
+      </div>
       <div class="settings-section-content" id="settings-section-security" hidden><div class="settings-placeholder"><span>◇</span><strong>Security</strong><p>Security and privacy settings will be added here.</p><div class="setting-row"><div><strong>Reset preferences</strong><small>Restore settings to defaults</small></div><button class="setting-action" id="setting-reset">Reset</button></div></div></div>
       <div class="settings-section-content" id="settings-section-about" hidden><div class="settings-placeholder"><span>ⓘ</span><strong>About Root AI</strong><p>Application information will be added here.</p></div></div>
       <div class="settings-section-content" id="settings-section-logs" hidden><div class="settings-placeholder"><span>≡</span><strong>Logs</strong><p>Application logs and diagnostics will be added here.</p></div></div>
