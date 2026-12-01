@@ -244,3 +244,11 @@ The Connections category currently provides four navigation entries in this orde
 - The exchange uses lightweight DOM clones and CSS transitions; it does not add an animation framework or alter the permanent page layout. It uses the existing Fly Key Animation preference and the global Animations master / Static Mode setting. If either is off, navigation remains immediate and fully functional.
 - Programmatic page changes and the Log screen remain immediate so internal shortcuts and startup routing are not delayed by a decorative transition.
 - Source-level implementation only. Build and physical Android testing are still required for timing, screen-size behavior and WebView rendering.
+
+
+## Local inference chat-template and generation fixes
+- Local inference now renders messages with the model's embedded GGUF Jinja chat template instead of the legacy formatter. This is important for modern model families such as Gemma 3 and Qwen 3, whose templates may include model-specific control tokens and reasoning settings.
+- Startup diagnostics record whether an explicit model template was found, whether the template supports thinking, and a short template preview. Prompt diagnostics record role, history count, byte lengths, token counts, and generation stop reason without writing private prompt text into persistent app logs.
+- Generation commits the assistant turn to native chat history both when the model emits EOG and when it reaches the configured token limit, preventing the next turn from being formatted as if the previous assistant response never happened.
+- Prompt position tracking now advances by the number of tokens actually decoded after truncation, avoiding a mismatch between the KV cache and the tracked position.
+- These are source changes; a successful Android build and on-device tests are still required to confirm runtime behavior.
