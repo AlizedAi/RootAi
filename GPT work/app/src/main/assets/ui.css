@@ -701,3 +701,6 @@ html.reduce-motion .head-icon .head-svg{animation:none!important;transition:none
 .nav-transition-header-clone .head-title{white-space:nowrap}
 .nav-transition-key-clone{display:grid!important;place-items:center;padding:3px!important}
 .nav-transition-key-clone svg{flex:none}
+
+/* Dashboard active model identity and copy control. */
+.dash-active-model .dash-model-field{display:flex;flex-direction:column;gap:5px;margin-top:8px;min-width:0}.dash-active-model .dash-model-field>span{font-size:11px;color:#9ec9ee}.dash-active-model .dash-model-field>strong{font-size:13px;color:#f1f8ff;overflow-wrap:anywhere}.dash-model-id-row{display:flex;align-items:center;gap:7px;min-width:0}.dash-model-id-row code{flex:1;min-width:0;overflow-wrap:anywhere;font:10px/1.5 ui-monospace,monospace;color:#8ee8ff}.dash-model-id-row button{width:32px;height:30px;flex:none;display:grid;place-items:center;border:1px solid rgba(120,210,255,.4);border-radius:9px;background:rgba(55,135,205,.28);color:#70dfff}.dash-model-id-row button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.dash-model-id-row button:disabled{opacity:.35}.dash-active-model small{display:block;min-height:12px;margin-top:4px;color:#9ec9ee;font-size:9px}
