@@ -843,60 +843,64 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
  async function runStartupAnimation(){
   if(startupFinished)return;
   startupFinished=true;
-  showAboutDashboard();
   if(!splash){resetNav();return}
-  if(reducedMotion||welcomeDuration===0||!splashLogo||!brand||!stage){
-   resetNav();
-   splash.remove();
-   return;
-  }
-  const source=splashLogo.getBoundingClientRect();
-  const target=brand.getBoundingClientRect();
-  if(!source.width||!source.height||!target.width||!target.height){
-   resetNav();splash.remove();return;
-  }
-  if(logoAnimation)brand.style.opacity='0';
-  if(splashContent){
-   [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
-    node.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
-     {duration:520,easing:'ease-out',fill:'forwards'});
-   });
-  }
-  if(logoAnimation){
-   splashLogo.style.position='fixed';
-   splashLogo.style.left=source.left+'px';
-   splashLogo.style.top=source.top+'px';
-   splashLogo.style.width=source.width+'px';
-   splashLogo.style.height=source.height+'px';
-   splashLogo.style.margin='0';
-   splashLogo.style.zIndex='10002';
-   splashLogo.style.transformOrigin='top left';
-   splashLogo.style.pointerEvents='none';
-   document.body.appendChild(splashLogo);
-  }else{
-   splashLogo.remove();
-  }
+  try{
+   showAboutDashboard();
+   if(reducedMotion||welcomeDuration===0||!splashLogo||!brand||!stage){
+    resetNav();
+    return;
+   }
+   const source=splashLogo.getBoundingClientRect();
+   const target=brand.getBoundingClientRect();
+   if(!source.width||!source.height||!target.width||!target.height){
+    resetNav();
+    return;
+   }
+   if(logoAnimation)brand.style.opacity='0';
+   if(splashContent){
+    [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
+     node.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
+      {duration:520,easing:'ease-out',fill:'forwards'});
+    });
+   }
+   if(logoAnimation){
+    splashLogo.style.position='fixed';
+    splashLogo.style.left=source.left+'px';
+    splashLogo.style.top=source.top+'px';
+    splashLogo.style.width=source.width+'px';
+    splashLogo.style.height=source.height+'px';
+    splashLogo.style.margin='0';
+    splashLogo.style.zIndex='10002';
+    splashLogo.style.transformOrigin='top left';
+    splashLogo.style.pointerEvents='none';
+    document.body.appendChild(splashLogo);
+   }else{
+    splashLogo.remove();
+   }
 
-  // Keep the black permission screen fixed behind the app. Reveal the app stage
-  // from its bottom edge upward while the logo travels to the permanent header.
-  stage.style.zIndex='10001';
-  stage.style.clipPath='inset(100% 0 0 0)';
-  const totalDuration=welcomeDuration;
-  const logoMove=logoAnimation?splashLogo.animate([
-   {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
-   {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
-  ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'}):null;
-  const reveal=stage.animate([
-   {clipPath:'inset(100% 0 0 0)'},
-   {clipPath:'inset(0 0 0 0)'}
-  ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
-  const navigation=animateNavigation(Math.max(0,totalDuration-1260),Math.min(1,totalDuration/1260));
-  await Promise.all([logoMove?logoMove.finished.catch(()=>{}):Promise.resolve(),reveal.finished.catch(()=>{}),navigation]);
-  splashLogo.remove();
-  brand.style.opacity='1';
-  stage.style.clipPath='';
-  stage.style.zIndex='';
-  splash.remove();
+   // Reveal the app stage while the logo travels to the permanent header.
+   stage.style.zIndex='10001';
+   stage.style.clipPath='inset(100% 0 0 0)';
+   const totalDuration=welcomeDuration;
+   const logoMove=logoAnimation?splashLogo.animate([
+    {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
+    {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
+   ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'}):null;
+   const reveal=stage.animate([
+    {clipPath:'inset(100% 0 0 0)'},
+    {clipPath:'inset(0 0 0 0)'}
+   ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
+   const navigation=animateNavigation(Math.max(0,totalDuration-1260),Math.min(1,totalDuration/1260));
+   await Promise.all([logoMove?logoMove.finished.catch(()=>{}):Promise.resolve(),reveal.finished.catch(()=>{}),navigation]);
+  }catch(error){
+   console.warn('Startup animation failed; opening dashboard without animation',error);
+   resetNav();
+  }finally{
+   if(splashLogo?.isConnected)splashLogo.remove();
+   if(brand)brand.style.opacity='1';
+   if(stage){stage.style.clipPath='';stage.style.zIndex='';}
+   if(splash?.isConnected)splash.remove();
+  }
  }
  function finishPermissionFlow(message){
   if(permissionFinished)return;
