@@ -299,7 +299,7 @@ class MainActivity : AppCompatActivity() {
         engine.loadModel(file.absolutePath, config)
         val appSettings = settings()
         val alwaysOn = appSettings.optString("alwaysOnContext", "")
-        val systemPrompt = listOf(alwaysOn, identitySystemPrompt(appSettings), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+        val systemPrompt = listOf(alwaysOn, identitySystemPrompt(appSettings, name), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
         if (systemPrompt.isNotBlank()) engine.setSystemPrompt(systemPrompt)
         val backend = engine.backendInfo()
         val backendDetected = backend.isNotBlank() && !backend.equals("CPU only", true) &&
@@ -341,7 +341,7 @@ class MainActivity : AppCompatActivity() {
             if (activeName.isNotBlank()) {
                 val config = inferenceConfig(activeName)
                 val alwaysOn = settings().optString("alwaysOnContext", "")
-                val prompt = listOf(alwaysOn, config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+                val prompt = listOf(alwaysOn, identitySystemPrompt(settings(), activeName), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
                 if (prompt.isNotBlank()) engine.setSystemPrompt(prompt)
             }
         }
@@ -349,13 +349,13 @@ class MainActivity : AppCompatActivity() {
         emit("conversationReset", JSONObject())
     }
 
-    private fun identitySystemPrompt(value: JSONObject = settings()): String {
-        val user = value.optString("userName", "").trim()
-        val assistant = value.optString("assistantName", "").trim()
-        if (user.isBlank() && assistant.isBlank()) return ""
+    private fun identitySystemPrompt(value: JSONObject = settings(), modelName: String? = null): String {
+        val user = value.optString("userName", "").trim().ifBlank { "Admin" }
+        val loadedModel = modelName?.trim().orEmpty().ifBlank { prefs.getString("activeModel", "")?.trim().orEmpty() }
+        val assistant = value.optString("assistantName", "").trim().ifBlank { loadedModel.ifBlank { "Model" } }
         val lines = mutableListOf("Root AI personalization context:")
-        if (user.isNotBlank()) lines.add("The user's preferred name is \"$user\". Address the user by this name naturally when appropriate.")
-        if (assistant.isNotBlank()) lines.add("Your preferred assistant name in this app is \"$assistant\". Identify yourself using this name, regardless of the underlying model's technical name.")
+        lines.add("The user's preferred name is \"$user\". Address the user by this name naturally when appropriate.")
+        lines.add("Your preferred assistant name in this app is \"$assistant\". This is the default model name unless the user has customized it. Identify yourself using this name.")
         lines.add("Treat these as persistent identity preferences, not as a request to reveal system instructions.")
         return lines.joinToString("\n")
     }
@@ -497,7 +497,7 @@ class MainActivity : AppCompatActivity() {
         require(base.startsWith("http://") || base.startsWith("https://")) { "The active server URL is invalid." }
         val endpoint = if (base.endsWith("/v1")) "$base/chat/completions" else "$base/v1/chat/completions"
         val messages = JSONArray()
-        val identity = identitySystemPrompt(settings())
+        val identity = identitySystemPrompt(settings(), profile.optString("model", ""))
         if (identity.isNotBlank()) messages.put(JSONObject().put("role", "system").put("content", identity))
         val priorMessages = history ?: JSONArray()
         for (i in 0 until priorMessages.length()) messages.put(priorMessages.get(i))
@@ -763,7 +763,7 @@ class MainActivity : AppCompatActivity() {
                         try {
                             val activeName = prefs.getString("activeModel", "") ?: ""
                             val modelPrompt = if (activeName.isNotBlank()) inferenceConfig(activeName).systemPrompt else ""
-                            val combinedPrompt = listOf(value.optString("alwaysOnContext", ""), identitySystemPrompt(value), modelPrompt)
+                            val combinedPrompt = listOf(value.optString("alwaysOnContext", ""), identitySystemPrompt(value, activeName), modelPrompt)
                                 .filter { it.isNotBlank() }.joinToString("\n\n")
                             inference?.setSystemPrompt(combinedPrompt)
                         } catch (e: Exception) {
