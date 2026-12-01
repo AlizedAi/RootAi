@@ -502,7 +502,23 @@ class MainActivity : AppCompatActivity() {
                 val repoText = (repoId + " " + tagsText).lowercase(Locale.ROOT)
                 if (capability == "image" && !repoText.contains("vision") && !repoText.contains("vl") && !repoText.contains("image-text")) continue
                 if (capability == "coding" && !repoText.contains("coder") && !repoText.contains("code")) continue
-                val siblings = model.optJSONArray("siblings") ?: JSONArray()
+                var siblings = model.optJSONArray("siblings") ?: JSONArray()
+                val hasGguf = (0 until siblings.length()).any { index ->
+                    val name = siblings.optJSONObject(index)?.optString("rfilename").orEmpty().lowercase(Locale.ROOT)
+                    name.endsWith(".gguf") && !name.contains("mmproj") && !name.contains("adapter") && !name.contains("imatrix")
+                }
+                if (!hasGguf) continue
+                // The model-list endpoint returns filenames only; fetch per-repository blob metadata for exact file sizes.
+                val detailConnection = URL("https://huggingface.co/api/models/" + repoId + "?blobs=true").openConnection() as HttpURLConnection
+                detailConnection.connectTimeout = 15000
+                detailConnection.readTimeout = 25000
+                detailConnection.setRequestProperty("User-Agent", "RootAI-Android")
+                val detail = try {
+                    val code = detailConnection.responseCode
+                    if (code !in 200..299) throw IllegalStateException("Hugging Face model metadata returned HTTP " + code)
+                    JSONObject(detailConnection.inputStream.bufferedReader().use { it.readText() })
+                } finally { detailConnection.disconnect() }
+                siblings = detail.optJSONArray("siblings") ?: siblings
                 val files = mutableListOf<JSONObject>()
                 for (j in 0 until siblings.length()) {
                     val sibling = siblings.optJSONObject(j) ?: continue
