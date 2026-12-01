@@ -322,6 +322,28 @@ const settingDefaults={language:'en',direction:'auto',awake:false,startup:'dashb
 function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}return {...settingDefaults,...v}}
 let settingValues=settingLoad();
 function settingSave(){try{localStorage.setItem('rootai-settings',JSON.stringify(settingValues))}catch(_){}try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,textDirection:settingValues.direction,glassOpacity:settingValues.opacity,reduceMotion:settingValues.motion}))}catch(_){}try{window.RootAI?.setKeepScreenAwake?.(!!settingValues.awake)}catch(_){}const st=document.getElementById('settings-status');if(st)st.textContent='Preferences saved';}
+function initSettingsSections(){
+ const home=document.getElementById('settings-home');
+ const detail=document.getElementById('settings-detail');
+ const title=document.getElementById('settings-section-title');
+ const back=document.getElementById('settings-back');
+ const sections=[...document.querySelectorAll('[data-settings-section]')];
+ function openSection(key){
+  const button=sections.find(item=>item.dataset.settingsSection===key);
+  if(!button||!home||!detail||!title)return;
+  home.hidden=true;detail.hidden=false;title.textContent=button.querySelector('strong')?.textContent||key;
+  detail.querySelectorAll('.settings-section-content').forEach(panel=>panel.hidden=panel.id!=='settings-section-'+key);
+  const scroller=document.querySelector('.settings-scroll');if(scroller)scroller.scrollTop=0;
+ }
+ function showHome(){
+  if(!home||!detail)return;
+  detail.hidden=true;home.hidden=false;
+  const scroller=document.querySelector('.settings-scroll');if(scroller)scroller.scrollTop=0;
+ }
+ sections.forEach(button=>button.addEventListener('click',()=>openSection(button.dataset.settingsSection)));
+ back?.addEventListener('click',showHome);
+}
+initSettingsSections();
 function settingInit(){const keys={language:'setting-language',direction:'setting-direction',startup:'setting-startup',context:'setting-context',temperature:'setting-temperature',opacity:'setting-opacity'};Object.entries(keys).forEach(([k,id])=>{const el=document.getElementById(id);if(el){el.value=settingValues[k];el.addEventListener('change',()=>{settingValues[k]=k==='context'?Math.max(512,Math.min(32768,Math.round(Number(el.value)/512)*512)):k==='temperature'?Math.max(0,Math.min(2,Number(el.value))):k==='opacity'?Math.max(0.08,Math.min(0.5,Number(el.value))):el.value;el.value=settingValues[k];settingSave();if(k==='opacity')document.documentElement.style.setProperty('--glass-opacity',settingValues.opacity);if(k==='language'||k==='direction'){applyLocale(settingValues.language);location.reload()}})}});
 const toggles={awake:'setting-awake',stream:'setting-stream',enter:'setting-enter',savechats:'setting-savechats',confirm:'setting-confirm',motion:'setting-motion'};Object.entries(toggles).forEach(([k,id])=>{const el=document.getElementById(id);if(el){el.setAttribute('aria-checked',String(k==='motion'?!settingValues.motion:!!settingValues[k]));el.addEventListener('click',()=>{settingValues[k]=!settingValues[k];el.setAttribute('aria-checked',String(k==='motion'?!settingValues.motion:settingValues[k]));settingSave();if(k==='motion')document.documentElement.classList.toggle('reduce-motion',settingValues[k]);if(k==='awake')window.RootAI?.setKeepScreenAwake?.(settingValues[k])})}});
 document.getElementById('setting-clear-chats')?.addEventListener('click',()=>{if(confirm('Delete all saved conversations?')){localStorage.removeItem('rootai-chat-history');chatConversations=[];chatCurrent=null;chatStreaming=null;if(chatMsgs)chatMsgs.innerHTML='';if(chatHistoryList)chatHistoryList.innerHTML='';if(window.RootAI?.resetConversation)try{window.RootAI.resetConversation()}catch(_){}renderChat();settingSave();const st=document.getElementById('settings-status');if(st)st.textContent='Conversation history cleared'}});document.getElementById('setting-reset')?.addEventListener('click',()=>{if(confirm('Reset all app preferences to defaults?')){settingValues={...settingDefaults};settingSave();location.reload()}});
