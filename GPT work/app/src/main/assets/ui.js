@@ -150,6 +150,12 @@
    headerClone.style.width=oldSlotRect.width+'px';
    headerClone.style.height=oldSlotRect.height+'px';
    headerClone.style.borderRadius=oldSlotStyle.borderRadius;
+   const compactHeaderIcon=headerClone.querySelector('.head-icon');
+   if(compactHeaderIcon){
+    compactHeaderIcon.style.transition='left 240ms ease,transform 240ms ease';
+    compactHeaderIcon.style.left='50%';
+    compactHeaderIcon.style.transform='translate(-50%,-50%)';
+   }
   },20);
   setTimeout(()=>{
    headerClone.style.transition='left 520ms cubic-bezier(.2,.78,.2,1),top 520ms cubic-bezier(.2,.78,.2,1),background 220ms ease,border-radius 220ms ease';
