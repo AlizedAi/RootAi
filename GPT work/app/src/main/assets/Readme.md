@@ -202,3 +202,11 @@ All values persist across launches. The master Animation switch also honors the 
 ## Connections settings structure
 
 The Connections category currently provides four navigation entries in this order: API Settings, MCP Settings, Tools Settings, and All Permissions. Each opens a reserved detail view with a short implementation-pending notice. Detailed controls are intentionally deferred until the API integration, Agent core, MCP services and local Agent tools are implemented. No premature connection, permission-granting or tool-execution behavior is exposed in this placeholder stage.
+
+
+## Local model library actions
+
+- Every imported local model card provides three actions: Load/Unload (green), Settings (neutral grey), and Delete (red).
+- Delete removes only the GGUF copy stored in Root AI's private internal `files/models` directory. It never deletes or modifies the original source file in Downloads, Documents, or another user-selected location.
+- Deleting the currently loaded model first unloads it, then removes its internal copy and its per-model metadata/settings. The action is guarded by a confirmation prompt and native canonical-path validation.
+- Source-level verification is not a substitute for an Android build and device test.
