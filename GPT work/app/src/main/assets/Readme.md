@@ -149,3 +149,11 @@ Microphone جلوش کلید خاموش روشن باشد که زمانی که �
 - درخواست مجوز میکروفون در مرحله‌ی شروع باقی مانده و در صورت ردشدن، ورود به برنامه متوقف نمی‌شود.
 
 **وضعیت تأیید:** ساختار فایل‌ها و نحو JavaScript بررسی شده‌اند؛ هنوز Build جدید اندروید ساخته و روی گوشی آزمایش نشده است. انیمیشن جابه‌جایی سربرگ و کلیدهای ناوبری هنگام تعویض صفحات، مرحله‌ی جداگانه‌ای است و در این تغییر پیاده‌سازی نشده است.
+
+
+### Startup transition timing and reveal (updated)
+- After the permission flow completes, the logo-to-header movement and the app-stage reveal run together for 5 seconds.
+- The black startup screen remains fixed in place; it does not collapse or travel with the logo.
+- The dashboard stage is revealed from the bottom edge upward while the logo moves to its permanent header position.
+- Navigation keys start entering near the end of the 5-second transition, so their staggered landing completes with the dashboard reveal.
+- Static Mode continues to skip motion and opens the app directly.
