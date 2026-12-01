@@ -227,7 +227,12 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_prepare(
     const bool explicit_template = common_chat_templates_was_explicit(g_chat_templates.get());
     const std::string template_source = common_chat_templates_source(g_chat_templates.get());
     const std::string template_preview = template_source.substr(0, 180);
-    const bool supports_thinking = common_chat_templates_support_enable_thinking(g_chat_templates.get());
+    bool supports_thinking = false;
+    try {
+        supports_thinking = common_chat_templates_support_enable_thinking(g_chat_templates.get());
+    } catch (const std::exception & e) {
+        LOGw("Could not probe model thinking support during initialization: %s", e.what());
+    }
     LOGi("Chat template diagnostics: explicit=%d jinja=enabled supports_thinking=%d source_bytes=%zu preview=%s",
          explicit_template, supports_thinking, template_source.size(), template_preview.c_str());
     return 0;
