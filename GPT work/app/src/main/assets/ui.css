@@ -609,3 +609,23 @@ html.fly-key-animation-off .nav-pill{animation:none!important}
 .resource-shortcut:active{transform:scale(.98)}
 .resource-shortcut:focus-visible{outline:2px solid #65dfff;outline-offset:2px}
 html.reduce-motion .resource-shortcut{transition:none}
+
+
+/* Connections category landing page and reserved detail screens */
+.connections-intro{padding:4px 2px 13px}
+.connections-intro>small{font-size:8px;letter-spacing:1.5px;color:#75dfff}
+.connections-intro>p{margin:7px 0 0;color:#a8c7e2;font-size:9px;line-height:1.55}
+.connections-category-list{display:flex;flex-direction:column;gap:8px}
+.connections-category{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;padding:10px 12px;border:1px solid rgba(155,205,245,.2);border-radius:13px;background:linear-gradient(135deg,rgba(18,53,91,.56),rgba(4,17,39,.48));color:#eff8ff;text-align:left;cursor:pointer;backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.connections-category:active{transform:scale(.985);border-color:rgba(95,220,255,.55)}
+.connections-category:focus-visible{outline:2px solid #65dfff;outline-offset:2px}
+.connections-category-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(105,210,255,.24);border-radius:10px;background:rgba(20,105,165,.16);color:#85eaff;font-size:17px}
+.connections-category-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.connections-category-copy strong{font-size:10px;font-weight:600;color:#f0f8ff}
+.connections-category-copy small{font-size:8px;line-height:1.35;color:#9ebbd6}
+.connections-detail{margin-top:4px}
+.connections-detail-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.connections-detail-heading h3{margin:0;color:#edf8ff;font-size:13px;font-weight:600}
+.connections-placeholder-note{margin:0 0 12px;color:#b1cce3;font-size:10px;line-height:1.6}
+.connections-placeholder-status{display:inline-flex;padding:7px 10px;border:1px solid rgba(105,190,235,.2);border-radius:9px;background:rgba(5,25,52,.42);color:#91bad9;font-size:8px}
+html.reduce-motion .connections-category{transition:none}
