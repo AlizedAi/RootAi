@@ -629,3 +629,18 @@ html.reduce-motion .resource-shortcut{transition:none}
 .connections-placeholder-note{margin:0 0 12px;color:#b1cce3;font-size:10px;line-height:1.6}
 .connections-placeholder-status{display:inline-flex;padding:7px 10px;border:1px solid rgba(105,190,235,.2);border-radius:9px;background:rgba(5,25,52,.42);color:#91bad9;font-size:8px}
 html.reduce-motion .connections-category{transition:none}
+
+/* Hugging Face model discovery and download area */
+.hf-download-section{margin-top:17px;padding:13px 10px 12px;border:1px solid rgba(115,190,245,.25);border-radius:16px;background:rgba(5,27,58,.28)}
+.hf-section-heading h2{margin:3px 0 5px;color:#eaf8ff;font-size:17px;font-weight:600}.hf-section-heading p{margin:0 0 12px;color:#a9c8e3;font-size:10px;line-height:1.55}
+.hf-field-title{margin:0 0 7px;color:#d9efff;font-size:11px;font-weight:600}.hf-capabilities{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.hf-capabilities label{display:flex;align-items:center;gap:7px;min-width:0;padding:8px;border:1px solid rgba(175,215,250,.2);border-radius:10px;background:rgba(60,105,155,.15);color:#d8eaff;font-size:10px}
+.hf-capabilities input{accent-color:#5ce8ca;width:15px;height:15px;flex:none}.hf-search-button{width:100%;margin-top:11px;padding:10px;border:1px solid rgba(90,235,210,.4);border-radius:11px;background:rgba(25,150,130,.22);color:#83ffe5;font:600 11px var(--ui-font)}.hf-search-button:disabled{opacity:.5}
+.hf-status{min-height:17px;margin:7px 1px;color:#9edcf5;font-size:10px;line-height:1.5;overflow-wrap:anywhere}.hf-model-results,.hf-downloads-list{display:flex;flex-direction:column;gap:8px}
+.hf-model-card,.hf-download-card{padding:10px;border:1px solid rgba(175,215,250,.25);border-radius:12px;background:rgba(32,75,120,.25)}
+.hf-model-title,.hf-download-title{color:#f0f8ff;font-size:11px;font-weight:600;overflow-wrap:anywhere}.hf-model-meta,.hf-download-meta{margin-top:4px;color:#a9c9e5;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.hf-model-reason{margin-top:6px;color:#91e9d8;font-size:9px;line-height:1.5}.hf-model-actions,.hf-download-actions{display:flex;gap:7px;margin-top:8px}
+.hf-model-actions button,.hf-download-actions button{flex:1;min-width:0;padding:8px 5px;border:1px solid rgba(180,215,245,.25);border-radius:9px;background:rgba(80,130,185,.2);color:#e0f2ff;font-size:10px}
+.hf-model-actions .hf-download-action,.hf-download-actions .hf-load-action{border-color:rgba(90,235,190,.4);background:rgba(25,150,120,.2);color:#8dffe1}.hf-download-actions .hf-open-action{border-color:rgba(180,195,215,.3);background:rgba(110,125,150,.2);color:#e3eaf3}
+.hf-progress{width:100%;height:7px;margin-top:8px;overflow:hidden;border:0;border-radius:10px;appearance:none;background:rgba(180,210,240,.15)}.hf-progress::-webkit-progress-bar{background:rgba(180,210,240,.15);border-radius:10px}.hf-progress::-webkit-progress-value{background:#59e7c6;border-radius:10px}
+.hf-progress-label{margin-top:4px;color:#b9d8ed;font-size:9px}.hf-downloads-block{margin-top:14px;padding-top:10px;border-top:1px solid rgba(180,215,245,.16)}.hf-downloads-block h3{margin:0 0 8px;color:#e6f4ff;font-size:12px;font-weight:600}.hf-empty{padding:10px;border:1px dashed rgba(175,215,250,.2);border-radius:10px;color:#a9c7e0;text-align:center;font-size:9px;line-height:1.5}
