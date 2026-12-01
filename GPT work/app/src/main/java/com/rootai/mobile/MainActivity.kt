@@ -1340,6 +1340,17 @@ class MainActivity : AppCompatActivity() {
             clipboard.setPrimaryClip(ClipData.newPlainText("Root AI", text))
         }
 
+        @JavascriptInterface fun exitApp() {
+            appendLog("INFO", "Exit selected from Settings")
+            runOnUiThread {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                    finishAndRemoveTask()
+                } else {
+                    finishAffinity()
+                }
+            }
+        }
+
         @JavascriptInterface fun getLogs(): String = JSONArray(prefs.getString("logs", "[]")).toString()
 
         @JavascriptInterface fun clearLogs() {
