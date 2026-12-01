@@ -157,3 +157,20 @@ Microphone جلوش کلید خاموش روشن باشد که زمانی که �
 - The dashboard stage is revealed from the bottom edge upward while the logo moves to its permanent header position.
 - Navigation keys start entering near the end of the 5-second transition, so their staggered landing completes with the dashboard reveal.
 - Static Mode continues to skip motion and opens the app directly.
+
+
+## UI Settings controls
+
+The UI category contains these persistent preferences, in this order:
+
+1. **Animation** — master switch for all application animations. When off, Logo Animation, Electricity Animation and Fly Key Animation remain stored but are disabled visually and cannot be changed until the master switch is enabled again.
+2. **Logo Animation** — controls the logo movement during the welcome transition.
+3. **Electricity Animation** — controls the animated electric glow on the brand and navigation keys.
+4. **Fly Key Animation** — controls the staggered navigation-key entrance during startup.
+5. **Welcome Animation Time** — 0–10 seconds, default 5 seconds. Zero skips the welcome motion.
+6. **Windows Blur Tone** — 0–6 px, default 3 px, matching the existing glass blur.
+7. **Font** — Noto Sans by default, with Roboto, System UI, Arial, Serif and Monospace alternatives.
+8. **Font Color** — global interface text color, default #F1F7FF.
+9. **Font Size** — 80–120%, default 100%, scales text without scaling panel geometry.
+
+All values persist across launches. The master Animation switch also honors the legacy reduced-motion preference when migrating existing settings.
