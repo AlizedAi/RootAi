@@ -586,13 +586,15 @@ class MainActivity : AppCompatActivity() {
         val uri = hfDownloadManager.getUriForDownloadedFile(id) ?: throw IllegalStateException("The downloaded file is not available.")
         val displayName = queryDisplayName(uri) ?: record.optString("fileName")
         require(displayName.endsWith(".gguf", true)) { "Only GGUF model files can be loaded." }
-        val safeName = displayName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
-        var target = File(modelsDir, safeName)
-        if (target.exists()) target = File(modelsDir, target.nameWithoutExtension + "-" + System.currentTimeMillis() + ".gguf")
+        val beforeCopy = modelsDir.listFiles()?.map { it.canonicalPath }?.toSet() ?: emptySet()
         importModel(uri)
-        require(target.exists() && target.length() > 8L) { "Root AI could not create an internal copy of the downloaded model." }
-        loadModel(target.name)
-        record.put("loaded", true).put("internalName", target.name)
+        val internalCopy = modelsDir.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".gguf", true) && it.canonicalPath !in beforeCopy }
+            ?.maxByOrNull { it.lastModified() }
+            ?: throw IllegalStateException("Root AI could not create an internal copy of the downloaded model.")
+        require(internalCopy.length() > 8L) { "The internal model copy is empty or incomplete." }
+        loadModel(internalCopy.name)
+        record.put("loaded", true).put("internalName", internalCopy.name)
         saveHfDownloadRecord(record)
         emit("hfModelLoaded", JSONObject(record.toString()).put("snapshot", snapshot()))
     }
