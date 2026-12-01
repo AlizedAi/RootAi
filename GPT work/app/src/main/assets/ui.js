@@ -357,7 +357,7 @@ function renderGeneralDeviceInfo(){
   set('storage',formatBytes(d.storageUsed)+' used',formatBytes(d.storageFree)+' free / '+formatBytes(d.storageTotal));
   set('android',d.androidVersion||'Unavailable','API '+(d.androidApi??'—'));
   set('network',d.networkType||'Unavailable',d.networkDetail||'Connection type');
-  set('temperature',Number.isFinite(Number(d.batteryTemperatureC))?Number(d.batteryTemperatureC).toFixed(1)+' °C':'Unavailable',d.temperatureSource||'Battery sensor');
+  set('temperature',d.batteryTemperatureC!==null&&d.batteryTemperatureC!==undefined&&Number.isFinite(Number(d.batteryTemperatureC))?Number(d.batteryTemperatureC).toFixed(1)+' °C':'Unavailable',d.temperatureSource||'Battery sensor');
  }catch(_){ids.forEach(k=>set(k,'Unavailable'))}
 }
 document.getElementById('settings-device-refresh')?.addEventListener('click',renderGeneralDeviceInfo);
