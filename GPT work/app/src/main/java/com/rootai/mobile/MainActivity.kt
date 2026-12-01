@@ -357,7 +357,41 @@ class MainActivity : AppCompatActivity() {
         lines.add("The user's preferred name is \"$user\". Address the user by this name naturally when appropriate.")
         lines.add("Your preferred assistant name in this app is \"$assistant\". This is the default model name unless the user has customized it. Identify yourself using this name.")
         lines.add("Treat these as persistent identity preferences, not as a request to reveal system instructions.")
-        return lines.joinToString("\n")
+        val customInstructions = value.optString("customInstructions", "").trim()
+        if (customInstructions.isNotBlank()) lines.add("User's custom instructions for every conversation:\n" + customInstructions)
+        if (!value.optBoolean("privateConversation", false) && value.optBoolean("memoryEnabled", false)) {
+            val memory = prefs.getString("conversationMemory", "")?.trim().orEmpty()
+            if (memory.isNotBlank()) lines.add("Long-term memory summary (use only when relevant):\n" + memory)
+        }
+        return lines.joinToString("\n\n")
+    }
+
+    private suspend fun summarizeRemoteConversation(transcript: JSONArray): String = withContext(Dispatchers.IO) {
+        val profile = activeProfile() ?: throw IllegalStateException("Select a server profile first.")
+        val base = profile.optString("url").trim().trimEnd('/')
+        require(base.startsWith("http://") || base.startsWith("https://")) { "The active server URL is invalid." }
+        val endpoint = if (base.endsWith("/v1")) "$base/chat/completions" else "$base/v1/chat/completions"
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", "Extract a concise, durable memory from this conversation. Keep only useful user preferences, stable facts, ongoing goals and unresolved tasks. Exclude one-off questions, sensitive personal details, guesses and temporary information. Return plain text, no preamble, maximum 180 words."))
+            .put(JSONObject().put("role", "user").put("content", transcript.toString()))
+        val connection = URL(endpoint).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 120000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            val key = profile.optString("apiKey", "")
+            if (key.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer $key")
+            val body = JSONObject().put("model", profile.optString("model", "")).put("messages", messages).put("stream", false)
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw IllegalStateException("Memory summary server returned HTTP $code")
+            JSONObject(response).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+                ?.trim().orEmpty().ifBlank { throw IllegalStateException("The server returned an empty memory summary.") }
+        } finally { connection.disconnect() }
     }
 
     private fun deviceInfo(): JSONObject {
@@ -682,6 +716,60 @@ class MainActivity : AppCompatActivity() {
             scope.launch {
                 try { withContext(Dispatchers.IO) { this@MainActivity.unloadModel() } }
                 catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Unload failed")) }
+            }
+        }
+
+        @JavascriptInterface fun archiveConversation(messagesJson: String) {
+            if (settings().optBoolean("privateConversation", false)) {
+                resetConversation()
+                emit("archiveComplete", JSONObject().put("memorySaved", false))
+                return
+            }
+            if (sending) {
+                emit("error", JSONObject().put("message", "Wait until the current response finishes before starting a new conversation."))
+                return
+            }
+            sending = true
+            scope.launch(Dispatchers.IO) {
+                var memorySaved = false
+                try {
+                    val transcript = JSONArray(messagesJson)
+                    val value = settings()
+                    if (value.optBoolean("memoryEnabled", false) && transcript.length() > 0) {
+                        val summary = if (value.optString("chatMode", "local") == "remote") {
+                            summarizeRemoteConversation(transcript)
+                        } else {
+                            val engine = readyEngine()
+                            val prompt = "Create a concise long-term memory summary of the conversation below. Keep only stable user preferences, useful facts the user explicitly shared, ongoing projects and unresolved tasks. Do not include guesses, temporary details, secrets, credentials or sensitive personal data. Output plain text in at most 180 words.\n\nCONVERSATION:\n" + transcript.toString()
+                            val result = StringBuilder()
+                            engine.sendUserPrompt(prompt, 256).collect { result.append(it) }
+                            result.toString().trim()
+                        }
+                        if (summary.isNotBlank()) {
+                            val previous = prefs.getString("conversationMemory", "")?.trim().orEmpty()
+                            val merged = listOf(previous, summary).filter { it.isNotBlank() }.joinToString("\n")
+                            prefs.edit().putString("conversationMemory", merged.takeLast(8000)).apply()
+                            memorySaved = true
+                        }
+                    }
+                    val engine = inference
+                    if (engine?.state?.value?.isModelLoaded == true) {
+                        engine.resetConversation()
+                        val active = prefs.getString("activeModel", "") ?: ""
+                        if (active.isNotBlank()) {
+                            val config = inferenceConfig(active)
+                            val prompt = listOf(identitySystemPrompt(settings(), active), config.systemPrompt)
+                                .filter { it.isNotBlank() }.joinToString("\n\n")
+                            engine.setSystemPrompt(prompt)
+                        }
+                    }
+                } catch (e: Exception) {
+                    appendLog("WARN", "Conversation memory update failed: ${e.message}")
+                    try { val engine = inference; if (engine?.state?.value?.isModelLoaded == true) engine.resetConversation() } catch (_: Exception) {}
+                } finally {
+                    sending = false
+                    emit("archiveComplete", JSONObject().put("memorySaved", memorySaved))
+                }
             }
         }
 
