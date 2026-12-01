@@ -258,3 +258,8 @@ The Connections category currently provides four navigation entries in this orde
 - The Settings > Logs category opens the dedicated full-screen Log page and refreshes its entries.
 - The Settings > Exit category immediately closes Root AI through the native Android bridge.
 - Exit removes the app task from Recents with `finishAndRemoveTask()` on supported Android versions (and uses `finishAffinity()` as a fallback), allowing Activity shutdown cleanup to destroy the inference engine and WebView rather than leaving the app task in the background.
+
+
+## Stable Model IDs
+
+Root AI assigns each imported internal GGUF model a persistent app-level ID (mdl_ followed by a UUID-derived value). The ID is independent from the display name and internal filename. Model settings and parsed GGUF metadata are keyed by this ID; model cards pass the ID for load, delete and settings operations. Existing installations migrate filename-keyed settings and metadata into the ID registry without renaming or deleting model files. Active model snapshots expose activeModelId and activeModelName; chat message records also retain the model ID used for each turn. The Dashboard shows the active model name and ID and provides a native clipboard action.
