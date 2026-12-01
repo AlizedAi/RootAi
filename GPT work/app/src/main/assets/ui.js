@@ -666,7 +666,12 @@ function initSettingsSections(){
   detail.hidden=true;home.hidden=false;
   const scroller=document.querySelector('.settings-scroll');if(scroller)scroller.scrollTop=0;
  }
- sections.forEach(button=>button.addEventListener('click',()=>openSection(button.dataset.settingsSection)));
+ sections.forEach(button=>button.addEventListener('click',()=>{
+  const key=button.dataset.settingsSection;
+  if(key==='logs'){window.RootAiUI?.show?.('log');return;}
+  if(key==='exit'){window.RootAI?.exitApp?.();return;}
+  openSection(key);
+ }));
  back?.addEventListener('click',showHome);
 }
 initSettingsSections();
