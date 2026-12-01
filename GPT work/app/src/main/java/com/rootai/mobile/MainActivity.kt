@@ -6,6 +6,9 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
+import android.os.Debug
+import android.os.PowerManager
+import android.os.SystemClock
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
@@ -62,6 +65,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var inference: InferenceEngine? = null
     @Volatile private var sending = false
     @Volatile private var pendingChatImageUri: Uri? = null
+    private val processStartCpuMs = android.os.Process.getElapsedCpuTime()
+    private val processStartElapsedMs = SystemClock.elapsedRealtime()
 
     private val modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) { importModel(uri) }
@@ -439,6 +444,63 @@ class MainActivity : AppCompatActivity() {
             .put("temperatureSource", "Battery temperature sensor · not CPU/GPU temperature")
     }
 
+    private fun appDataBytes(file: File): Long {
+        if (!file.exists()) return 0L
+        if (file.isFile) return file.length()
+        return try { file.listFiles()?.sumOf { appDataBytes(it) } ?: 0L } catch (_: Exception) { 0L }
+    }
+
+    private fun resourceInfo(): JSONObject {
+        val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val memory = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(memory)
+        val processMemory = Debug.MemoryInfo()
+        Debug.getMemoryInfo(processMemory)
+        val appRam = processMemory.totalPss.toLong().coerceAtLeast(0L) * 1024L
+        val cpuElapsed = (SystemClock.elapsedRealtime() - processStartElapsedMs).coerceAtLeast(1L)
+        val cpuUsed = (android.os.Process.getElapsedCpuTime() - processStartCpuMs).coerceAtLeast(0L)
+        val cpuPercent = (cpuUsed.toDouble() / cpuElapsed.toDouble() * 100.0)
+            .coerceIn(0.0, Runtime.getRuntime().availableProcessors() * 100.0)
+        val dataStats = StatFs(Environment.getDataDirectory().absolutePath)
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val batteryStatus = when (status) {
+            BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+            BatteryManager.BATTERY_STATUS_FULL -> "Full"
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging"
+            else -> "Unknown"
+        }
+        val tempRaw = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+        val power = getSystemService(POWER_SERVICE) as PowerManager
+        val backgroundAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            power.isIgnoringBatteryOptimizations(packageName)
+        } else true
+        val storageRoot = File(applicationInfo.dataDir)
+        return JSONObject()
+            .put("ramTotalBytes", memory.totalMem)
+            .put("ramFreeBytes", memory.availMem)
+            .put("ramAppBytes", appRam)
+            .put("cpuCores", Runtime.getRuntime().availableProcessors())
+            .put("cpuAppPercent", cpuPercent)
+            .put("cpuFreePercent", JSONObject.NULL)
+            .put("gpuTotalBytes", JSONObject.NULL)
+            .put("gpuFreeBytes", JSONObject.NULL)
+            .put("gpuAppPercent", JSONObject.NULL)
+            .put("storageTotalBytes", dataStats.totalBytes)
+            .put("storageFreeBytes", dataStats.availableBytes)
+            .put("storageAppBytes", appDataBytes(storageRoot))
+            .put("batteryLevel", if (level >= 0 && scale > 0) (level * 100 / scale) else JSONObject.NULL)
+            .put("batteryStatus", batteryStatus)
+            .put("batteryAppDrain", JSONObject.NULL)
+            .put("temperatureC", if (tempRaw == Int.MIN_VALUE) JSONObject.NULL else tempRaw / 10.0)
+            .put("temperatureSource", if (tempRaw == Int.MIN_VALUE) "Sensor unavailable" else "Battery sensor")
+            .put("backgroundAllowed", backgroundAllowed)
+            .put("activeModel", if (inference?.state?.value?.isModelLoaded == true) prefs.getString("activeModel", "") else "")
+    }
+
     private fun settings(): JSONObject =
         try { JSONObject(prefs.getString("settings", "{}")) } catch (_: Exception) { JSONObject() }
 
@@ -567,6 +629,33 @@ class MainActivity : AppCompatActivity() {
     inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
         @JavascriptInterface fun getDeviceInfo(): String = deviceInfo().toString()
+        @JavascriptInterface fun getResourceInfo(): String = resourceInfo().toString()
+
+        @JavascriptInterface fun openMemoryManagement() {
+            runOnUiThread {
+                val intent = Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+                try { startActivity(intent) } catch (_: Exception) {
+                    try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } catch (e: Exception) {
+                        emit("error", JSONObject().put("message", "System memory settings are unavailable on this device."))
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface fun openBackgroundSettings() {
+            runOnUiThread {
+                try {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                        Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    else Intent(android.provider.Settings.ACTION_SETTINGS)
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } catch (e: Exception) {
+                        emit("error", JSONObject().put("message", "Battery settings are unavailable on this device."))
+                    }
+                }
+            }
+        }
 
         @JavascriptInterface fun refreshBackendInfo() {
             scope.launch(Dispatchers.IO) {
