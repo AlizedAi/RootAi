@@ -132,9 +132,8 @@
   const targetHeaderRect=transitionRect(targetHeader);
   const targetIconRect=transitionRect(targetIcon);
   const oldSlotRect=transitionRect(oldSlot);
-  const targetScreenVisibility=targetScreen.style.visibility;
   targetScreen.hidden=wasHidden;
-  targetScreen.style.visibility=targetScreenVisibility=== 'hidden' ? oldVisibility : oldVisibility;
+  targetScreen.style.visibility=oldVisibility;
 
   const layer=document.createElement('div');
   layer.className='nav-transition-layer';
@@ -267,7 +266,7 @@ document.getElementById('resource-ram-clean')?.addEventListener('click',()=>wind
 document.getElementById('resource-background-action')?.addEventListener('click',()=>window.RootAI?.openBackgroundSettings?.());
 document.getElementById('settings-home')?.addEventListener('click',e=>{const b=e.target.closest('[data-settings-section="resources"]');if(b)setTimeout(refreshResources,0)});
 const awakeResourceToggle=document.getElementById('setting-awake');if(awakeResourceToggle){awakeResourceToggle.setAttribute('aria-checked',String(!!settingValues.awake));awakeResourceToggle.addEventListener('click',e=>{settingValues.awake=!settingValues.awake;e.currentTarget.setAttribute('aria-checked',String(settingValues.awake));settingSave()})}
-function openResourceTarget(target){const nav=document.querySelector('#screen-dashboard [data-go="setting"]');if(nav)nav.click();else document.querySelector('[data-go="setting"]')?.click();setTimeout(()=>{document.querySelector('[data-settings-section="resources"]')?.click();setTimeout(()=>{const el=document.getElementById('resource-section-'+target)||document.getElementById('resource-'+target+'-title')||document.getElementById('resource-section-'+target);if(el)el.scrollIntoView({behavior:document.documentElement.classList.contains('reduce-motion')?'auto':'smooth',block:'start'});refreshResources()},80)},80)}
+function openResourceTarget(target){window.RootAiUI?.show?.('setting');setTimeout(()=>{document.querySelector('[data-settings-section="resources"]')?.click();setTimeout(()=>{const el=document.getElementById('resource-section-'+target)||document.getElementById('resource-'+target+'-title')||document.getElementById('resource-section-'+target);if(el)el.scrollIntoView({behavior:document.documentElement.classList.contains('reduce-motion')?'auto':'smooth',block:'start'});refreshResources()},80)},0)}
 document.querySelectorAll('[data-resource-target]').forEach(card=>card.addEventListener('click',()=>openResourceTarget(card.dataset.resourceTarget)));
 
 
