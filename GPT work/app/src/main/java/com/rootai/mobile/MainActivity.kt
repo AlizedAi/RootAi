@@ -311,7 +311,7 @@ class MainActivity : AppCompatActivity() {
             // Keep previously imported projectors intact; only switch the active selection.
             prefs.edit().putString("projectorPath", target.absolutePath)
                 .putString("projectorName", target.name).remove("multimodalProbe")
-                .remove("multimodalProbeModel").remove("multimodalProbeProjector").apply()
+                .remove("multimodalProbeModel").remove("multimodalProbeModelId").remove("multimodalProbeProjector").apply()
             appendLog("INFO", "Imported multimodal projector ${target.name} (${target.length()} bytes)")
             emit("projectorImported", snapshot())
         } catch (e: Exception) {
