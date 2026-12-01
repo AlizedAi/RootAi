@@ -272,5 +272,37 @@
   </div>
  </div>
 </main>
+<script>
+/* Independent startup failsafe: this runs before ui.js and survives errors in the main UI bundle. */
+(function(){
+ let released=false;
+ function releaseStartup(reason){
+  if(released)return;
+  released=true;
+  const splash=document.getElementById('startup-screen');
+  if(!splash)return;
+  const stage=document.getElementById('stage');
+  const brand=document.getElementById('brand-mark');
+  if(stage){stage.style.clipPath='';stage.style.zIndex='';stage.classList.remove('startup-reveal');}
+  if(brand)brand.style.opacity='1';
+  document.querySelectorAll('.side-nav .nav-pill').forEach(button=>{
+   button.style.opacity='1';button.style.transform='';
+  });
+  splash.remove();
+  console.error('Root AI startup failsafe released splash:',reason);
+ }
+ window.addEventListener('error',event=>{
+  if(event.error || (event.filename && event.filename.indexOf('ui.js')!==-1)){
+   window.setTimeout(()=>releaseStartup('JavaScript error: '+(event.message||'unknown')),250);
+  }
+ },true);
+ window.addEventListener('unhandledrejection',event=>{
+  window.setTimeout(()=>releaseStartup('Unhandled promise rejection: '+String(event.reason||'unknown')),250);
+ });
+ window.setTimeout(()=>{
+  if(document.getElementById('startup-screen'))releaseStartup('Startup controller did not finish within 12 seconds');
+ },12000);
+})();
+</script>
 <script src="ui.js"></script>
 </body></html>
