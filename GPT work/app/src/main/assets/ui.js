@@ -183,7 +183,7 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
 
  document.getElementById('chat-clear-image')?.addEventListener('click',()=>{chatPendingImage=null;chatAttach.hidden=true;window.RootAI?.clearChatImage?.()});
  document.getElementById('chat-voice')?.addEventListener('click',()=>{if(!chatOptionState.mic){chatStatus.textContent='Enable Microphone in chat options first';return}if(window.RootAI?.startVoiceInput)window.RootAI.startVoiceInput();else chatStatus.textContent='Voice input requires the Android app'});
- window.RootApp={onNativeEvent(name,data){if(name==='token'){if(!chatStreaming)chatStreaming={role:'assistant',content:''};chatStreaming.content+=data.token||'';if(settingValues.stream){const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}}else if(name==='messageComplete'){if(chatStreaming){chatCurrent?.messages.push({role:'assistant',content:chatStreaming.content});persistChats();const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.removeAttribute('data-stream');bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}chatStreaming=null;setChatBusy(false)}else if(name==='messageStart'){setChatBusy(true)}else if(name==='error'){finishChatError(data.message||'An error occurred')}else if(name==='chatMediaSelected'){chatPendingImage=data.name||'Image';chatAttach.hidden=false;document.getElementById('chat-attachment-name').textContent=chatPendingImage;chatStatus.textContent='Image ready to send'}else if(name==='speechResult'){chatInput.value=(chatInput.value+' '+(data.text||'')).trim();chatInput.focus()}else if(name==='microphonePermission'){chatStatus.textContent=data.granted?'Microphone permission granted':'Microphone permission denied';if(data.granted&& !chatOptionState.mic){chatOptionState.mic=true;saveChatOptions()}else if(!data.granted){chatOptionState.mic=false;saveChatOptions()}}else if(name==='conversationReset'){chatStatus.textContent='Conversation context reset'}else if(name==='archiveComplete'){setChatBusy(false);chatStatus.textContent=data?.memorySaved?'Conversation memory updated':'Conversation context reset'}else if(['snapshot','modelImported','modelLoaded','modelUnloaded','modelDeleted','multimodalProbe'].includes(name)){renderModels(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded'||name==='snapshot'||name==='multimodalProbe'){updateChatModelLabel(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded')chatProbeRequested=false;if(name==='multimodalProbe'){chatProbeRequested=false;if(chatStatus)chatStatus.textContent='Image capability check completed'}}document.dispatchEvent(new CustomEvent('rootai:deviceupdate'));if(modelStatus)modelStatus.textContent=name==='modelImported'?'Model imported':name==='modelLoaded'?'Model loaded':name==='modelUnloaded'?'Model unloaded':name==='modelDeleted'?'Model deleted from Root AI':''}else if(name==='logsCleared'){renderLog()}else if(name==='modelStatus'){if(modelStatus)modelStatus.textContent=data?.status==='loading'?'Loading '+(data.name||'model')+'…':''}} ,back(){if(chatDrawer&&!chatDrawer.hidden){chatDrawer.hidden=true;return}window.RootAiUI?.show('dashboard')}};
+ window.RootApp={onNativeEvent(name,data){if(name==='token'){if(!chatStreaming)chatStreaming={role:'assistant',content:''};chatStreaming.content+=data.token||'';if(settingValues.stream){const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}}else if(name==='messageComplete'){if(chatStreaming){chatCurrent?.messages.push({role:'assistant',content:chatStreaming.content});persistChats();const bubble=chatMsgs?.querySelector('[data-stream=true]');if(bubble){bubble.removeAttribute('data-stream');bubble.textContent=chatStreaming.content;chatMsgs.scrollTop=chatMsgs.scrollHeight}}chatStreaming=null;setChatBusy(false)}else if(name==='messageStart'){setChatBusy(true)}else if(name==='error'){finishChatError(data.message||'An error occurred')}else if(name==='chatMediaSelected'){chatPendingImage=data.name||'Image';chatAttach.hidden=false;document.getElementById('chat-attachment-name').textContent=chatPendingImage;chatStatus.textContent='Image ready to send'}else if(name==='speechResult'){chatInput.value=(chatInput.value+' '+(data.text||'')).trim();chatInput.focus()}else if(name==='microphonePermission'){chatStatus.textContent=data.granted?'Microphone permission granted':'Microphone permission denied';if(data.granted&& !chatOptionState.mic){chatOptionState.mic=true;saveChatOptions()}else if(!data.granted){chatOptionState.mic=false;saveChatOptions()}}else if(name==='conversationReset'){chatStatus.textContent='Conversation context reset'}else if(name==='archiveComplete'){setChatBusy(false);chatStatus.textContent=data?.memorySaved?'Conversation memory updated':'Conversation context reset'}else if(['snapshot','modelImported','modelLoaded','modelUnloaded','modelDeleted','multimodalProbe'].includes(name)){renderModels(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded'||name==='snapshot'||name==='multimodalProbe'){updateChatModelLabel(data?.snapshot||data);if(name==='modelLoaded'||name==='modelUnloaded')chatProbeRequested=false;if(name==='multimodalProbe'){chatProbeRequested=false;if(chatStatus)chatStatus.textContent='Image capability check completed'}}document.dispatchEvent(new CustomEvent('rootai:deviceupdate'));if(modelStatus)modelStatus.textContent=name==='modelImported'?'Model imported':name==='modelLoaded'?'Model loaded':name==='modelUnloaded'?'Model unloaded':name==='modelDeleted'?'Model deleted from Root AI':''}else if(name==='hfSearchResults'){if(hfFind)hfFind.disabled=false;if(hfStatus)hfStatus.textContent=data?.message||'Recommended models from Hugging Face';renderHfResults(data?.models||[])}else if(name==='hfSearchError'){if(hfFind)hfFind.disabled=false;if(hfStatus)hfStatus.textContent=data?.message||'Hugging Face search failed'}else if(['hfDownloadStarted','hfDownloadProgress','hfDownloadComplete','hfDownloadFailed','hfModelLoaded'].includes(name)){if(name==='hfDownloadComplete'&&hfStatus)hfStatus.textContent='Download complete. You can open the Downloads folder or load a copy into Root AI.';if(name==='hfDownloadFailed'&&hfStatus)hfStatus.textContent=data?.message||'Download failed';if(name==='hfModelLoaded'&&hfStatus)hfStatus.textContent='Model copied into Root AI and loaded. The Downloads original was preserved.';refreshHfDownloads()}else if(name==='logsCleared'){renderLog()}else if(name==='modelStatus'){if(modelStatus)modelStatus.textContent=data?.status==='loading'?'Loading '+(data.name||'model')+'…':''}} ,back(){if(chatDrawer&&!chatDrawer.hidden){chatDrawer.hidden=true;return}window.RootAiUI?.show('dashboard')}};
  try{updateChatModelLabel(JSON.parse(window.RootAI?.getSnapshot?.()||'{}'))}catch(_){updateChatModelLabel('')}
  if(!chatCurrent&&chatConversations.length)chatCurrent=chatConversations[0];renderChat();
 
@@ -264,6 +264,58 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());
  document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});
  renderModels();
+
+ // Hugging Face GGUF discovery and download manager.
+ const hfResults=document.getElementById('hf-model-results'),hfDownloads=document.getElementById('hf-downloads-list'),hfStatus=document.getElementById('hf-search-status'),hfFind=document.getElementById('hf-find-models');
+ function hfBytes(value){if(!Number.isFinite(Number(value))||Number(value)<0)return 'Size unavailable';let n=Number(value),u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
+ function hfButton(text,cls,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.addEventListener('click',fn);return b}
+ function renderHfResults(rows){
+  if(!hfResults)return;hfResults.innerHTML='';
+  if(!Array.isArray(rows)||!rows.length){const empty=document.createElement('div');empty.className='hf-empty';empty.textContent='No compatible public GGUF model was found for the selected capabilities and available memory. Try fewer capabilities or refresh your device memory.';hfResults.append(empty);return}
+  rows.forEach(model=>{
+   const card=document.createElement('article');card.className='hf-model-card';
+   const title=document.createElement('div');title.className='hf-model-title';title.textContent=model.repoId||'Hugging Face model';card.append(title);
+   const meta=document.createElement('div');meta.className='hf-model-meta';meta.textContent=(model.fileName||'GGUF file')+' · '+hfBytes(model.sizeBytes)+' · '+Number(model.downloads||0).toLocaleString()+' downloads';card.append(meta);
+   const reason=document.createElement('div');reason.className='hf-model-reason';reason.textContent=model.reason||'Recommended from Hugging Face based on your selected capabilities.';card.append(reason);
+   const actions=document.createElement('div');actions.className='hf-model-actions';
+   actions.append(hfButton('Download','hf-download-action',()=>{if(window.RootAI?.downloadHfModel){hfStatus.textContent='Starting download…';window.RootAI.downloadHfModel(model.repoId,model.fileName,String(model.sizeBytes),model.downloadUrl,model.browserUrl)}else hfStatus.textContent='Download is unavailable in this app build'}));
+   actions.append(hfButton('Browser','',()=>window.RootAI?.openHfBrowser?.(model.browserUrl)));
+   card.append(actions);hfResults.append(card)
+  })
+ }
+ function renderHfDownloads(rows){
+  if(!hfDownloads)return;hfDownloads.innerHTML='';
+  if(!Array.isArray(rows)||!rows.length){const empty=document.createElement('div');empty.className='hf-empty';empty.textContent='Downloaded models will appear here.';hfDownloads.append(empty);return}
+  rows.forEach(item=>{
+   const card=document.createElement('article');card.className='hf-download-card';
+   const title=document.createElement('div');title.className='hf-download-title';title.textContent=item.fileName||'Model download';card.append(title);
+   const meta=document.createElement('div');meta.className='hf-download-meta';meta.textContent=(item.repoId||'Hugging Face')+' · '+hfBytes(item.sizeBytes);card.append(meta);
+   if(item.status==='complete'){
+    const state=document.createElement('div');state.className='hf-progress-label';state.textContent='Download complete · Original file is in Downloads/Root AI';card.append(state);
+    const actions=document.createElement('div');actions.className='hf-download-actions';
+    actions.append(hfButton('Open','hf-open-action',()=>window.RootAI?.openDownloadedModel?.(String(item.downloadId))));
+    actions.append(hfButton(item.loaded?'Loaded':'Load','hf-load-action',()=>{if(!item.loaded){hfStatus.textContent='Copying model into Root AI and loading…';window.RootAI?.loadDownloadedModel?.(String(item.downloadId))}}));
+    card.append(actions)
+   }else if(item.status==='failed'){
+    const state=document.createElement('div');state.className='hf-progress-label';state.textContent='Download failed · '+(item.reason||'Please try again');card.append(state)
+   }else{
+    const percent=Math.max(0,Math.min(100,Number(item.percent)||0));
+    const progress=document.createElement('progress');progress.className='hf-progress';progress.max=100;progress.value=percent;card.append(progress);
+    const label=document.createElement('div');label.className='hf-progress-label';label.textContent=(item.status==='paused'?'Paused':item.status==='queued'?'Waiting to start':'Downloading')+' · '+percent.toFixed(1)+'% · '+hfBytes(item.downloadedBytes)+' / '+hfBytes(item.totalBytes);card.append(label)
+   }
+   hfDownloads.append(card)
+  })
+ }
+ function refreshHfDownloads(){try{if(window.RootAI?.getHfDownloads)renderHfDownloads(JSON.parse(window.RootAI.getHfDownloads()||'[]'))}catch(e){console.warn('Hugging Face downloads',e)}}
+ hfFind?.addEventListener('click',()=>{
+  const selected=[...document.querySelectorAll('input[name="hf-capability"]:checked')].map(x=>x.value);
+  if(!selected.length){hfStatus.textContent='Choose at least one model capability first.';return}
+  if(!window.RootAI?.searchHuggingFaceModels){hfStatus.textContent='Hugging Face search is unavailable in this app build';return}
+  hfFind.disabled=true;hfStatus.textContent='Searching Hugging Face and checking your available RAM…';hfResults.innerHTML='';window.RootAI.searchHuggingFaceModels(JSON.stringify(selected))
+ });
+ document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')refreshHfDownloads()});
+ refreshHfDownloads();
+
  // Grow chat input to five lines, then scroll inside.
  const chatScreen=document.getElementById('screen-chat');
  const chatComposer=document.getElementById('conversation-bar');
