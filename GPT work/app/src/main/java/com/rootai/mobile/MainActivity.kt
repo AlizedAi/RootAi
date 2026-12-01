@@ -576,7 +576,7 @@ class MainActivity : AppCompatActivity() {
         val existing = hfDownloadRecords()
         for (i in 0 until existing.length()) {
             val item = existing.optJSONObject(i) ?: continue
-            if (item.optString("repoId") == repoId && item.optString("fileName") == fileName) {
+            if (item.optString("repoId") == repoId && item.optString("sourceFileName", item.optString("fileName")) == fileName) {
                 val id = item.optLong("downloadId")
                 val current = queryHfDownload(id)
                 if (current != null && current.optString("status") in setOf("queued", "downloading", "paused", "complete")) {
@@ -585,7 +585,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        val safeFile = fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+        val safeFile = (repoId.substringAfterLast("/") + "-" + fileName).replace(Regex("[^A-Za-z0-9._ -]"), "_")
         val request = DownloadManager.Request(uri)
             .setTitle(safeFile).setDescription("Downloading from Hugging Face for Root AI")
             .setMimeType("application/octet-stream")
@@ -594,7 +594,7 @@ class MainActivity : AppCompatActivity() {
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Root AI/" + safeFile)
         val id = hfDownloadManager.enqueue(request)
         val record = JSONObject().put("downloadId", id).put("repoId", repoId).put("fileName", safeFile)
-            .put("sizeBytes", sizeBytes).put("status", "queued").put("downloadedBytes", 0)
+            .put("sourceFileName", fileName).put("sizeBytes", sizeBytes).put("status", "queued").put("downloadedBytes", 0)
             .put("totalBytes", sizeBytes).put("percent", 0).put("loaded", false)
             .put("createdAt", System.currentTimeMillis())
         saveHfDownloadRecord(record)
