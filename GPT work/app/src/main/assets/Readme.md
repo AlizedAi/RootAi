@@ -214,7 +214,10 @@ The Connections category currently provides four navigation entries in this orde
 
 ## Hugging Face model discovery and downloads
 
-- Download Models searches the public Hugging Face Hub for GGUF repositories based on the selected capabilities: image understanding, text, coding, assistant and chat. Results are filtered to public, non-gated repositories and single-file GGUF quantizations. The Hub search returns repository candidates, then Root AI requests per-repository blob metadata to obtain actual file sizes before recommending a file.
+- Download Models searches the public Hugging Face Hub for GGUF repositories based on the selected capabilities. Root AI itself streams each download and displays live percentage and byte progress in the Models page. Files retain their original Hugging Face filenames in the public Downloads/Root AI folder using Android MediaStore; the Android Download Manager is not used.
+- Loading a downloaded model copies it into Root AI's private models directory and loads that internal copy. The Downloads original is preserved.
+- Open attempts to open the downloaded GGUF through an installed compatible file viewer. If no viewer exists, the file remains saved in Downloads/Root AI.
+- A vision model may require a separate mmproj projector companion file. That file is supplied by the model publisher and is not bundled inside Root AI or inside the main GGUF by default. It must currently be imported into Root AI's projector storage; automatic matching and downloading is a future enhancement.
 - Recommendations use current available Android RAM, free internal storage (reserving room for both the Downloads original and the private app copy), and logical CPU core count to set a conservative model-file size budget. This is a screening estimate, not a guarantee that every model will run; architecture, context length, projector requirements and device thermal limits also matter.
 - Downloads are handled by Android Download Manager and saved to the public `Downloads/Root AI` folder. Progress and completion are shown in the Models page.
 - Browser opens the Hugging Face repository page. Open launches Android's Downloads screen; Android does not guarantee that third-party file managers can be commanded to select and scroll to one exact file.
