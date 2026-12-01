@@ -185,3 +185,15 @@ All values persist across launches. The master Animation switch also honors the 
 - The Memory summary is limited to stable preferences, explicitly shared useful facts, ongoing projects and unresolved tasks; it excludes guesses and sensitive details.
 
 **Verification status:** source-level checks only. An Android build and device test are still required, especially for private-session lifecycle, model summarization and remote-server compatibility.
+
+
+## Resources monitoring
+
+- The Resources category reports live device RAM (total/free) and Root AI process RAM (PSS), logical CPU cores and an estimated Root AI process CPU percentage, internal storage total/free and Root AI application-data size, battery level/status, and the available battery temperature sensor reading.
+- Android does not expose standard per-app GPU memory/utilization or per-app battery drain values to ordinary applications on most devices; these fields are explicitly shown as unavailable rather than estimated.
+- CPU free capacity is not presented as a false system-wide metric. The CPU percentage is an app-process estimate measured from process CPU time since the activity started.
+- RAM Clean opens Android's application-management settings so the user can manage apps themselves; Root AI does not attempt to kill processes or clear system RAM.
+- Background Execution opens Android battery-optimization settings. Screen Awake is controlled from Resources and uses the existing persistent keep-screen-awake preference.
+- Dashboard RAM, CPU, GPU, Storage, Battery and Temperature cards show app-specific usage/readings where Android exposes them and navigate to the corresponding Resources section. General device identity/specification information is unchanged.
+
+**Verification status:** source-level checks only. Android build and physical-device validation are still required; exact GPU and per-app battery metrics depend on device/OS access.
