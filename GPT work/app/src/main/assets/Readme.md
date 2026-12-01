@@ -233,3 +233,14 @@ The Connections category currently provides four navigation entries in this orde
 - The global Animations master switch disables all icon motion through the existing `html.reduce-motion` class. The Electricity Animation preference controls the stronger glow separately.
 - Source-level verification only; check the icon appearance and motion on an Android build, including both Animations On and Off.
 
+
+
+## Animated page-header and navigation-key exchange
+
+- Selecting any of the six main pages (Dashboard, Chat, Models, Server, API Tools or Settings) animates the active header and the selected navigation key as a coordinated exchange.
+- The outgoing header first contracts from right to left, keeping its page icon visible. It then travels to the navigation slot reserved for the page being left.
+- At the same time, the selected page key travels from its navigation slot to the exact icon position in the incoming header. It reduces to an icon-sized key while moving.
+- Once both moving elements reach their destinations, the destination page content is switched. Its header expands from left to right while the arriving icon settles into the header icon position.
+- The exchange uses lightweight DOM clones and CSS transitions; it does not add an animation framework or alter the permanent page layout. It uses the existing Fly Key Animation preference and the global Animations master / Static Mode setting. If either is off, navigation remains immediate and fully functional.
+- Programmatic page changes and the Log screen remain immediate so internal shortcuts and startup routing are not delayed by a decorative transition.
+- Source-level implementation only. Build and physical Android testing are still required for timing, screen-size behavior and WebView rendering.
