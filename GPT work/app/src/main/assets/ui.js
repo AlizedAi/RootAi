@@ -233,7 +233,7 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
   keyboardFocusTargets.clear();
  }
  function keepFocusedFieldVisible(field){
-  if(!(field instanceof HTMLElement)||!field.matches('input,textarea,[contenteditable="true"]'))return;
+  if(!(field instanceof HTMLElement)||field.id==='chat-input'||!field.matches('input,textarea,[contenteditable="true"]'))return;
   const vv=window.visualViewport;
   if(!vv)return;
   const keyboardTop=vv.offsetTop+vv.height;
@@ -259,7 +259,7 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  }
  document.addEventListener('focusin',event=>{
   const field=event.target;
-  if(!(field instanceof HTMLElement)||!field.matches('input,textarea,[contenteditable="true"]'))return;
+  if(!(field instanceof HTMLElement)||field.id==='chat-input'||!field.matches('input,textarea,[contenteditable="true"]'))return;
   window.setTimeout(()=>keepFocusedFieldVisible(field),140);
  });
  document.addEventListener('focusout',event=>{
