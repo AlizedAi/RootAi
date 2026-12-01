@@ -174,3 +174,14 @@ The UI category contains these persistent preferences, in this order:
 9. **Font Size** — 80–120%, default 100%, scales text without scaling panel geometry.
 
 All values persist across launches. The master Animation switch also honors the legacy reduced-motion preference when migrating existing settings.
+
+
+## Chat & Models settings
+
+- **Custom Instructions** are stored in app preferences and appended to the model's system context after the user's and assistant's names.
+- **Save Conversations** on keeps archived conversations beyond three days; off retains only the most recent three days and prunes older entries.
+- **Private Conversation** defaults off. When enabled, Root AI opens Chat directly, keeps the active conversation only in memory, disables conversation history and memory creation, and does not persist the session. Backgrounding the app does not clear it; destroying/restarting the app naturally discards the in-memory session.
+- **Memory** defaults off. When enabled, a concise model-generated summary is created when the user starts a new conversation and stored separately for future system context. Private Conversation takes precedence and prevents summaries from being created or applied.
+- The Memory summary is limited to stable preferences, explicitly shared useful facts, ongoing projects and unresolved tasks; it excludes guesses and sensitive details.
+
+**Verification status:** source-level checks only. An Android build and device test are still required, especially for private-session lifecycle, model summarization and remote-server compatibility.
