@@ -466,3 +466,30 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 }
 #screen-chat .chat-top button svg,
 #screen-chat .conversation-bar.chat-composer button svg{display:none!important;}
+
+
+/* The existing Conversations composer is the bottom section of the main Chat panel.
+   Extend it to the panel's outer side and bottom edges; do not create a second frame. */
+#screen-chat .chat-panel{
+  position:absolute;
+  overflow:hidden;
+}
+#screen-chat #conversation-bar.conversation-bar.chat-composer{
+  position:absolute;
+  left:-1px;
+  right:-1px;
+  bottom:-1px;
+  top:auto;
+  width:auto;
+  height:auto;
+  min-height:58px;
+  max-height:112px;
+  margin:0;
+  box-sizing:border-box;
+  border:1px solid rgba(190,220,255,.4);
+  border-radius:0 0 17px 17px;
+  padding:6px 9px;
+}
+#screen-chat.keyboard-open #conversation-bar.conversation-bar.chat-composer{
+  bottom:var(--keyboard-chat-bottom,0px);
+}
