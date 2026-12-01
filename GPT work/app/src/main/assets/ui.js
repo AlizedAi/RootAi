@@ -265,7 +265,7 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});
  renderModels();
 
- // Hugging Face GGUF discovery and download manager.
+ // Hugging Face GGUF discovery and in-app download progress.
  const hfResults=document.getElementById('hf-model-results'),hfDownloads=document.getElementById('hf-downloads-list'),hfStatus=document.getElementById('hf-search-status'),hfFind=document.getElementById('hf-find-models');
  function hfBytes(value){if(!Number.isFinite(Number(value))||Number(value)<0)return 'Size unavailable';let n=Number(value),u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
  function hfButton(text,cls,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.addEventListener('click',fn);return b}
