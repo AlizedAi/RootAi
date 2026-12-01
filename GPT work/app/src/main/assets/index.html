@@ -129,9 +129,18 @@
       </div>
       </div>
       <div class="settings-section-content" id="settings-section-ui" hidden>
-       <section class="settings-group"><h3>Interface</h3>
-        <div class="setting-row"><div><strong>Animations</strong><small>Enable animated startup and interface motion</small></div><button class="setting-toggle" id="setting-motion" role="switch" aria-checked="true"></button></div>
-        <div class="setting-row"><div><strong>Glass transparency</strong><small>Panel opacity</small></div><input id="setting-opacity" type="range" min="0.08" max="0.5" step="0.02" value="0.23"></div>
+       <section class="settings-group"><h3>Animations</h3>
+        <div class="setting-row ui-animation-master"><div><strong>Animation</strong><small>Turn all application animations on or off</small></div><button class="setting-toggle" id="setting-animation-on" role="switch" aria-checked="true"></button></div>
+        <div class="setting-row ui-animation-child" data-animation-child="logoAnimation"><div><strong>Logo Animation</strong><small>Animate the logo during the welcome transition</small></div><button class="setting-toggle" id="setting-logo-animation" role="switch" aria-checked="true"></button></div>
+        <div class="setting-row ui-animation-child" data-animation-child="electricityAnimation"><div><strong>Electricity Animation</strong><small>Animate the interface's electric glow</small></div><button class="setting-toggle" id="setting-electricity-animation" role="switch" aria-checked="true"></button></div>
+        <div class="setting-row ui-animation-child" data-animation-child="flyKeyAnimation"><div><strong>Fly Key Animation</strong><small>Animate navigation keys entering the screen</small></div><button class="setting-toggle" id="setting-fly-key-animation" role="switch" aria-checked="true"></button></div>
+        <div class="setting-range-row"><div class="setting-range-heading"><strong>Welcome Animation Time</strong><output id="setting-welcome-time-value">5 s</output></div><input id="setting-welcome-time" type="range" min="0" max="10" step="1" value="5"><div class="setting-range-scale"><span>0 s</span><span>10 s</span></div></div>
+       </section>
+       <section class="settings-group"><h3>Appearance</h3>
+        <div class="setting-range-row"><div class="setting-range-heading"><strong>Windows Blur Tone</strong><output id="setting-blur-tone-value">3</output></div><input id="setting-blur-tone" type="range" min="0" max="6" step="1" value="3"><div class="setting-range-scale"><span>Less blur</span><span>More blur</span></div></div>
+        <div class="setting-row"><div><strong>Font</strong><small>Choose the application typeface</small></div><select id="setting-font-family"><option value="Noto Sans">Noto Sans</option><option value="Roboto">Roboto</option><option value="System UI">System UI</option><option value="Arial">Arial</option><option value="Serif">Serif</option><option value="Monospace">Monospace</option></select></div>
+        <div class="setting-row"><div><strong>Font Color</strong><small>Choose the interface text color</small></div><input id="setting-font-color" type="color" value="#F1F7FF" aria-label="Font color"></div>
+        <div class="setting-range-row"><div class="setting-range-heading"><strong>Font Size</strong><output id="setting-font-size-value">100%</output></div><input id="setting-font-size" type="range" min="80" max="120" step="5" value="100"><div class="setting-range-scale"><span>Smaller</span><span>Larger</span></div></div>
        </section>
       </div>
       <div class="settings-section-content" id="settings-section-chat-models" hidden>
