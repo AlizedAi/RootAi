@@ -464,11 +464,11 @@ class MainActivity : AppCompatActivity() {
         val queries = linkedMapOf<String, String>()
         capabilities.forEach { capability ->
             queries[capability] = when (capability) {
-                "image" -> "vision"
+                "image" -> "vl"
                 "coding" -> "coder"
                 "text" -> "instruct"
-                "assistant" -> "assistant instruct"
-                else -> "chat instruct"
+                "assistant" -> "instruct"
+                else -> "chat"
             }
         }
         val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
