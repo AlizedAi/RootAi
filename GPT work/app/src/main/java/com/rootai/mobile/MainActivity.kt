@@ -1,7 +1,6 @@
 package com.rootai.mobile
 
 import android.app.ActivityManager
-import android.app.DownloadManager
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
@@ -31,6 +30,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.WebViewClient
 import android.provider.OpenableColumns
+import android.provider.MediaStore
+import android.content.ContentValues
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.arm.aichat.AiChat
@@ -65,7 +66,6 @@ class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("root_ai_gpt_work", Context.MODE_PRIVATE) }
     private val modelsDir by lazy { File(filesDir, "models").apply { mkdirs() } }
     private val projectorsDir by lazy { File(filesDir, "projectors").apply { mkdirs() } }
-    private val hfDownloadManager by lazy { getSystemService(DOWNLOAD_SERVICE) as DownloadManager }
     @Volatile private var inference: InferenceEngine? = null
     @Volatile private var sending = false
     @Volatile private var pendingChatImageUri: Uri? = null
@@ -372,8 +372,7 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    private fun hfDownloadRecords(): JSONArray =
-        try { JSONArray(prefs.getString("hfDownloads", "[]")) } catch (_: Exception) { JSONArray() }
+    private fun hfDownloadRecords(): JSONArray = try { JSONArray(prefs.getString("hfDownloads", "[]")) } catch (_: Exception) { JSONArray() }
 
     private fun saveHfDownloadRecord(record: JSONObject) {
         val records = hfDownloadRecords()
@@ -395,64 +394,109 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    private fun queryHfDownload(id: Long): JSONObject? {
-        val cursor = try { hfDownloadManager.query(DownloadManager.Query().setFilterById(id)) } catch (_: Exception) { null } ?: return null
-        return cursor.use {
-            if (!it.moveToFirst()) return@use null
-            val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-            val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)).coerceAtLeast(0L)
-            val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)).coerceAtLeast(0L)
-            val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-            val state = when (status) {
-                DownloadManager.STATUS_SUCCESSFUL -> "complete"
-                DownloadManager.STATUS_FAILED -> "failed"
-                DownloadManager.STATUS_PAUSED -> "paused"
-                DownloadManager.STATUS_PENDING -> "queued"
-                else -> "downloading"
-            }
-            JSONObject().put("status", state).put("downloadedBytes", downloaded)
-                .put("totalBytes", total).put("percent", if (total > 0) downloaded.toDouble() * 100.0 / total else 0.0)
-                .put("reason", if (status == DownloadManager.STATUS_FAILED || status == DownloadManager.STATUS_PAUSED) reason else 0)
-        }
-    }
-
     private fun hfDownloadsSnapshot(): JSONArray {
-        val records = hfDownloadRecords()
         val result = JSONArray()
-        for (i in 0 until records.length()) {
-            val record = records.optJSONObject(i)?.let { JSONObject(it.toString()) } ?: continue
-            val id = record.optLong("downloadId", -1L)
-            val state = if (id > 0) queryHfDownload(id) else null
-            if (state != null) {
-                record.put("status", state.optString("status"))
-                    .put("downloadedBytes", state.optLong("downloadedBytes"))
-                    .put("totalBytes", if (state.optLong("totalBytes") > 0) state.optLong("totalBytes") else record.optLong("sizeBytes"))
-                    .put("percent", state.optDouble("percent")).put("reason", state.optInt("reason"))
-                saveHfDownloadRecord(record)
-            }
-            result.put(record)
-        }
+        val records = hfDownloadRecords()
+        for (i in 0 until records.length()) result.put(records.optJSONObject(i) ?: JSONObject())
         return result
     }
 
-    private fun monitorHfDownload(id: Long) {
-        scope.launch(Dispatchers.IO) {
-            while (isActive) {
-                val state = queryHfDownload(id) ?: break
-                val record = findHfDownloadRecord(id) ?: break
-                record.put("status", state.optString("status"))
-                    .put("downloadedBytes", state.optLong("downloadedBytes"))
-                    .put("totalBytes", if (state.optLong("totalBytes") > 0) state.optLong("totalBytes") else record.optLong("sizeBytes"))
-                    .put("percent", state.optDouble("percent")).put("reason", state.optInt("reason"))
-                saveHfDownloadRecord(record)
-                emit("hfDownloadProgress", JSONObject(record.toString()))
-                when (state.optString("status")) {
-                    "complete" -> { emit("hfDownloadComplete", JSONObject(record.toString())); break }
-                    "failed" -> { emit("hfDownloadFailed", JSONObject(record.toString()).put("message", "Hugging Face download failed (reason " + state.optInt("reason") + ").")); break }
-                }
-                delay(700)
-            }
+    private suspend fun startHfDownload(repoId: String, fileName: String, sizeBytes: Long, downloadUrl: String): Long {
+        require(repoId.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) { "Invalid Hugging Face repository ID." }
+        require(fileName.matches(Regex("[A-Za-z0-9._ -]+[.]gguf", RegexOption.IGNORE_CASE))) { "Invalid GGUF filename." }
+        val source = Uri.parse(downloadUrl)
+        require(source.scheme == "https" && source.host == "huggingface.co" && source.path.orEmpty().startsWith("/" + repoId + "/resolve/")) {
+            "Only direct downloads from huggingface.co are allowed."
         }
+        val previous = hfDownloadRecords()
+        for (i in 0 until previous.length()) {
+            val item = previous.optJSONObject(i) ?: continue
+            if (item.optString("repoId") == repoId && item.optString("sourceFileName", item.optString("fileName")) == fileName &&
+                item.optString("status") in setOf("downloading", "complete")) return item.optLong("downloadId")
+        }
+        val id = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+            put(MediaStore.Downloads.RELATIVE_PATH, "Download/Root AI")
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val destination = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("Root AI could not create the model file in Downloads.")
+        val record = JSONObject().put("downloadId", id).put("repoId", repoId).put("fileName", fileName)
+            .put("sourceFileName", fileName).put("contentUri", destination.toString())
+            .put("sizeBytes", sizeBytes).put("status", "downloading").put("downloadedBytes", 0)
+            .put("totalBytes", sizeBytes).put("percent", 0).put("loaded", false).put("createdAt", id)
+        saveHfDownloadRecord(record)
+        emit("hfDownloadStarted", JSONObject(record.toString()))
+        var connection: HttpURLConnection? = null
+        try {
+            connection = URL(downloadUrl).openConnection() as HttpURLConnection
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", "RootAI-Android")
+            connection.setRequestProperty("Accept", "application/octet-stream")
+            val response = connection.responseCode
+            if (response !in 200..299) throw IllegalStateException("Hugging Face returned HTTP $response.")
+            val total = connection.getHeaderFieldLong("Content-Length", sizeBytes).coerceAtLeast(sizeBytes)
+            var downloaded = 0L
+            val outputStream = contentResolver.openOutputStream(destination, "w")
+                ?: throw IllegalStateException("Root AI could not open the download destination.")
+            outputStream.buffered(1024 * 1024).use { output ->
+                connection.inputStream.buffered(1024 * 1024).use { input ->
+                    val buffer = ByteArray(1024 * 1024)
+                    var lastUpdate = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        downloaded += count
+                        val now = System.currentTimeMillis()
+                        if (now - lastUpdate >= 500) {
+                            record.put("downloadedBytes", downloaded).put("totalBytes", total)
+                                .put("percent", if (total > 0) downloaded.toDouble() * 100.0 / total else 0.0)
+                            saveHfDownloadRecord(record)
+                            emit("hfDownloadProgress", JSONObject(record.toString()))
+                            lastUpdate = now
+                        }
+                    }
+                    output.flush()
+                }
+            }
+            require(downloaded > 0L && (sizeBytes <= 0L || downloaded >= sizeBytes * 0.98)) { "The downloaded model appears incomplete." }
+            contentResolver.update(destination, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            record.put("status", "complete").put("downloadedBytes", downloaded).put("totalBytes", downloaded).put("percent", 100.0)
+            saveHfDownloadRecord(record)
+            appendLog("INFO", "Downloaded Hugging Face model $repoId/$fileName inside Root AI")
+            emit("hfDownloadComplete", JSONObject(record.toString()))
+            return id
+        } catch (e: Exception) {
+            try { contentResolver.delete(destination, null, null) } catch (_: Exception) {}
+            record.put("status", "failed").put("reason", e.message ?: "Download failed")
+            saveHfDownloadRecord(record)
+            emit("hfDownloadFailed", JSONObject(record.toString()).put("message", e.message ?: "Hugging Face download failed"))
+            throw e
+        } finally { connection?.disconnect() }
+    }
+
+    private suspend fun loadHfDownloadedModel(id: Long) = withContext(Dispatchers.IO) {
+        require(!sending) { "Wait until the current generation finishes before loading another model." }
+        val record = findHfDownloadRecord(id) ?: throw IllegalStateException("Downloaded model record was not found.")
+        require(record.optString("status") == "complete") { "Wait for the model download to finish first." }
+        val uri = Uri.parse(record.optString("contentUri"))
+        require(uri.scheme == "content") { "The downloaded model file is no longer available." }
+        val displayName = queryDisplayName(uri) ?: record.optString("fileName")
+        require(displayName.endsWith(".gguf", true)) { "Only GGUF model files can be loaded." }
+        val beforeCopy = modelsDir.listFiles()?.map { it.canonicalPath }?.toSet() ?: emptySet()
+        importModel(uri)
+        val copy = modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf", true) && it.canonicalPath !in beforeCopy }
+            ?.maxByOrNull { it.lastModified() } ?: throw IllegalStateException("Root AI could not create an internal model copy.")
+        require(copy.length() > 8L) { "The internal model copy is incomplete." }
+        loadModel(copy.name)
+        record.put("loaded", true).put("internalName", copy.name)
+        saveHfDownloadRecord(record)
+        emit("hfModelLoaded", JSONObject(record.toString()).put("snapshot", snapshot()))
     }
 
     private suspend fun searchHuggingFace(capabilitiesJson: String): JSONObject = withContext(Dispatchers.IO) {
@@ -564,65 +608,6 @@ class MainActivity : AppCompatActivity() {
             .put("availableStorageBytes", storageFree).put("cpuCores", cpuCores)
             .put("safeModelLimitBytes", safeModelLimit)
             .put("message", if (sorted.isEmpty()) "No public GGUF file matched your choices and current memory budget." else "Best compatible public GGUF matches, ranked by Hugging Face downloads.")
-    }
-
-    private fun startHfDownload(repoId: String, fileName: String, sizeBytes: Long, downloadUrl: String): Long {
-        require(repoId.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) { "Invalid Hugging Face repository ID." }
-        require(fileName.matches(Regex("[A-Za-z0-9._ -]+[.]gguf", RegexOption.IGNORE_CASE))) { "Invalid GGUF filename." }
-        val uri = Uri.parse(downloadUrl)
-        require(uri.scheme == "https" && uri.host == "huggingface.co" && uri.path.orEmpty().startsWith("/" + repoId + "/resolve/")) {
-            "Only direct downloads from huggingface.co are allowed."
-        }
-        val existing = hfDownloadRecords()
-        for (i in 0 until existing.length()) {
-            val item = existing.optJSONObject(i) ?: continue
-            if (item.optString("repoId") == repoId && item.optString("sourceFileName", item.optString("fileName")) == fileName) {
-                val id = item.optLong("downloadId")
-                val current = queryHfDownload(id)
-                if (current != null && current.optString("status") in setOf("queued", "downloading", "paused", "complete")) {
-                    if (current.optString("status") in setOf("queued", "downloading", "paused")) monitorHfDownload(id)
-                    return id
-                }
-            }
-        }
-        val safeFile = (repoId.substringAfterLast("/") + "-" + fileName).replace(Regex("[^A-Za-z0-9._ -]"), "_")
-        val request = DownloadManager.Request(uri)
-            .setTitle(safeFile).setDescription("Downloading from Hugging Face for Root AI")
-            .setMimeType("application/octet-stream")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setAllowedOverMetered(true).setAllowedOverRoaming(false)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Root AI/" + safeFile)
-        val id = hfDownloadManager.enqueue(request)
-        val record = JSONObject().put("downloadId", id).put("repoId", repoId).put("fileName", safeFile)
-            .put("sourceFileName", fileName).put("sizeBytes", sizeBytes).put("status", "queued").put("downloadedBytes", 0)
-            .put("totalBytes", sizeBytes).put("percent", 0).put("loaded", false)
-            .put("createdAt", System.currentTimeMillis())
-        saveHfDownloadRecord(record)
-        appendLog("INFO", "Started Hugging Face model download " + repoId + "/" + safeFile)
-        emit("hfDownloadStarted", JSONObject(record.toString()))
-        monitorHfDownload(id)
-        return id
-    }
-
-    private suspend fun loadHfDownloadedModel(id: Long) = withContext(Dispatchers.IO) {
-        require(!sending) { "Wait until the current generation finishes before loading another model." }
-        val record = findHfDownloadRecord(id) ?: throw IllegalStateException("Downloaded model record was not found.")
-        val state = queryHfDownload(id) ?: throw IllegalStateException("Android Download Manager cannot find this download.")
-        require(state.optString("status") == "complete") { "Wait for the model download to finish first." }
-        val uri = hfDownloadManager.getUriForDownloadedFile(id) ?: throw IllegalStateException("The downloaded file is not available.")
-        val displayName = queryDisplayName(uri) ?: record.optString("fileName")
-        require(displayName.endsWith(".gguf", true)) { "Only GGUF model files can be loaded." }
-        val beforeCopy = modelsDir.listFiles()?.map { it.canonicalPath }?.toSet() ?: emptySet()
-        importModel(uri)
-        val internalCopy = modelsDir.listFiles()
-            ?.filter { it.isFile && it.name.endsWith(".gguf", true) && it.canonicalPath !in beforeCopy }
-            ?.maxByOrNull { it.lastModified() }
-            ?: throw IllegalStateException("Root AI could not create an internal copy of the downloaded model.")
-        require(internalCopy.length() > 8L) { "The internal model copy is empty or incomplete." }
-        loadModel(internalCopy.name)
-        record.put("loaded", true).put("internalName", internalCopy.name)
-        saveHfDownloadRecord(record)
-        emit("hfModelLoaded", JSONObject(record.toString()).put("snapshot", snapshot()))
     }
 
     private suspend fun resetConversation() {
@@ -971,8 +956,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, sizeBytes: String, downloadUrl: String, browserUrl: String) {
             scope.launch(Dispatchers.IO) {
                 try {
-                    val id = startHfDownload(repoId, fileName, sizeBytes.toLongOrNull() ?: 0L, downloadUrl)
-                    emit("hfDownloadStarted", JSONObject().put("downloadId", id).put("repoId", repoId).put("fileName", fileName))
+                    startHfDownload(repoId, fileName, sizeBytes.toLongOrNull() ?: 0L, downloadUrl)
                 } catch (e: Exception) {
                     emit("hfDownloadFailed", JSONObject().put("message", e.message ?: "Could not start download"))
                 }
@@ -995,8 +979,15 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun openDownloadedModel(downloadId: String) {
             runOnUiThread {
-                try { startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
-                catch (_: Exception) { emit("hfDownloadFailed", JSONObject().put("message", "The Downloads screen is unavailable on this device.")) }
+                val record = findHfDownloadRecord(downloadId.toLongOrNull() ?: -1L)
+                val uri = Uri.parse(record?.optString("contentUri").orEmpty())
+                try {
+                    require(record?.optString("status") == "complete" && uri.scheme == "content")
+                    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/octet-stream")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                } catch (_: Exception) {
+                    emit("hfDownloadFailed", JSONObject().put("message", "No compatible file viewer is available. The file remains in Downloads/Root AI."))
+                }
             }
         }
 
