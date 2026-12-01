@@ -413,10 +413,10 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
    };
    const remove=document.createElement('button');remove.className='danger';remove.textContent='Delete';
    remove.onclick=()=>{
-    const confirmed=window.confirm('Delete '+r.name+' from Root AI? Only the app\'s internal copy will be removed. The original file in Downloads or another folder will remain untouched.');
+    const confirmed=window.confirm('Delete '+modelName+' from Root AI? Only the app\'s internal copy will be removed. The original file in Downloads or another folder will remain untouched.');
     if(!confirmed)return;
     if(!window.RootAI?.deleteModel){modelStatus.textContent='Delete is unavailable in this app build';return}
-    remove.disabled=true;modelStatus.textContent='Deleting '+r.name+'…';window.RootAI.deleteModel(modelId)
+    remove.disabled=true;modelStatus.textContent='Deleting '+modelName+'…';window.RootAI.deleteModel(modelId)
    };
    actions.append(load,toggle,remove);card.append(actions);modelList.append(card)
   })
