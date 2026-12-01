@@ -338,6 +338,40 @@ function activeModelDisplayName(source){let snap=source&&typeof source==='object
 function refreshAssistantNameField(source){const input=document.getElementById('setting-assistant-name');if(input&&!String(settingValues.assistantName||'').trim())input.value=activeModelDisplayName(source)}
 let settingValues=settingLoad();
 function settingSave(){settingValues.motion=!settingValues.animationOn;try{localStorage.setItem('rootai-settings',JSON.stringify(settingValues))}catch(_){}try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,privateConversation:settingValues.privateConversation,memoryEnabled:settingValues.memoryEnabled,customInstructions:settingValues.customInstructions,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,textDirection:settingValues.direction,glassOpacity:settingValues.opacity,glassBlur:settingValues.blurTone,reduceMotion:!settingValues.animationOn,userName:settingValues.userName,assistantName:settingValues.assistantName,animationOn:settingValues.animationOn,logoAnimation:settingValues.logoAnimation,electricityAnimation:settingValues.electricityAnimation,flyKeyAnimation:settingValues.flyKeyAnimation,welcomeTime:settingValues.welcomeTime,fontFamily:settingValues.fontFamily,fontColor:settingValues.fontColor,fontScale:settingValues.fontScale}))}catch(_){}applyUISettings();try{window.RootAI?.setKeepScreenAwake?.(!!settingValues.awake)}catch(_){}const st=document.getElementById('settings-status');if(st)st.textContent='Preferences saved';}
+function initConnectionsSettings(){
+ const root=document.getElementById('settings-section-connections');
+ const list=root?.querySelector('.connections-category-list');
+ const detail=document.getElementById('connections-detail');
+ const title=document.getElementById('connections-detail-title');
+ const back=document.getElementById('connections-back');
+ const body=document.getElementById('connections-detail-body');
+ if(!root||!list||!detail||!title||!body)return;
+ const labels={api:'API Settings',mcp:'MCP Settings',tools:'Tools Settings',permissions:'All Permissions'};
+ const descriptions={
+  api:'API connection controls will be completed when the API service integration is implemented.',
+  mcp:'MCP server connections, discovery and configuration will be completed during MCP implementation.',
+  tools:'Local Agent tools and their individual controls will be added when the Agent and local tool modules are implemented.',
+  permissions:'The complete permission inventory and per-tool permission controls will be added alongside Agent and MCP capabilities.'
+ };
+ function showList(){detail.hidden=true;list.hidden=false}
+ function showDetail(key){
+  if(!labels[key])return;
+  title.textContent=labels[key];
+  body.replaceChildren();
+  const note=document.createElement('p');
+  note.className='connections-placeholder-note';
+  note.textContent=descriptions[key];
+  const status=document.createElement('span');
+  status.className='connections-placeholder-status';
+  status.textContent='Configuration pending implementation';
+  body.append(note,status);
+  list.hidden=true;detail.hidden=false;
+  const scroller=document.querySelector('.settings-scroll');if(scroller)scroller.scrollTop=0;
+ }
+ list.querySelectorAll('[data-connection-section]').forEach(button=>button.addEventListener('click',()=>showDetail(button.dataset.connectionSection)));
+ back?.addEventListener('click',showList);
+}
+initConnectionsSettings();
 function initSettingsSections(){
  const home=document.getElementById('settings-home');
  const detail=document.getElementById('settings-detail');
