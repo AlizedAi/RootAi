@@ -560,3 +560,30 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 textarea:focus,
 [contenteditable="true"]:focus{border-color:rgba(105,220,255,.62)!important;box-shadow:0 0 0 2px rgba(35,145,195,.13),inset 0 1px 8px rgba(0,0,0,.2)}
 #screen-chat .chat-composer textarea{background:rgba(2,10,24,.24)!important;border:1px solid rgba(125,190,235,.12)!important;border-radius:8px}
+
+
+/* UI settings controls */
+:root{--font-scale:1;--user-font-color:#F1F7FF}
+.setting-range-row{padding:10px 2px 8px;border-top:1px solid rgba(185,220,255,.12)}
+.setting-range-row:first-of-type{border-top:0}
+.setting-range-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.setting-range-heading strong{font-size:10px;font-weight:500;color:#edf8ff}
+.setting-range-heading output{font-size:10px;color:#8cecff;font-variant-numeric:tabular-nums}
+.setting-range-row input[type=range]{display:block;width:100%;max-width:none;min-width:0;margin:0;padding:0;accent-color:#58dfff;background:transparent}
+.setting-range-scale{display:flex;justify-content:space-between;margin-top:5px;font-size:8px;color:#9ebbd6}
+#setting-font-family{max-width:48%;min-width:110px}
+#setting-font-color{width:44px;min-width:44px;height:31px;padding:3px;border:1px solid rgba(170,210,245,.3);border-radius:8px;background:rgba(5,16,34,.72);color-scheme:dark}
+.setting-disabled{opacity:.36;filter:saturate(.55)}
+.setting-disabled strong,.setting-disabled small{color:rgba(190,205,220,.62)!important}
+.setting-disabled button{cursor:not-allowed}
+html.no-electricity-animation .brand-mark,html.no-electricity-animation .nav-pill,html.no-electricity-animation .dashboard-key{animation:none!important}
+@keyframes electric-pulse{0%,100%{filter:drop-shadow(0 0 4px rgba(0,145,255,.42))}50%{filter:drop-shadow(0 0 10px rgba(0,220,255,.9))}}
+html:not(.reduce-motion):not(.no-electricity-animation) .brand-mark,
+html:not(.reduce-motion):not(.no-electricity-animation) .nav-pill,
+html:not(.reduce-motion):not(.no-electricity-animation) .dashboard-key{animation:electric-pulse 2.8s ease-in-out infinite}
+html.logo-animation-off .startup-logo{animation:none!important}
+html.fly-key-animation-off .nav-pill{animation:none!important}
+#stage *:not(svg):not(path):not(input):not(textarea){color:var(--user-font-color)}
+#stage input:not([type=range]):not([type=color]),#stage textarea{color:var(--user-font-color)!important}
+#stage input[type=color]{color-scheme:dark}
+#startup-screen{color:var(--user-font-color)}
