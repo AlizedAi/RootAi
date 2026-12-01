@@ -486,7 +486,7 @@ class MainActivity : AppCompatActivity() {
         val quantRanks = listOf("Q4_K_M", "Q5_K_M", "Q4_K_S", "Q4_0", "Q3_K_M", "IQ4_XS", "Q2_K", "Q5_0")
         for ((capability, query) in queries) {
             val endpoint = "https://huggingface.co/api/models?search=" + java.net.URLEncoder.encode(query, "UTF-8") +
-                "&filter=gguf&sort=downloads&direction=-1&limit=10&expand=downloads,likes,siblings,tags"
+                "&filter=gguf&sort=downloads&direction=-1&limit=6&expand=downloads,likes,siblings,tags"
             val connection = URL(endpoint).openConnection() as HttpURLConnection
             connection.connectTimeout = 15000
             connection.readTimeout = 25000
@@ -503,6 +503,7 @@ class MainActivity : AppCompatActivity() {
                 val gatedValue = model.opt("gated")
                 val isGated = gatedValue != null && gatedValue != JSONObject.NULL && gatedValue.toString() !in setOf("false", "null")
                 if (repoId.isBlank() || isGated || model.optBoolean("disabled", false)) continue
+                if (results.containsKey(repoId)) continue
                 val tags = model.optJSONArray("tags") ?: JSONArray()
                 val tagsText = (0 until tags.length()).joinToString(" ") { tags.optString(it) }.lowercase(Locale.ROOT)
                 val repoText = (repoId + " " + tagsText).lowercase(Locale.ROOT)
