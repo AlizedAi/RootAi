@@ -351,7 +351,7 @@ function renderGeneralDeviceInfo(){
  try{
   if(!window.RootAI?.getDeviceInfo){ids.forEach(k=>set(k,'Unavailable'));return}
   const d=JSON.parse(window.RootAI.getDeviceInfo()||'{}');
-  set('ram',formatBytes(d.availableRam)+' free',formatBytes(d.totalRam)+' total');
+  set('ram',formatBytes(d.usedRam)+' used',formatBytes(d.availableRam)+' available · '+formatBytes(d.totalRam)+' total');
   set('cpu',d.cpuModel||'Unavailable',(d.cpuCores||'—')+' cores · '+(d.cpuAbi||''));
   set('gpu',d.gpuName||'Unavailable',d.gpuDetails||'Graphics details');
   set('storage',formatBytes(d.storageUsed)+' used',formatBytes(d.storageFree)+' free / '+formatBytes(d.storageTotal));
