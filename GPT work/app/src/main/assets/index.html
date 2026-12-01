@@ -101,12 +101,32 @@
      <div class="settings-detail" id="settings-detail" hidden>
       <div class="settings-detail-heading"><button class="settings-back" id="settings-back" aria-label="Back to settings categories">‹</button><h2 id="settings-section-title">General</h2></div>
       <div class="settings-section-content" id="settings-section-general">
-       <section class="settings-group"><h3>General</h3>
-        <div class="setting-row"><div><strong>Language</strong><small>App display language</small></div><select id="setting-language"><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="fa">فارسی</option></select></div>
-        <div class="setting-row"><div><strong>Text direction</strong><small>Choose left-to-right or right-to-left layout</small></div><select id="setting-direction"><option value="auto">Automatic (language)</option><option value="ltr">Left to right (LTR)</option><option value="rtl">Right to left (RTL)</option></select></div>
+       <section class="settings-group"><h3>Language</h3>
+        <div class="setting-row"><div><strong>App language</strong><small>Choose the language used throughout Root AI</small></div><select id="setting-language"><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="fa">فارسی</option></select></div>
+        <div class="setting-row"><div><strong>Text direction</strong><small>Choose automatic, left-to-right or right-to-left</small></div><select id="setting-direction"><option value="auto">Automatic (language)</option><option value="ltr">Left to right (LTR)</option><option value="rtl">Right to left (RTL)</option></select></div>
+       </section>
+       <section class="settings-group"><h3>Personalization</h3>
+        <div class="settings-profile-field"><label for="setting-user-name"><strong>Your name</strong><small>The name Root AI should use for you</small></label><div class="settings-apply-line"><input id="setting-user-name" type="text" maxlength="48" autocomplete="name" placeholder="Enter your name"><button class="setting-action" id="setting-user-name-apply">Apply</button></div></div>
+        <div class="settings-profile-field"><label for="setting-assistant-name"><strong>Assistant name</strong><small>The name every loaded model should use for itself</small></label><div class="settings-apply-line"><input id="setting-assistant-name" type="text" maxlength="48" placeholder="For example: Nova"><button class="setting-action" id="setting-assistant-name-apply">Apply</button></div></div>
+        <p class="settings-note">These names are saved on this device and supplied to each model as conversation instructions.</p>
+       </section>
+       <section class="settings-group settings-device-group"><div class="settings-device-heading"><div><h3>Device information</h3><small>Live device details relevant to Root AI performance</small></div><button class="setting-action" id="settings-device-refresh">Refresh</button></div>
+        <div class="settings-device-grid" id="settings-device-grid">
+         <div class="device-info-card"><small>Memory (RAM)</small><strong id="device-ram">Loading…</strong><span id="device-ram-sub">Available / total</span></div>
+         <div class="device-info-card"><small>Processor (CPU)</small><strong id="device-cpu">Loading…</strong><span id="device-cpu-sub">Cores</span></div>
+         <div class="device-info-card"><small>Graphics (GPU)</small><strong id="device-gpu">Loading…</strong><span id="device-gpu-sub">Graphics / compute backend</span></div>
+         <div class="device-info-card"><small>Internal storage</small><strong id="device-storage">Loading…</strong><span id="device-storage-sub">Used / free</span></div>
+         <div class="device-info-card"><small>Android</small><strong id="device-android">Loading…</strong><span id="device-android-sub">OS version</span></div>
+         <div class="device-info-card"><small>Internet connection</small><strong id="device-network">Loading…</strong><span id="device-network-sub">Connection type</span></div>
+         <div class="device-info-card"><small>Device temperature</small><strong id="device-temperature">Loading…</strong><span id="device-temperature-sub">Battery sensor reading</span></div>
+        </div>
+        <p class="settings-note">Some manufacturers restrict access to exact GPU model and CPU/GPU temperatures. Unavailable readings will be shown as such rather than guessed.</p>
+       </section>
+       <section class="settings-group">
         <div class="setting-row"><div><strong>Keep screen awake</strong><small>Prevent screen timeout while app is open</small></div><button class="setting-toggle" id="setting-awake" role="switch" aria-checked="false"></button></div>
         <div class="setting-row"><div><strong>Startup page</strong><small>Page shown when app opens</small></div><select id="setting-startup"><option value="dashboard">Dashboard</option><option value="chat">Chat</option><option value="model">Models</option><option value="server">Server</option><option value="api">API</option></select></div>
        </section>
+      </div>
       </div>
       <div class="settings-section-content" id="settings-section-ui" hidden>
        <section class="settings-group"><h3>Interface</h3>
