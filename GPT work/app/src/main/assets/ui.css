@@ -539,3 +539,24 @@ html.reduce-motion .settings-home,html.reduce-motion .settings-detail{animation:
 .device-info-card>strong{font-size:11px;line-height:1.25;color:#effaff;font-weight:600;overflow-wrap:anywhere}
 .device-info-card>span{font-size:7px;line-height:1.35;color:#85aac9;overflow-wrap:anywhere}
 @media(min-width:520px){.settings-device-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Unified dark glass treatment for every editable text field across Root AI */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+textarea,
+[contenteditable="true"]{
+  background:rgba(5,16,34,.72)!important;
+  color:#eaf6ff!important;
+  border:1px solid rgba(125,190,235,.28)!important;
+  border-radius:9px;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  caret-color:#7eeaff;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"])::placeholder,
+textarea::placeholder,
+[contenteditable="true"]:empty::before{color:rgba(177,207,232,.66)!important}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus,
+textarea:focus,
+[contenteditable="true"]:focus{border-color:rgba(105,220,255,.62)!important;box-shadow:0 0 0 2px rgba(35,145,195,.13),inset 0 1px 8px rgba(0,0,0,.2)}
+#screen-chat .chat-composer textarea{background:rgba(2,10,24,.24)!important;border:1px solid rgba(125,190,235,.12)!important;border-radius:8px}
