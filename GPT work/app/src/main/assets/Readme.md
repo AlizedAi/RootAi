@@ -225,3 +225,11 @@ The Connections category currently provides four navigation entries in this orde
 - Image-capable GGUF models may require a separate compatible multimodal projector (mmproj). The initial model downloader does not automatically fetch or configure that companion file, so an image tag alone does not guarantee that image chat is ready.
 - Only public non-gated GGUF files are suggested; gated models requiring account authentication are excluded. Review each model card and its license before downloading.
 - Source-level verification only; an Android build and device test are required before release.
+
+## Navigation icon visual refresh
+
+- Main navigation and page-header SVG icons use a coordinated luminous blue/cyan palette to match Root AI's dark blue glass interface.
+- Chat, Models, Server, API and Settings icons have distinct, low-amplitude CSS motion. The effects use transforms and glow only; no animation library or external assets are added.
+- The global Animations master switch disables all icon motion through the existing `html.reduce-motion` class. The Electricity Animation preference controls the stronger glow separately.
+- Source-level verification only; check the icon appearance and motion on an Android build, including both Animations On and Off.
+
