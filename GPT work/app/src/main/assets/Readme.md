@@ -197,3 +197,8 @@ All values persist across launches. The master Animation switch also honors the 
 - Dashboard RAM, CPU, GPU, Storage, Battery and Temperature cards show app-specific usage/readings where Android exposes them and navigate to the corresponding Resources section. General device identity/specification information is unchanged.
 
 **Verification status:** source-level checks only. Android build and physical-device validation are still required; exact GPU and per-app battery metrics depend on device/OS access.
+
+
+## Connections settings structure
+
+The Connections category currently provides four navigation entries in this order: API Settings, MCP Settings, Tools Settings, and All Permissions. Each opens a reserved detail view with a short implementation-pending notice. Detailed controls are intentionally deferred until the API integration, Agent core, MCP services and local Agent tools are implemented. No premature connection, permission-granting or tool-execution behavior is exposed in this placeholder stage.
