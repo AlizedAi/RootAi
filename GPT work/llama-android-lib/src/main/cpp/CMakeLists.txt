@@ -141,7 +141,8 @@ set(LLAMA_OPENSSL OFF CACHE BOOL "" FORCE)
 
 if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(GGML_SYSTEM_ARCH "ARM")
-    set(GGML_CPU_KLEIDIAI ON)
+    # Temporarily disable optional KleidiAI FetchContent: it is failing during CI configure.
+    set(GGML_CPU_KLEIDIAI OFF)
     set(GGML_OPENMP ON)
 elseif(ANDROID_ABI STREQUAL "x86_64")
     set(GGML_SYSTEM_ARCH "x86")
