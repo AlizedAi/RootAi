@@ -1255,23 +1255,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface fun deleteModel(name: String) {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    if (prefs.getString("activeModel", null) == name) this@MainActivity.unloadModel()
-                    val file = File(modelsDir, name)
-                    require(file.canonicalFile.parentFile == modelsDir.canonicalFile) { "Invalid model path" }
-                    require(file.exists() && file.isFile) { "Model file not found" }
-                    require(file.delete()) { "Model file could not be deleted" }
-                    val metadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
-                    metadata.remove(name)
-                    prefs.edit().putString("modelMetadata", metadata.toString()).apply()
-                    appendLog("INFO", "Deleted model $name")
-                    emit("snapshot", snapshot())
-                } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Delete failed")) }
-            }
-        }
-
         @JavascriptInterface fun sendMessage(text: String) {
             var message = text.trim()
             var history: JSONArray? = null
