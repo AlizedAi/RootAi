@@ -424,7 +424,7 @@ const stageForFontScale=document.getElementById('stage');if(stageForFontScale)fo
 if(!settingValues.savechats){chatConversations=[];chatCurrent=null;try{localStorage.removeItem('rootai-chat-history')}catch(_){}renderChat()}if(settingValues.opacity!==undefined)document.documentElement.style.setProperty('--glass-opacity',settingValues.opacity);if(settingValues.motion)document.documentElement.classList.add('reduce-motion');window.RootAI?.setKeepScreenAwake?.(!!settingValues.awake);const start=settingValues.startup;if(names.has(start)&&start!=='dashboard')show(start);}
 settingInit();applyLocale(settingValues.language);renderGeneralDeviceInfo();
 // Persist initial defaults so the native inference configuration uses the same values as the UI.
-try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,reduceMotion:settingValues.motion,userName:settingValues.userName,assistantName:settingValues.assistantName}))}catch(_){}
+try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,glassBlur:settingValues.blurTone,reduceMotion:!settingValues.animationOn,userName:settingValues.userName,assistantName:settingValues.assistantName,animationOn:settingValues.animationOn,logoAnimation:settingValues.logoAnimation,electricityAnimation:settingValues.electricityAnimation,flyKeyAnimation:settingValues.flyKeyAnimation,welcomeTime:settingValues.welcomeTime,fontFamily:settingValues.fontFamily,fontColor:settingValues.fontColor,fontScale:settingValues.fontScale}))}catch(_){}
 })();
 
 // Root AI startup sequence: permission gate, logo transfer, bottom-up reveal, and nav entrance.
@@ -466,8 +466,9 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
    button.querySelector('svg')?.style.removeProperty('transform');
   });
  }
- function animateNavigation(startDelay=0){
+ function animateNavigation(startDelay=0,durationScale=1){
   if(reducedMotion||!flyKeyAnimation||!navButtons.length){resetNav();return Promise.resolve()}
+  const scale=Math.max(.05,Math.min(1,durationScale));
   const animations=[];
   navButtons.forEach((button,index)=>{
    const icon=button.querySelector('svg');
@@ -485,7 +486,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
     {transform:'translateY(9px) scale(1.035)',opacity:1,offset:.78},
     {transform:'translateY(-3px) scale(.99)',opacity:1,offset:.9},
     {transform:'translateY(0) scale(1)',opacity:1,offset:1}
-   ],{duration:760,delay:startDelay+index*125,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
+   ],{duration:760*scale,delay:startDelay+index*125*scale,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
    fall.onfinish=()=>{button.style.opacity='1';button.style.transform='';};
    animations.push(fall.finished.catch(()=>{}));
    if(icon){
@@ -498,7 +499,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
      {transform:iconFrom,opacity:.35},
      {transform:'rotate(8deg) scale(1.12)',opacity:1,offset:.72},
      {transform:'rotate(0) scale(1)',opacity:1}
-    ],{duration:590,delay:startDelay+index*125+90,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
+    ],{duration:590*scale,delay:startDelay+index*125*scale+90*scale,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
     iconAnim.onfinish=()=>icon.style.removeProperty('transform');
     animations.push(iconAnim.finished.catch(()=>{}));
    }
@@ -555,7 +556,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
    {clipPath:'inset(100% 0 0 0)'},
    {clipPath:'inset(0 0 0 0)'}
   ],{duration:totalDuration,easing:'cubic-bezier(.22,.72,.2,1)',fill:'forwards'});
-  const navigation=animateNavigation(Math.max(0,totalDuration-1260));
+  const navigation=animateNavigation(Math.max(0,totalDuration-1260),Math.min(1,totalDuration/1260));
   await Promise.all([logoMove?logoMove.finished.catch(()=>{}):Promise.resolve(),reveal.finished.catch(()=>{}),navigation]);
   splashLogo.remove();
   brand.style.opacity='1';
