@@ -494,7 +494,9 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until modelArray.length()) {
                 val model = modelArray.optJSONObject(i) ?: continue
                 val repoId = model.optString("id")
-                if (repoId.isBlank() || model.optBoolean("gated", false) || model.optBoolean("disabled", false)) continue
+                val gatedValue = model.opt("gated")
+                val isGated = gatedValue != null && gatedValue != JSONObject.NULL && gatedValue.toString() !in setOf("false", "null")
+                if (repoId.isBlank() || isGated || model.optBoolean("disabled", false)) continue
                 val tags = model.optJSONArray("tags") ?: JSONArray()
                 val tagsText = (0 until tags.length()).joinToString(" ") { tags.optString(it) }.lowercase(Locale.ROOT)
                 val repoText = (repoId + " " + tagsText).lowercase(Locale.ROOT)
@@ -542,7 +544,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun startHfDownload(repoId: String, fileName: String, sizeBytes: Long, downloadUrl: String): Long {
         require(repoId.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) { "Invalid Hugging Face repository ID." }
-        require(fileName.endsWith(".gguf", true) && !fileName.contains("/") && !fileName.contains("\\\\")) { "Invalid GGUF filename." }
+        require(fileName.matches(Regex("[A-Za-z0-9._ -]+[.]gguf", RegexOption.IGNORE_CASE))) { "Invalid GGUF filename." }
         val uri = Uri.parse(downloadUrl)
         require(uri.scheme == "https" && uri.host == "huggingface.co" && uri.path.orEmpty().startsWith("/" + repoId + "/resolve/")) {
             "Only direct downloads from huggingface.co are allowed."
