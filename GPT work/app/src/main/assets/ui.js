@@ -284,7 +284,7 @@ document.querySelectorAll('[data-resource-target]').forEach(card=>card.addEventL
   let active='';
   let snap=source&&typeof source==='object'?(source.snapshot&&typeof source.snapshot==='object'?source.snapshot:source):null;
   if(typeof source==='string')active=source;
-  else if(snap){active=typeof snap.activeModel==='string'?snap.activeModel:'';if(!active&&typeof source.name==='string')active=source.name;}
+  else if(snap){active=typeof snap.activeModelName==='string'&&snap.activeModelName?snap.activeModelName:(typeof snap.activeModel==='string'?snap.activeModel:'');if(!active&&typeof source.name==='string')active=source.name;}
   if(chatModelLabel)chatModelLabel.textContent=active.trim()||'Chat With Model';
   refreshAssistantNameField(snap||source);
   if(snap)refreshChatToolAvailability(snap);
