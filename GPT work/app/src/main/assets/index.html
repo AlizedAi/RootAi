@@ -144,10 +144,18 @@
        </section>
       </div>
       <div class="settings-section-content" id="settings-section-chat-models" hidden>
-       <section class="settings-group"><h3>Chat &amp; Models</h3>
+       <section class="settings-group"><h3>Custom Instructions</h3>
+        <div class="settings-profile-field"><label for="setting-custom-instructions"><strong>Instructions for every model</strong><small>These instructions are sent after your name and the assistant name, before each new conversation.</small></label><textarea id="setting-custom-instructions" rows="5" maxlength="6000" placeholder="For example: Keep replies short. Explain things clearly. Remember that I prefer practical answers."></textarea></div>
+        <p class="settings-note">The model receives these instructions whenever a conversation starts. Scheduled actions, such as sending news at a specific time, still require a future automation feature.</p>
+       </section>
+       <section class="settings-group"><h3>Conversation Privacy &amp; Storage</h3>
+        <div class="setting-row"><div><strong>Save Conversations</strong><small>On: keep saved chats beyond 3 days. Off: automatically remove chats older than 3 days.</small></div><button class="setting-toggle" id="setting-savechats" role="switch" aria-checked="true"></button></div>
+        <div class="setting-row"><div><strong>Private Conversation</strong><small>Open Chat directly. Do not save messages or create memories; the temporary session is erased when the app is closed.</small></div><button class="setting-toggle" id="setting-private-conversation" role="switch" aria-checked="false"></button></div>
+        <div class="setting-row"><div><strong>Memory</strong><small>When enabled, create and retain concise summaries of important details from completed conversations. Disabled by default.</small></div><button class="setting-toggle" id="setting-memory" role="switch" aria-checked="false"></button></div>
+       </section>
+       <section class="settings-group"><h3>Chat Behavior</h3>
         <div class="setting-row"><div><strong>Stream responses</strong><small>Show model output as it is generated</small></div><button class="setting-toggle" id="setting-stream" role="switch" aria-checked="true"></button></div>
         <div class="setting-row"><div><strong>Enter to send</strong><small>Use Enter to send; Shift+Enter for newline</small></div><button class="setting-toggle" id="setting-enter" role="switch" aria-checked="true"></button></div>
-        <div class="setting-row"><div><strong>Save conversations</strong><small>Keep chats in local app storage</small></div><button class="setting-toggle" id="setting-savechats" role="switch" aria-checked="true"></button></div>
         <div class="setting-row"><div><strong>Confirm new chat</strong><small>Ask before starting a new conversation</small></div><button class="setting-toggle" id="setting-confirm" role="switch" aria-checked="false"></button></div>
         <div class="setting-row"><div><strong>Default context size</strong><small>Tokens (model-dependent)</small></div><input id="setting-context" type="number" min="512" max="32768" step="512" value="4096"></div>
         <div class="setting-row"><div><strong>Default temperature</strong><small>Creativity of responses</small></div><input id="setting-temperature" type="number" min="0" max="2" step="0.05" value="0.7"></div>
