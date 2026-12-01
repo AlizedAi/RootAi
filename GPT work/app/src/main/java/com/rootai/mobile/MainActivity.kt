@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
             addJavascriptInterface(RootBridge(), "RootAI")
         }
         setContentView(webView)
-        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         webView.loadUrl("file:///android_asset/index.html")
         appendLog("INFO", "Application started")
         appendLog("INFO", "Main activity created; WebView initialized")
