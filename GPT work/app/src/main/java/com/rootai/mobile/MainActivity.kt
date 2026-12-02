@@ -910,7 +910,13 @@ class MainActivity : AppCompatActivity() {
                 val imported = importModel(Uri.parse(uriString))
                 if (imported) {
                     val projectorUri = downloaded.optString("projectorUri")
-                    if (projectorUri.isNotBlank()) importProjector(Uri.parse(projectorUri))
+                    if (projectorUri.isNotBlank()) {
+                        importProjector(Uri.parse(projectorUri))
+                    } else {
+                        prefs.edit().remove("projectorPath").remove("projectorName")
+                            .remove("multimodalProbe").remove("multimodalProbeModel")
+                            .remove("multimodalProbeProjector").apply()
+                    }
                     emit("hfDownloadedModelLoaded", JSONObject()
                         .put("name", downloaded.optString("name"))
                         .put("projectorLoaded", projectorUri.isNotBlank())
