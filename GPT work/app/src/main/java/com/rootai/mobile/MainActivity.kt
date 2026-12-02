@@ -615,7 +615,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun importProjector(uri: Uri) {
+    private suspend fun importProjector(uri: Uri): Boolean {
         try {
             val displayName = queryDisplayName(uri) ?: "mmproj.gguf"
             require(displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
@@ -634,9 +634,11 @@ class MainActivity : AppCompatActivity() {
                 .remove("multimodalProbeModel").remove("multimodalProbeProjector").apply()
             appendLog("INFO", "Imported multimodal projector ${target.name} (${target.length()} bytes)")
             emit("projectorImported", snapshot())
+            return true
         } catch (e: Exception) {
             appendLog("ERROR", "Projector import failed: ${e.message}")
             emit("error", JSONObject().put("message", e.message ?: "Projector import failed"))
+            return false
         }
     }
 
@@ -910,16 +912,17 @@ class MainActivity : AppCompatActivity() {
                 val imported = importModel(Uri.parse(uriString))
                 if (imported) {
                     val projectorUri = downloaded.optString("projectorUri")
-                    if (projectorUri.isNotBlank()) {
+                    val projectorLoaded = if (projectorUri.isNotBlank()) {
                         importProjector(Uri.parse(projectorUri))
                     } else {
                         prefs.edit().remove("projectorPath").remove("projectorName")
                             .remove("multimodalProbe").remove("multimodalProbeModel")
                             .remove("multimodalProbeProjector").apply()
+                        false
                     }
                     emit("hfDownloadedModelLoaded", JSONObject()
                         .put("name", downloaded.optString("name"))
-                        .put("projectorLoaded", projectorUri.isNotBlank())
+                        .put("projectorLoaded", projectorLoaded)
                         .put("snapshot", snapshot()))
                 }
             }
