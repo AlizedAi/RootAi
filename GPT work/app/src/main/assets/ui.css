@@ -342,3 +342,42 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .setting-action{margin:2px 4px 3px 0;min-height:29px;cursor:pointer}
 .setting-action.danger{border-color:rgba(255,112,135,.45);color:#ffd4dd;background:rgba(140,32,55,.24)}
 [dir=rtl] .setting-value{text-align:left}
+
+
+/* Samsung One UI-inspired Settings navigation and focused subpages */
+.settings-frame{overflow:hidden}
+.settings-scroll{position:absolute;inset:0;padding:0;overflow:hidden}
+.settings-home,.settings-detail{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:13px 11px 22px}
+.settings-home-intro{padding:3px 5px 13px}
+.settings-home-intro small{display:block;color:#78dcff;font-size:9px;font-weight:700;letter-spacing:1.8px;margin-bottom:5px}
+.settings-home-intro h2{margin:0;color:#f0f8ff;font-size:22px;font-weight:600;letter-spacing:-.3px}
+.settings-home-intro p{margin:4px 0 0;color:#a9c7e2;font-size:10px}
+.settings-category-list{display:flex;flex-direction:column}
+.settings-category{width:100%;min-height:62px;display:flex;align-items:center;gap:11px;padding:8px 5px;border:0;border-bottom:1px solid rgba(180,215,250,.14);background:transparent;color:inherit;text-align:left;cursor:pointer}
+.settings-category:active{background:rgba(95,165,230,.12)}
+.settings-category-icon{width:37px;height:37px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,rgba(74,169,255,.28),rgba(40,112,202,.13));border:1px solid rgba(112,202,255,.22);color:#83dfff;font-size:19px;line-height:1}
+.settings-category-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.settings-category-copy strong{font-size:11px;font-weight:600;color:#edf7ff}
+.settings-category-copy small{font-size:8.5px;line-height:1.35;color:#a8c6e2}
+.settings-chevron{font-size:24px;line-height:1;color:#83b9e8;padding:0 5px}
+.settings-detail{padding:0 10px 22px}
+.settings-detail-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -1px 9px;padding:10px 2px 11px;background:linear-gradient(180deg,rgba(5,20,43,.97),rgba(5,20,43,.88));border-bottom:1px solid rgba(170,215,255,.15);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.settings-back{width:32px;height:32px;flex:none;border:1px solid rgba(120,195,255,.22);border-radius:50%;background:rgba(75,145,215,.15);color:#9fe6ff;font-size:25px;line-height:1;cursor:pointer}
+.settings-detail-head h2{margin:0;color:#f0f8ff;font-size:15px;font-weight:600}
+.settings-detail-head p{margin:3px 0 0;color:#a7c7e4;font-size:8.5px}
+.settings-detail-content{padding:0 2px 16px}
+.settings-detail-group{border:0;border-radius:0;padding:0;margin:0;background:transparent}
+.settings-detail-group .setting-row{min-height:49px;padding:9px 3px;border-top:1px solid rgba(180,215,250,.13);gap:8px}
+.settings-detail-group .setting-row:first-child{border-top:0}
+.settings-detail-group .setting-row strong{font-size:10px;font-weight:500}
+.settings-detail-group .setting-row small{font-size:8.5px}
+.settings-detail-group .setting-row select,.settings-detail-group .setting-row input,.settings-detail-group .setting-row textarea{font-size:9px}
+.settings-detail-group .settings-note{padding:12px 3px;color:#b1cce5;font-size:9px;line-height:1.55}
+.settings-detail-group .setting-action{margin:5px 3px 9px;min-height:32px}
+.settings-detail-group .setting-stack{display:block;padding-top:12px}
+.settings-detail-group .setting-stack textarea{max-width:100%;width:100%}
+.settings-detail[hidden],.settings-home[hidden]{display:none}
+#settings-status{padding:8px 3px;text-align:center;font-size:9px;color:#8cecff;min-height:18px}
+.rtl-layout .settings-home,.rtl-layout .settings-detail,.rtl-layout .settings-category{text-align:right;direction:rtl}
+.rtl-layout .settings-chevron{transform:rotate(180deg)}
+.rtl-layout .settings-detail-group .setting-value{text-align:left}
