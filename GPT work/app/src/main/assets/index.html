@@ -293,8 +293,8 @@
      <section class="model-download-section" aria-label="Model Download">
       <div class="download-section-heading"><span class="models-eyebrow">HUGGING FACE</span><h2>Model Download</h2><p>Find GGUF models that match your needs and device.</p></div>
       <div class="model-capabilities">
-       <div class="model-capabilities-title">Model Capabilities</div>
-       <div class="model-capability-grid">
+       <button id="model-capabilities-toggle" class="model-capabilities-toggle" type="button" aria-expanded="false">Model Capabilities <span>⌄</span></button>
+       <div id="model-capability-options" class="model-capability-grid" hidden>
         <label class="model-capability"><input id="model-cap-image" type="checkbox" value="Image"><span>Image</span></label>
         <label class="model-capability"><input id="model-cap-text" type="checkbox" value="Text" checked><span>Text</span></label>
         <label class="model-capability"><input id="model-cap-coding" type="checkbox" value="Coding"><span>Coding</span></label>
