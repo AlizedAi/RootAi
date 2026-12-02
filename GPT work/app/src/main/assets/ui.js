@@ -248,9 +248,11 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  document.getElementById('models-open-downloads')?.addEventListener('click',()=>window.RootAI?.openHfDownloadsFolder?.());
 
  document.getElementById('models-import')?.addEventListener('click',()=>window.RootAI?.pickModel());document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});renderModels();
- // Grow chat input to five lines, then scroll inside.
+ // Grow the restored Conversations bar into a five-line composer.
  const chatScreen=document.getElementById('screen-chat');
+ const chatPanel=chatScreen?.querySelector('.chat-panel');
  const chatComposer=document.getElementById('conversation-bar');
+ let chatViewportBaseHeight=window.innerHeight;
  function resizeChatInput(){
   if(!chatInput)return;
   chatInput.style.height='auto';
@@ -263,16 +265,27 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
  chatInput?.addEventListener('input',resizeChatInput);
  window.addEventListener('resize',resizeChatInput);
  resizeChatInput();
- // Keep the entire composer above the visible keyboard area.
+ // Fit the chat panel to the actual visible viewport bottom. This supports
+ // both Android adjustResize and WebView visual-viewport overlay behavior.
  function syncChatViewport(){
-  if(!chatScreen)return;
+  if(!chatScreen||!chatPanel)return;
   const vv=window.visualViewport;
-  const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
-  chatScreen.style.setProperty('--keyboard-chat-bottom',kb+'px');
-  chatScreen.classList.toggle('keyboard-open',kb>100);
+  const layoutHeight=window.innerHeight;
+  const visibleBottom=vv?Math.min(layoutHeight,vv.offsetTop+vv.height):layoutHeight;
+  const visibleHeight=vv?vv.height:layoutHeight;
+  const focused=chatInput===document.activeElement;
+  const keyboardOpen=focused&&(chatViewportBaseHeight-visibleHeight>100||layoutHeight-visibleBottom>100);
+  if(!keyboardOpen)chatViewportBaseHeight=layoutHeight;
+  const obstruction=keyboardOpen?Math.max(0,layoutHeight-visibleBottom):0;
+  chatScreen.style.setProperty('--chat-keyboard-obstruction',obstruction+'px');
+  chatScreen.classList.toggle('keyboard-open',keyboardOpen);
   resizeChatInput();
  }
- if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport)}window.addEventListener('resize',syncChatViewport);syncChatViewport();
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport)}
+ window.addEventListener('resize',syncChatViewport);
+ chatInput?.addEventListener('focus',()=>{chatViewportBaseHeight=Math.max(chatViewportBaseHeight,window.innerHeight);syncChatViewport()});
+ chatInput?.addEventListener('blur',()=>{chatScreen?.classList.remove('keyboard-open');chatScreen?.style.setProperty('--chat-keyboard-obstruction','0px');chatViewportBaseHeight=window.innerHeight});
+ syncChatViewport();
 
  // Complete diagnostics viewer and selection popup.
  const logBox=document.getElementById('log-entries'),logCount=document.getElementById('log-count'),logPopup=document.getElementById('log-selection-tools');
