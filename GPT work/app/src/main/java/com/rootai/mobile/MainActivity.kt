@@ -1082,7 +1082,7 @@ class MainActivity : AppCompatActivity() {
                                     for (index in 0 until minOf(renderer.pageCount, 5)) {
                                         val page = renderer.openPage(index)
                                         try {
-                                            val scale = minOf(1f, 1200f / page.width.toFloat())
+                                            val scale = minOf(1f, 1200f / page.width.toFloat(), 1600f / page.height.toFloat())
                                             val width = (page.width * scale).toInt().coerceAtLeast(1)
                                             val height = (page.height * scale).toInt().coerceAtLeast(1)
                                             val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
@@ -1134,9 +1134,16 @@ class MainActivity : AppCompatActivity() {
                                 val frameTimes = listOf(0.1, 0.33, 0.66, 0.9).map { (durationMs * it).toLong() * 1000L }
                                 frameTimes.mapNotNull { timeUs ->
                                     retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { bitmap ->
+                                        val scaled = if (bitmap.width > 1280) {
+                                            android.graphics.Bitmap.createScaledBitmap(
+                                                bitmap, 1280,
+                                                (bitmap.height * (1280f / bitmap.width)).toInt().coerceAtLeast(1),
+                                                true
+                                            ).also { bitmap.recycle() }
+                                        } else bitmap
                                         val stream = java.io.ByteArrayOutputStream()
-                                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, stream)
-                                        bitmap.recycle()
+                                        scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, stream)
+                                        scaled.recycle()
                                         stream.toByteArray()
                                     }
                                 }.also { require(it.isNotEmpty()) { "No readable frames were found in this video." } }
