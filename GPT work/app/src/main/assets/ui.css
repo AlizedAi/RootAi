@@ -465,3 +465,8 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-chat.keyboard-open .chat-attachment-menu{
   bottom:calc(var(--chat-composer-height,76px) + 18px + var(--keyboard-chat-bottom,0px));
 }
+
+
+/* Apply is reserved for UI & Appearance settings only. */
+#screen-setting .settings-apply-bar{display:none}
+#screen-setting.ui-settings-active .settings-apply-bar{display:flex}
