@@ -318,3 +318,27 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 #brand-mark{opacity:1}
 #startup-screen.startup-finished{display:none}
 html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animation:none!important;transition:none!important}
+
+/* Root AI settings page */
+.settings-scroll{padding:12px 10px 24px}
+.settings-intro{padding:4px 4px 12px}
+.settings-intro h2{font-size:19px;letter-spacing:.2px}
+.settings-intro p{font-size:10px}
+.settings-group{padding:9px;margin-bottom:11px;background:linear-gradient(145deg,rgba(8,31,65,.52),rgba(7,22,48,.28));border-color:rgba(112,190,255,.25)}
+.settings-group h3{font-size:12px;letter-spacing:.35px}
+.setting-row{min-height:45px;gap:6px}
+.setting-row strong{font-size:10px}
+.setting-row small{font-size:8px}
+.setting-row select,.setting-row input,.setting-row textarea{max-width:48%;min-width:82px;font-size:9px}
+.setting-row input[type=range]{min-width:76px;padding:0;accent-color:#36cfff}
+.setting-row input[type=color]{width:42px;min-width:42px;height:28px;padding:2px}
+.setting-row input[type=text],.setting-row input[type=number]{padding:6px 7px}
+.setting-row textarea{width:100%;max-width:100%;resize:vertical;border:1px solid rgba(170,210,245,.28);border-radius:8px;padding:8px;background:rgba(4,20,45,.8);color:#eaf8ff;font:10px var(--ui-font)}
+.setting-stack{display:block}
+.setting-stack label{display:block;margin-bottom:7px}
+.setting-stack textarea{display:block}
+.setting-value{max-width:48%;font-size:9px;color:#bcecff;text-align:right;overflow-wrap:anywhere}
+.settings-note{font-size:9px;line-height:1.55;color:#b1cce5;padding:3px 2px 8px}
+.setting-action{margin:2px 4px 3px 0;min-height:29px;cursor:pointer}
+.setting-action.danger{border-color:rgba(255,112,135,.45);color:#ffd4dd;background:rgba(140,32,55,.24)}
+[dir=rtl] .setting-value{text-align:left}
