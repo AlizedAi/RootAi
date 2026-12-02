@@ -406,11 +406,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
  const navButtons=[...(dashboard?.querySelectorAll('.side-nav .nav-pill')||[])];
  let permissionFinished=false;
  let startupFinished=false;
- let reducedMotion=false;
- try{
-  const saved=JSON.parse(localStorage.getItem('rootai-settings')||'{}');
-  reducedMotion=!saved.motion;
- }catch(_){}
+ const reducedMotion=settingValues.motion===false;
  const setStatus=value=>{if(status)status.textContent=value};
  function showAboutDashboard(){
   if(window.RootAiUI?.show)window.RootAiUI.show('dashboard');
@@ -429,100 +425,115 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
    button.querySelector('svg')?.style.removeProperty('transform');
   });
  }
- function animateNavigation(){
-  if(reducedMotion||!settingValues.flyAnimation||!navButtons.length){resetNav();return Promise.resolve()}
-  const flyDuration=Math.max(500,Math.min(2500,Number(settingValues.flyAnimationTime||1.25)*1000));
+ function finishStartupScreen(){
+  // This is the fail-safe exit: the app must never remain behind a black overlay.
+  try{if(splash){splash.classList.add('startup-finished');splash.style.display='none';splash.style.pointerEvents='none'}}catch(_){}
+  try{if(splashLogo?.isConnected)splashLogo.remove()}catch(_){}
+  try{if(brand)brand.style.opacity='1'}catch(_){}
+  resetNav();
+ }
+ async function animateNavigation(){
+  if(reducedMotion||!settingValues.flyAnimation||!navButtons.length){resetNav();return}
+  const rawDuration=Number(settingValues.flyAnimationTime);
+  const flyDuration=Math.max(500,Math.min(2500,Number.isFinite(rawDuration)?rawDuration:1.25)*1000);
   const animations=[];
-  navButtons.forEach((button,index)=>{
-   const icon=button.querySelector('svg');
-   const from=[ 
-    'translateY(-105vh) scale(.92)',
-    'translateY(-105vh) rotate(-13deg) scale(.9)',
-    'translateY(-105vh) translateX(-8px) scale(.9)',
-    'translateY(-105vh) rotate(18deg) scale(.86)',
-    'translateY(-105vh) rotate(-22deg) scale(.9)'
-   ][index]||'translateY(-105vh) scale(.9)';
-   button.style.opacity='0';
-   button.style.transform=from;
-   const fall=button.animate([
-    {transform:from,opacity:0,offset:0},
-    {transform:'translateY(9px) scale(1.035)',opacity:1,offset:.78},
-    {transform:'translateY(-3px) scale(.99)',opacity:1,offset:.9},
-    {transform:'translateY(0) scale(1)',opacity:1,offset:1}
-   ],{duration:flyDuration,delay:index*125,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
-   fall.onfinish=()=>{button.style.opacity='1';button.style.transform='';};
-   animations.push(fall.finished.catch(()=>{}));
-   if(icon){
-    const iconFrom=[
-     'rotate(-28deg) scale(.55)','rotate(38deg) scale(.55)',
-     'translateX(-9px) scale(.65)','rotate(-55deg) scale(.55)',
-     'rotate(75deg) scale(.55)'
-    ][index]||'scale(.6)';
-    const iconAnim=icon.animate([
-     {transform:iconFrom,opacity:.35},
-     {transform:'rotate(8deg) scale(1.12)',opacity:1,offset:.72},
-     {transform:'rotate(0) scale(1)',opacity:1}
-    ],{duration:flyDuration,delay:index*125+90,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
-    iconAnim.onfinish=()=>icon.style.removeProperty('transform');
-    animations.push(iconAnim.finished.catch(()=>{}));
-   }
-  });
-  return Promise.all(animations);
+  try{
+   navButtons.forEach((button,index)=>{
+    const icon=button.querySelector('svg');
+    const from=[
+     'translateY(-105vh) scale(.92)',
+     'translateY(-105vh) rotate(-13deg) scale(.9)',
+     'translateY(-105vh) translateX(-8px) scale(.9)',
+     'translateY(-105vh) rotate(18deg) scale(.86)',
+     'translateY(-105vh) rotate(-22deg) scale(.9)'
+    ][index]||'translateY(-105vh) scale(.9)';
+    button.style.opacity='0';
+    button.style.transform=from;
+    const fall=button.animate([
+     {transform:from,opacity:0,offset:0},
+     {transform:'translateY(9px) scale(1.035)',opacity:1,offset:.78},
+     {transform:'translateY(-3px) scale(.99)',opacity:1,offset:.9},
+     {transform:'translateY(0) scale(1)',opacity:1,offset:1}
+    ],{duration:flyDuration,delay:index*125,easing:'cubic-bezier(.18,.82,.28,1.18)',fill:'forwards'});
+    fall.onfinish=()=>{button.style.opacity='1';button.style.transform=''};
+    animations.push(fall.finished.catch(()=>{}));
+    if(icon){
+     const iconFrom=[
+      'rotate(-28deg) scale(.55)','rotate(38deg) scale(.55)',
+      'translateX(-9px) scale(.65)','rotate(-55deg) scale(.55)',
+      'rotate(75deg) scale(.55)'
+     ][index]||'scale(.6)';
+     const iconAnim=icon.animate([
+      {transform:iconFrom,opacity:.35},
+      {transform:'rotate(8deg) scale(1.12)',opacity:1,offset:.72},
+      {transform:'rotate(0) scale(1)',opacity:1}
+     ],{duration:flyDuration,delay:index*125+90,easing:'cubic-bezier(.2,.8,.25,1.15)',fill:'forwards'});
+     iconAnim.onfinish=()=>icon.style.removeProperty('transform');
+     animations.push(iconAnim.finished.catch(()=>{}));
+    }
+   });
+   await Promise.all(animations);
+  }catch(error){
+   console.warn('Root AI Fly Key animation skipped:',error);
+  }finally{
+   resetNav();
+  }
  }
  async function runStartupAnimation(){
   if(startupFinished)return;
   startupFinished=true;
   showAboutDashboard();
-  if(!splash){resetNav();return}
-  if(reducedMotion||!splashLogo||!brand){
-   resetNav();
-   splash.remove();
-   return;
+  try{
+   if(!splash||reducedMotion||!splashLogo||!brand)return;
+   const source=splashLogo.getBoundingClientRect();
+   const target=brand.getBoundingClientRect();
+   if(!source.width||!source.height||!target.width||!target.height)return;
+   const rawDuration=Number(settingValues.welcomeTime);
+   const startupDuration=Math.max(1000,Math.min(5000,Number.isFinite(rawDuration)?rawDuration:2.5)*1000);
+   brand.style.opacity='0';
+   splashLogo.style.position='fixed';
+   splashLogo.style.left=source.left+'px';
+   splashLogo.style.top=source.top+'px';
+   splashLogo.style.width=source.width+'px';
+   splashLogo.style.height=source.height+'px';
+   splashLogo.style.margin='0';
+   splashLogo.style.zIndex='10002';
+   splashLogo.style.transformOrigin='top left';
+   splashLogo.style.pointerEvents='none';
+   document.body.appendChild(splashLogo);
+   const animations=[];
+   if(splashContent){
+    [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
+     animations.push(node.animate(
+      [{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
+      {duration:startupDuration,easing:'ease-out',fill:'forwards'}
+     ).finished.catch(()=>{}));
+    });
+   }
+   animations.push(splashLogo.animate([
+    {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
+    {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
+   ],{duration:startupDuration,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'}).finished.catch(()=>{}));
+   // Fade the full black splash; no vertical collapse or clip-path dependency.
+   animations.push(splash.animate([{opacity:1},{opacity:0}],
+    {duration:startupDuration,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{}));
+   // A bounded wait prevents a broken/cancelled Web Animation from trapping startup.
+   await Promise.race([
+    Promise.all(animations),
+    new Promise(resolve=>window.setTimeout(resolve,startupDuration+1200))
+   ]);
+  }catch(error){
+   console.warn('Root AI welcome animation skipped:',error);
+  }finally{
+   finishStartupScreen();
   }
-  const source=splashLogo.getBoundingClientRect();
-  const target=brand.getBoundingClientRect();
-  if(!source.width||!source.height||!target.width||!target.height){
-   resetNav();splash.remove();return;
-  }
-  const startupDuration=Math.max(1000,Math.min(5000,Number(settingValues.welcomeTime||2.5)*1000));
-  brand.style.opacity='0';
-  if(splashContent){
-   [...splashContent.children].filter(node=>node!==splashLogo).forEach(node=>{
-    node.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px)'}],
-     {duration:startupDuration,easing:'ease-out',fill:'forwards'});
-   });
-  }
-  splashLogo.style.position='fixed';
-  splashLogo.style.left=source.left+'px';
-  splashLogo.style.top=source.top+'px';
-  splashLogo.style.width=source.width+'px';
-  splashLogo.style.height=source.height+'px';
-  splashLogo.style.margin='0';
-  splashLogo.style.zIndex='10002';
-  splashLogo.style.transformOrigin='top left';
-  splashLogo.style.pointerEvents='none';
-  document.body.appendChild(splashLogo);
-  const logoMove=splashLogo.animate([
-   {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
-   {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
-  ],{duration:startupDuration,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'});
-  // Fade the full black splash away in sync with the logo transfer.
-  // Keep the overlay full-screen; do not use clip-path or vertical movement.
-  const fadeSplash=splash.animate([
-   {opacity:1},
-   {opacity:0}
-  ],{duration:startupDuration,easing:'ease-in-out',fill:'forwards'});
-  await Promise.all([logoMove.finished.catch(()=>{}),fadeSplash.finished.catch(()=>{})]);
-  splashLogo.remove();
-  brand.style.opacity='1';
-  splash.remove();
-  await animateNavigation();
+  // Fly Key is a separate, optional phase; it can never hold the splash screen open.
+  try{await animateNavigation()}catch(error){console.warn('Root AI navigation animation skipped:',error);resetNav()}
  }
  function finishPermissionFlow(message){
   if(permissionFinished)return;
   permissionFinished=true;
   if(message)setStatus(message);
-  // Let the permission result remain readable briefly before the visual transition.
   window.setTimeout(runStartupAnimation,420);
  }
  const previous=window.RootApp&&window.RootApp.onNativeEvent;
@@ -547,6 +558,8 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
    }
    if(window.RootAI?.requestStartupPermissions){
     window.RootAI.requestStartupPermissions();
+    // If Android never returns a permission callback, continue instead of staying black forever.
+    window.setTimeout(()=>finishPermissionFlow('Continuing without optional microphone access'),15000);
    }else{
     setStatus('Continuing without optional microphone access');
     finishPermissionFlow();
