@@ -381,3 +381,14 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .rtl-layout .settings-home,.rtl-layout .settings-detail,.rtl-layout .settings-category{text-align:right;direction:rtl}
 .rtl-layout .settings-chevron{transform:rotate(180deg)}
 .rtl-layout .settings-detail-group .setting-value{text-align:left}
+
+
+/* Settings Apply action: fixed footer with independently scrolling settings content. */
+#screen-setting .settings-frame{position:relative;overflow:hidden}
+#screen-setting .settings-scroll{inset:0 0 64px;padding-bottom:14px}
+#screen-setting .settings-apply-bar{position:absolute;z-index:5;left:10px;right:10px;bottom:9px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 7px 5px 11px;border:1px solid rgba(115,205,255,.25);border-radius:13px;background:rgba(3,17,39,.94);backdrop-filter:blur(14px);box-shadow:0 5px 18px rgba(0,0,0,.24)}
+#screen-setting #settings-status{flex:1;min-width:0;padding:3px;text-align:start;font-size:9px;color:#a9c9e5;min-height:0}
+#screen-setting #settings-status.pending{color:#ffd98b}
+#screen-setting .settings-apply-button{min-width:82px;min-height:34px;padding:7px 16px;border:1px solid rgba(105,225,255,.75);border-radius:10px;background:linear-gradient(135deg,rgba(0,150,255,.48),rgba(0,225,255,.22));color:#effcff;font:600 11px var(--ui-font);letter-spacing:.2px;box-shadow:0 0 12px rgba(0,170,255,.14)}
+#screen-setting .settings-apply-button:active{transform:scale(.97)}
+#screen-setting .settings-apply-button:disabled{opacity:.42;box-shadow:none}
