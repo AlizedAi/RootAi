@@ -683,6 +683,8 @@ class MainActivity : AppCompatActivity() {
 
          @JavascriptInterface fun setKeepScreenAwake(enabled: Boolean) { runOnUiThread { if(enabled) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }; appendLog("INFO", "Keep screen awake ${if(enabled) "enabled" else "disabled"}") }
 
+        @JavascriptInterface fun exitApp() { runOnUiThread { finishAndRemoveTask() } }
+
         @JavascriptInterface fun saveSettings(json: String) {
             try {
                 val value = JSONObject(json)
