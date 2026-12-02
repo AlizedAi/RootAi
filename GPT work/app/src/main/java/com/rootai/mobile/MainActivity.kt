@@ -268,7 +268,7 @@ class MainActivity : AppCompatActivity() {
         val availableStorage = device.optLong("availableStorage")
         val cpuCores = device.optInt("cpuCores", 1)
         val queryTerms = linkedSetOf<String>()
-        if (capabilities.any { it.equals("Image", true) }) queryTerms.add("vision")
+        if (capabilities.any { it.equals("Image", true) }) { queryTerms.add("vision"); queryTerms.add("llava"); queryTerms.add("vl") }
         if (capabilities.any { it.equals("Coding", true) }) queryTerms.add("coder")
         if (capabilities.any { it.equals("Assistant", true) }) queryTerms.add("instruct")
         if (capabilities.any { it.equals("Chat", true) }) queryTerms.add("chat")
@@ -351,8 +351,8 @@ class MainActivity : AppCompatActivity() {
                     if (rank < 20) files.add(QuantFile(name, size, quant, rank))
                 }
                 val selectedFile = files.sortedWith(compareBy<QuantFile> { it.rank }.thenBy { it.size }).firstOrNull() ?: continue
-                val estimatedRam = (selectedFile.size * 1.3).toLong()
-                val fitsRam = availableRam > 0L && estimatedRam <= (availableRam * 0.72).toLong()
+                val estimatedRam = (selectedFile.size * 1.2).toLong()
+                val fitsRam = availableRam > 0L && estimatedRam <= (availableRam * 0.82).toLong()
                 val fitsStorage = availableStorage > 0L && selectedFile.size <= (availableStorage * 0.85).toLong()
                 val cpuSuitable = cpuCores >= 6 || selectedFile.size <= 2L * 1024L * 1024L * 1024L
                 val downloads = detail.optLong("downloads", item.optLong("downloads", 0L))
