@@ -271,3 +271,10 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - دکمه‌های ارسال، میکروفون و پیوست در همان نوار حفظ شدند؛ ورودی متن تا پنج خط رشد می‌کند و سپس داخل خودش اسکرول می‌شود.
 - محاسبه موقعیت کیبورد اصلاح شد: پنل چت تا لبه قابل‌مشاهده بالای کیبورد امتداد پیدا می‌کند. این روش هم حالت Android adjustResize و هم حالت visual viewport را پوشش می‌دهد و از جابه‌جایی بر اساس ارتفاع کامل کیبورد جلوگیری می‌کند.
 - بررسی انجام‌شده: صحت نحوی JavaScript. ساخت APK و تست روی گوشی هنوز انجام نشده است.
+
+
+## Chat composer input controls
+- The send key displays `>` and invokes the existing chat send action.
+- The microphone key now requests Android RECORD_AUDIO permission when needed and starts speech recognition directly; it no longer depends on the separate Microphone option toggle.
+- The `+` menu routes Image, Video and File selections to Android document pickers. Images use the multimodal image path, videos are sampled into frames for multimodal input, PDFs are rendered as page images, and text/JSON/XML/RTF files are passed as text.
+- Image/video/PDF processing requires a compatible loaded multimodal model and projector. Text document input requires a loaded model. Text files are limited to 1 MB; up to five PDF pages and four video frames are sampled.
