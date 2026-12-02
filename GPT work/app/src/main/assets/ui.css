@@ -401,3 +401,67 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
   width:65.83%;
   height:66.1%;
 }
+
+/* ChatGPT-style floating message composer: rounded, inset and self-contained. */
+#screen-chat .conversation-bar.chat-composer{
+  left:3%;
+  right:3%;
+  bottom:8px;
+  width:auto;
+  height:auto;
+  min-height:58px;
+  max-height:112px;
+  box-sizing:border-box;
+  padding:7px 9px;
+  border:1px solid rgba(190,220,255,.42);
+  border-radius:25px;
+  background:rgba(13,32,58,.92);
+  box-shadow:0 4px 18px rgba(0,0,0,.24),inset 0 1px 2px rgba(255,255,255,.08);
+  align-items:center;
+  gap:7px;
+}
+#screen-chat .conversation-bar.chat-composer #chat-input{
+  flex:1;
+  width:0;
+  min-width:0;
+  min-height:40px;
+  max-height:94px;
+  padding:9px 5px;
+  border:0;
+  outline:0;
+  border-radius:18px;
+  background:transparent;
+  box-shadow:none;
+  color:#f1f7ff;
+  font-size:14px;
+  line-height:1.4;
+}
+#screen-chat .conversation-bar.chat-composer>button{
+  flex:none;
+  width:36px;
+  min-width:36px;
+  height:36px;
+  border:0;
+  border-radius:50%;
+  background:rgba(112,164,218,.16);
+  color:#eaf6ff;
+}
+#screen-chat .conversation-bar.chat-composer #chat-send{
+  background:rgba(55,210,165,.16);
+  color:#8dffce;
+}
+#screen-chat .chat-messages{
+  bottom:calc(var(--chat-composer-height,76px) + 24px);
+}
+#screen-chat .chat-attachment-menu{
+  bottom:calc(var(--chat-composer-height,76px) + 18px);
+}
+#screen-chat.keyboard-open .conversation-bar.chat-composer{
+  bottom:calc(var(--keyboard-chat-bottom,0px) + 8px);
+}
+#screen-chat.keyboard-open .chat-messages{
+  bottom:calc(var(--chat-composer-height,76px) + 24px + var(--keyboard-chat-bottom,0px));
+}
+#screen-chat.keyboard-open .chat-attachment-menu{
+  bottom:calc(var(--chat-composer-height,76px) + 18px + var(--keyboard-chat-bottom,0px));
+}
