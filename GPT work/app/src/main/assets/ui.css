@@ -477,3 +477,6 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-setting .setting-row input.setting-range::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#79e5ff;border:2px solid #e8fbff;box-shadow:0 0 8px rgba(80,210,255,.55)}
 #screen-setting .setting-row input.setting-range::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#79e5ff;border:2px solid #e8fbff;box-shadow:0 0 8px rgba(80,210,255,.55)}
 #screen-setting .setting-range-control output{width:34px;text-align:right;color:#dff8ff;font-size:9px;font-variant-numeric:tabular-nums}
+
+/* Fly Key duration control shares the compact appearance-settings slider. */
+#screen-setting .setting-row input#setting-fly-animation-time{accent-color:#68dfff}
