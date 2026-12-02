@@ -527,6 +527,7 @@ class MainActivity : AppCompatActivity() {
         fileName: String,
         revision: String,
         projectorFileName: String,
+        mainSize: Long,
         projectorSize: Long
     ) {
         if (modelDownloadJob?.isActive == true) {
@@ -547,7 +548,7 @@ class MainActivity : AppCompatActivity() {
                     require(projectorFileName.substringAfterLast('/').lowercase(Locale.ROOT).startsWith("mmproj") &&
                         projectorFileName.lowercase(Locale.ROOT).endsWith(".gguf")) { "Invalid multimodal projector file." }
                 }
-                val expectedMain = 0L
+                val expectedMain = mainSize.coerceAtLeast(0L)
                 val expectedProjector = if (hasProjector) projectorSize.coerceAtLeast(0L) else 0L
                 val mainEntry = downloadHfAsset(repoId, fileName, revision, displayName, "model", 0L, expectedMain + expectedProjector)
                 mainUri = Uri.parse(mainEntry.optString("uri"))
@@ -876,7 +877,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, revision: String, projectorFileName: String, projectorSize: String) {
-            startHfModelDownload(repoId, fileName, revision, projectorFileName, projectorSize.toLongOrNull() ?: 0L)
+            startHfModelDownload(repoId, fileName, revision, projectorFileName, mainSize.toLongOrNull() ?: 0L, projectorSize.toLongOrNull() ?: 0L)
         }
 
         @JavascriptInterface fun openHfBrowser(url: String) {
