@@ -266,7 +266,32 @@ class MainActivity : AppCompatActivity() {
         val device = snapshot()
         val availableRam = device.optLong("availableRam")
         val availableStorage = device.optLong("availableStorage")
-        val catalog = JSONArray(hfGetText("https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=40&full=true"))
+        val cpuCores = device.optInt("cpuCores", 1)
+        val queryTerms = linkedSetOf<String>()
+        if (capabilities.any { it.equals("Image", true) }) queryTerms.add("vision")
+        if (capabilities.any { it.equals("Coding", true) }) queryTerms.add("coder")
+        if (capabilities.any { it.equals("Assistant", true) }) queryTerms.add("instruct")
+        if (capabilities.any { it.equals("Chat", true) }) queryTerms.add("chat")
+        val collected = LinkedHashMap<String, JSONObject>()
+        for (term in queryTerms) {
+            val url = "https://huggingface.co/api/models?filter=gguf&search=" + Uri.encode(term) + "&sort=downloads&direction=-1&limit=18&full=true"
+            val results = JSONArray(hfGetText(url))
+            for (j in 0 until results.length()) {
+                val model = results.optJSONObject(j) ?: continue
+                val id = model.optString("id")
+                if (id.isNotBlank() && !collected.containsKey(id)) collected[id] = model
+            }
+        }
+        if (collected.size < 12 || capabilities.any { it.equals("Text", true) }) {
+            val general = JSONArray(hfGetText("https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=40&full=true"))
+            for (j in 0 until general.length()) {
+                val model = general.optJSONObject(j) ?: continue
+                val id = model.optString("id")
+                if (id.isNotBlank() && !collected.containsKey(id)) collected[id] = model
+            }
+        }
+        val catalog = JSONArray()
+        collected.values.forEach { catalog.put(it) }
         val candidates = JSONArray()
         val seen = HashSet<String>()
         for (i in 0 until minOf(catalog.length(), 24)) {
@@ -329,6 +354,7 @@ class MainActivity : AppCompatActivity() {
                 val estimatedRam = (selectedFile.size * 1.3).toLong()
                 val fitsRam = availableRam > 0L && estimatedRam <= (availableRam * 0.72).toLong()
                 val fitsStorage = availableStorage > 0L && selectedFile.size <= (availableStorage * 0.85).toLong()
+                val cpuSuitable = cpuCores >= 6 || selectedFile.size <= 2L * 1024L * 1024L * 1024L
                 val downloads = detail.optLong("downloads", item.optLong("downloads", 0L))
                 val revision = detail.optString("sha", "main").ifBlank { "main" }
                 val encodedFile = selectedFile.name.split('/').joinToString("/") { Uri.encode(it) }
@@ -345,7 +371,9 @@ class MainActivity : AppCompatActivity() {
                     .put("likes", detail.optInt("likes", 0))
                     .put("fitsRam", fitsRam)
                     .put("fitsStorage", fitsStorage)
-                    .put("recommended", fitsRam && fitsStorage)
+                    .put("recommended", fitsRam && fitsStorage && cpuSuitable)
+                    .put("cpuSuitable", cpuSuitable)
+                    .put("cpuCores", cpuCores)
                     .put("requiresProjector", isVision)
                     .put("browserUrl", "https://huggingface.co/" + id + "/resolve/" + revision + "/" + encodedFile + "?download=true")
                     .put("modelUrl", "https://huggingface.co/" + id)
