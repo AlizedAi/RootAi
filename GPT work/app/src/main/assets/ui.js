@@ -256,7 +256,7 @@ function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-se
 let settingValues=settingLoad();
 let appliedSettingValues={...settingValues};
 function settingStatus(message,pending=false){const st=document.getElementById('settings-status');if(st){st.textContent=message;st.classList.toggle('pending',pending)}const btn=document.getElementById('settings-apply');if(btn)btn.disabled=!pending}
-function settingMarkPending(){settingStatus('Changes not applied',true)}
+function settingMarkPending(){if(activeSettingsPage==='appearance'){settingStatus('Changes not applied',true);return}const uiKeys=['motion','logoAnimation','electricityAnimation','flyAnimation','welcomeTime','blurTone','opacity','font','fontSize','fontColor'];const draft={...settingValues};uiKeys.forEach(k=>settingValues[k]=appliedSettingValues[k]);const previous={...appliedSettingValues};settingSave();applySettingEffects(previous);appliedSettingValues={...settingValues};settingValues=draft;settingStatus('Changes saved',false)}
 function settingSave(){try{localStorage.setItem('rootai-settings',JSON.stringify(settingValues))}catch(_){}try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,privateConversation:settingValues.private,memoryEnabled:settingValues.memory,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,reduceMotion:!settingValues.motion,logoAnimation:settingValues.logoAnimation,electricityAnimation:settingValues.electricityAnimation,flyAnimation:settingValues.flyAnimation,welcomeTime:settingValues.welcomeTime,blurTone:settingValues.blurTone,font:settingValues.font,fontSize:settingValues.fontSize,fontColor:settingValues.fontColor,username:settingValues.username,assistantName:settingValues.assistantName,customInstructions:settingValues.instructions,resourceMonitor:settingValues.resourceMonitor}))}catch(_){}}
 function applySettingEffects(previous){
  if(settingValues.opacity!==undefined)document.documentElement.style.setProperty('--glass-opacity',settingValues.opacity);
@@ -275,6 +275,7 @@ function applySettingEffects(previous){
  if(previous&&previous.language!==settingValues.language){applyLocale(settingValues.language);location.reload();return}
 }
 function applySettings(){
+ if(activeSettingsPage!=='appearance')return;
  const previous={...appliedSettingValues};
  settingSave();
  applySettingEffects(previous);
@@ -285,6 +286,7 @@ function applyLocale(lang){const dict=localeDict[lang]||{};document.documentElem
 let activeSettingsPage=null;
 function setSettingsPage(page){
  activeSettingsPage=page||null;
+ document.getElementById('screen-setting')?.classList.toggle('ui-settings-active',activeSettingsPage==='appearance');
  const home=document.getElementById('settings-home');
  if(home)home.hidden=!!activeSettingsPage;
  document.querySelectorAll('.settings-detail[data-settings-page]').forEach(p=>{p.hidden=p.dataset.settingsPage!==activeSettingsPage});
