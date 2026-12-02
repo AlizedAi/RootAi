@@ -754,6 +754,11 @@ class MainActivity : AppCompatActivity() {
         val memory = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo()
         memory.getMemoryInfo(mem)
+        val batteryTemperatureTenths = try {
+            registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+        } catch (_: Exception) { Int.MIN_VALUE }
+        val batteryTemperatureC = if (batteryTemperatureTenths != Int.MIN_VALUE) batteryTemperatureTenths / 10.0 else null
         val profile = activeProfile()
         val engineState = inference?.state?.value?.javaClass?.simpleName ?: "NotInitialized"
         val backendInfo = try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
@@ -772,6 +777,7 @@ class MainActivity : AppCompatActivity() {
             .put("availableRam", mem.availMem)
             .put("totalRam", mem.totalMem)
             .put("cpuCores", Runtime.getRuntime().availableProcessors())
+            .put("deviceTemperatureC", batteryTemperatureC ?: JSONObject.NULL)
             .put("availableStorage", try { StatFs(Environment.getExternalStorageDirectory().absolutePath).availableBytes } catch (_: Exception) { 0L })
             .put("downloadedModels", try { JSONArray(prefs.getString("hfDownloadedModels", "[]")) } catch (_: Exception) { JSONArray() })
             .put("serverProfiles", profiles())
