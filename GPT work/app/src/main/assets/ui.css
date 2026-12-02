@@ -470,3 +470,10 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 /* Apply is reserved for UI & Appearance settings only. */
 #screen-setting .settings-apply-bar{display:none}
 #screen-setting.ui-settings-active .settings-apply-bar{display:flex}
+
+/* Dedicated duration slider for the startup transition. */
+#screen-setting .setting-range-control{display:flex;align-items:center;gap:8px;flex:none;width:48%;min-width:132px}
+#screen-setting .setting-row input.setting-range{appearance:none;-webkit-appearance:none;flex:1;width:100%;min-width:0;max-width:none;height:4px;padding:0;border:0;border-radius:8px;background:rgba(125,190,235,.35);accent-color:#68dfff}
+#screen-setting .setting-row input.setting-range::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#79e5ff;border:2px solid #e8fbff;box-shadow:0 0 8px rgba(80,210,255,.55)}
+#screen-setting .setting-row input.setting-range::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#79e5ff;border:2px solid #e8fbff;box-shadow:0 0 8px rgba(80,210,255,.55)}
+#screen-setting .setting-range-control output{width:34px;text-align:right;color:#dff8ff;font-size:9px;font-variant-numeric:tabular-nums}
