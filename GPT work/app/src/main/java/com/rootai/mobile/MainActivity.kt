@@ -61,6 +61,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var inference: InferenceEngine? = null
     @Volatile private var sending = false
     @Volatile private var pendingChatImageUri: Uri? = null
+    @Volatile private var pendingChatVideoUri: Uri? = null
+    @Volatile private var pendingChatFileUri: Uri? = null
+    @Volatile private var pendingChatMediaType: String = ""
     @Volatile private var modelDownloadJob: Job? = null
 
     private val modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -75,7 +78,32 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) {
             try { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
             pendingChatImageUri = uri
-            emit("chatMediaSelected", JSONObject().put("name", queryDisplayName(uri) ?: "Image").put("size", 0))
+            pendingChatVideoUri = null
+            pendingChatFileUri = null
+            pendingChatMediaType = "image"
+            emit("chatMediaSelected", JSONObject().put("kind", "image").put("name", queryDisplayName(uri) ?: "Image").put("size", 0))
+        }
+    }
+
+    private val chatVideoPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            pendingChatImageUri = null
+            pendingChatVideoUri = uri
+            pendingChatFileUri = null
+            pendingChatMediaType = "video"
+            emit("chatMediaSelected", JSONObject().put("kind", "video").put("name", queryDisplayName(uri) ?: "Video").put("size", 0))
+        }
+    }
+
+    private val chatFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            pendingChatImageUri = null
+            pendingChatVideoUri = null
+            pendingChatFileUri = uri
+            pendingChatMediaType = "file"
+            emit("chatMediaSelected", JSONObject().put("kind", "file").put("name", queryDisplayName(uri) ?: "File").put("size", 0))
         }
     }
 
@@ -950,8 +978,29 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { chatImagePicker.launch(arrayOf("image/*")) }
         }
 
+        @JavascriptInterface fun pickChatVideo() {
+            if (inference?.state?.value !is InferenceEngine.State.ModelReady) {
+                emit("error", JSONObject().put("message", "Load a model before attaching a video."))
+                return
+            }
+            runOnUiThread { chatVideoPicker.launch(arrayOf("video/*")) }
+        }
+
+        @JavascriptInterface fun pickChatFile() {
+            if (inference?.state?.value !is InferenceEngine.State.ModelReady) {
+                emit("error", JSONObject().put("message", "Load a model before attaching a file."))
+                return
+            }
+            runOnUiThread {
+                chatFilePicker.launch(arrayOf("text/*", "application/json", "application/xml", "application/pdf", "application/rtf"))
+            }
+        }
+
         @JavascriptInterface fun clearChatImage() {
             pendingChatImageUri = null
+            pendingChatVideoUri = null
+            pendingChatFileUri = null
+            pendingChatMediaType = ""
         }
 
         @JavascriptInterface fun hasMicrophonePermission(): Boolean =
@@ -993,37 +1042,85 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface fun sendMessageWithMedia(text: String) {
-            val uri = pendingChatImageUri
+            val mediaType = pendingChatMediaType
+            val uri = when (mediaType) {
+                "image" -> pendingChatImageUri
+                "video" -> pendingChatVideoUri
+                "file" -> pendingChatFileUri
+                else -> null
+            }
             if (uri == null) {
-                emit("error", JSONObject().put("message", "Select an image before sending."))
+                emit("error", JSONObject().put("message", "Select an image, video or file before sending."))
                 return
             }
             pendingChatImageUri = null
-            val message = text.trim().ifBlank { "Describe the attached image." }
+            pendingChatVideoUri = null
+            pendingChatFileUri = null
+            pendingChatMediaType = ""
+            val message = text.trim()
             if (sending) return
             sending = true
             scope.launch(Dispatchers.IO) {
                 try {
                     emit("messageStart", JSONObject())
-                    val projector = prefs.getString("projectorPath", null)
-                        ?: throw IllegalStateException("Import a multimodal projector and verify compatibility first.")
-                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: throw IllegalStateException("The selected image could not be opened.")
-                    require(bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) { "Image must be between 1 byte and 10 MB." }
                     val engine = readyEngine()
                     val activeName = prefs.getString("activeModel", "") ?: ""
                     val maxTokens = if (activeName.isNotBlank()) inferenceConfig(activeName).maxTokens
                         else settings().optInt("maxTokens", 512).coerceIn(16, 8192)
-                    engine.sendUserPromptWithMedia(message, projector, listOf(bytes), maxTokens).collect { token ->
-                        emit("token", JSONObject().put("token", token))
+
+                    if (mediaType == "file") {
+                        val mime = contentResolver.getType(uri).orEmpty().lowercase(Locale.ROOT)
+                        require(mime.startsWith("text/") || mime.contains("json") || mime.contains("xml") || mime.contains("rtf")) {
+                            "This file type is not text-readable yet. Choose a text, JSON, XML or RTF file."
+                        }
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: throw IllegalStateException("The selected file could not be opened.")
+                        require(bytes.isNotEmpty() && bytes.size <= 1024 * 1024) { "Text files must be no larger than 1 MB." }
+                        val body = bytes.toString(Charsets.UTF_8)
+                        val prompt = (message.ifBlank { "Please read and analyze this file." } +
+                            "\\n\\n[Attached file: ${queryDisplayName(uri) ?: "document"}]\\n" + body).take(100_000)
+                        engine.sendUserPrompt(prompt, maxTokens).collect { token ->
+                            emit("token", JSONObject().put("token", token))
+                        }
+                    } else {
+                        val projector = prefs.getString("projectorPath", null)
+                            ?: throw IllegalStateException("Import a multimodal projector and verify compatibility first.")
+                        val images = if (mediaType == "image") {
+                            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("The selected image could not be opened.")
+                            require(bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) { "Image must be between 1 byte and 10 MB." }
+                            listOf(bytes)
+                        } else {
+                            val retriever = android.media.MediaMetadataRetriever()
+                            try {
+                                retriever.setDataSource(this@MainActivity, uri)
+                                val durationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                                require(durationMs > 0L) { "The selected video could not be read." }
+                                val frameTimes = listOf(0.1, 0.33, 0.66, 0.9).map { (durationMs * it).toLong() * 1000L }
+                                frameTimes.mapNotNull { timeUs ->
+                                    retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { bitmap ->
+                                        val stream = java.io.ByteArrayOutputStream()
+                                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, stream)
+                                        bitmap.recycle()
+                                        stream.toByteArray()
+                                    }
+                                }.also { require(it.isNotEmpty()) { "No readable frames were found in this video." } }
+                            } finally {
+                                retriever.release()
+                            }
+                        }
+                        val prompt = message.ifBlank { if (mediaType == "video") "Summarize this video." else "Describe the attached image." }
+                        engine.sendUserPromptWithMedia(prompt, projector, images, maxTokens).collect { token ->
+                            emit("token", JSONObject().put("token", token))
+                        }
                     }
                     emit("messageComplete", JSONObject())
                 } catch (e: CancellationException) {
                     emit("error", JSONObject().put("message", "Generation cancelled"))
                     throw e
                 } catch (e: Exception) {
-                    appendLog("ERROR", "Image chat failed: ${e.message}")
-                    emit("error", JSONObject().put("message", e.message ?: "Image processing failed"))
+                    appendLog("ERROR", "Chat media processing failed: ${e.message}")
+                    emit("error", JSONObject().put("message", e.message ?: "Media processing failed"))
                 } finally {
                     sending = false
                 }
