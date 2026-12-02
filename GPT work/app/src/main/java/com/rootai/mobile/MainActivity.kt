@@ -1,6 +1,8 @@
 package com.rootai.mobile
 
 import android.app.ActivityManager
+import android.content.ContentValues
+import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -9,6 +11,8 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -19,6 +23,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.WebViewClient
 import android.provider.OpenableColumns
+import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.arm.aichat.AiChat
@@ -30,6 +36,7 @@ import com.arm.aichat.isModelLoaded
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
@@ -54,6 +61,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var inference: InferenceEngine? = null
     @Volatile private var sending = false
     @Volatile private var pendingChatImageUri: Uri? = null
+    @Volatile private var modelDownloadJob: Job? = null
 
     private val modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) { importModel(uri) }
@@ -235,6 +243,243 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun hfGetText(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 12000
+            connection.readTimeout = 20000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", "RootAI-Android/1.0")
+            connection.setRequestProperty("Accept", "application/json")
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw IllegalStateException("Hugging Face returned HTTP " + code)
+            return body
+        } finally { connection.disconnect() }
+    }
+
+    private fun searchHuggingFace(capabilities: Set<String>): JSONArray {
+        require(capabilities.isNotEmpty()) { "Select at least one model capability." }
+        val device = snapshot()
+        val availableRam = device.optLong("availableRam")
+        val availableStorage = device.optLong("availableStorage")
+        val catalog = JSONArray(hfGetText("https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=40&full=true"))
+        val candidates = JSONArray()
+        val seen = HashSet<String>()
+        for (i in 0 until minOf(catalog.length(), 24)) {
+            val item = catalog.optJSONObject(i) ?: continue
+            val id = item.optString("id")
+            if (id.isBlank() || !seen.add(id)) continue
+            try {
+                val detail = JSONObject(hfGetText("https://huggingface.co/api/models/" + id + "?blobs=true"))
+                val gated = detail.opt("gated")
+                if (gated != null && gated != JSONObject.NULL && gated != false) continue
+                val tags = detail.optJSONArray("tags") ?: JSONArray()
+                val tagText = buildString {
+                    for (t in 0 until tags.length()) append(tags.optString(t)).append(' ')
+                }.lowercase(Locale.ROOT)
+                val lower = id.lowercase(Locale.ROOT)
+                val pipeline = detail.optString("pipeline_tag").lowercase(Locale.ROOT)
+                val isVision = listOf("vision", "llava", "minicpm-v", "qwen-vl", "qwen2-vl", "qwen3-vl", "gemma-3", "gemma3", "pixtral", "internvl", "image-text-to-text").any { lower.contains(it) || tagText.contains(it) } ||
+                    pipeline.contains("image-to-text") || pipeline.contains("image-text-to-text")
+                val isCode = listOf("coder", "code", "starcoder", "codegemma").any { lower.contains(it) || tagText.contains(it) }
+                val isInstruction = listOf("instruct", "assistant", "chat").any { lower.contains(it) || tagText.contains(it) } || pipeline == "text-generation"
+                val isText = !listOf("embedding", "embed", "rerank", "reward").any { lower.contains(it) || tagText.contains(it) } &&
+                    (pipeline == "text-generation" || isInstruction || isCode || isVision || tagText.contains("gguf"))
+                val supported = linkedSetOf<String>()
+                if (isVision) supported.add("Image")
+                if (isText) supported.add("Text")
+                if (isCode) supported.add("Coding")
+                if (isInstruction) supported.add("Assistant")
+                if (isInstruction) supported.add("Chat")
+                val matched = capabilities.filter { selected -> supported.any { it.equals(selected, true) } }
+                if (matched.isEmpty()) continue
+
+                val siblings = detail.optJSONArray("siblings") ?: JSONArray()
+                data class QuantFile(val name: String, val size: Long, val quant: String, val rank: Int)
+                val files = ArrayList<QuantFile>()
+                for (j in 0 until siblings.length()) {
+                    val file = siblings.optJSONObject(j) ?: continue
+                    val name = file.optString("rfilename")
+                    if (!name.lowercase(Locale.ROOT).endsWith(".gguf") || name.substringAfterLast('/').lowercase(Locale.ROOT).startsWith("mmproj")) continue
+                    val lfs = file.optJSONObject("lfs")
+                    val size = file.optLong("size", lfs?.optLong("size") ?: 0L)
+                    if (size <= 0L) continue
+                    val upper = name.uppercase(Locale.ROOT)
+                    val quant = Regex("(IQ[1-4]_[A-Z0-9_]+|Q[2-8]_[A-Z0-9_]+|Q[2-8]_0)").find(upper)?.value ?: "Unknown"
+                    val rank = when {
+                        upper.contains("Q4_K_M") -> 0
+                        upper.contains("Q4_K_S") -> 1
+                        upper.contains("IQ4_NL") -> 2
+                        upper.contains("Q4_0") -> 3
+                        upper.contains("Q5_K_M") -> 4
+                        upper.contains("Q5_0") -> 5
+                        upper.contains("Q3_K_M") -> 6
+                        upper.contains("Q6_K") -> 7
+                        upper.contains("Q8_0") -> 8
+                        upper.contains("Q2_K") -> 9
+                        else -> 20
+                    }
+                    if (rank < 20) files.add(QuantFile(name, size, quant, rank))
+                }
+                val selectedFile = files.sortedWith(compareBy<QuantFile> { it.rank }.thenBy { it.size }).firstOrNull() ?: continue
+                val estimatedRam = (selectedFile.size * 1.3).toLong()
+                val fitsRam = availableRam > 0L && estimatedRam <= (availableRam * 0.72).toLong()
+                val fitsStorage = availableStorage > 0L && selectedFile.size <= (availableStorage * 0.85).toLong()
+                val downloads = detail.optLong("downloads", item.optLong("downloads", 0L))
+                val revision = detail.optString("sha", "main").ifBlank { "main" }
+                val encodedFile = selectedFile.name.split('/').joinToString("/") { Uri.encode(it) }
+                val row = JSONObject()
+                    .put("repoId", id)
+                    .put("name", id.substringAfterLast('/'))
+                    .put("fileName", selectedFile.name)
+                    .put("revision", revision)
+                    .put("size", selectedFile.size)
+                    .put("quantization", selectedFile.quant)
+                    .put("capabilities", JSONArray(supported.toList()))
+                    .put("matchedCapabilities", JSONArray(matched))
+                    .put("downloads", downloads)
+                    .put("likes", detail.optInt("likes", 0))
+                    .put("fitsRam", fitsRam)
+                    .put("fitsStorage", fitsStorage)
+                    .put("recommended", fitsRam && fitsStorage)
+                    .put("requiresProjector", isVision)
+                    .put("browserUrl", "https://huggingface.co/" + id + "/resolve/" + revision + "/" + encodedFile + "?download=true")
+                    .put("modelUrl", "https://huggingface.co/" + id)
+                candidates.put(row)
+            } catch (e: Exception) {
+                appendLog("WARN", "Skipped Hugging Face model " + id + ": " + e.message)
+            }
+        }
+        val rows = (0 until candidates.length()).mapNotNull { candidates.optJSONObject(it) }
+            .sortedWith(compareByDescending<JSONObject> { it.optBoolean("recommended") }
+                .thenByDescending { it.optJSONArray("matchedCapabilities")?.length() ?: 0 }
+                .thenByDescending { it.optLong("downloads") })
+        val result = JSONArray()
+        rows.take(8).forEachIndexed { index, row ->
+            row.put("bestMatch", index == 0 && row.optBoolean("recommended"))
+            result.put(row)
+        }
+        return result
+    }
+
+    private fun rememberHfDownload(item: JSONObject) {
+        val old = try { JSONArray(prefs.getString("hfDownloadedModels", "[]")) } catch (_: Exception) { JSONArray() }
+        val updated = JSONArray()
+        for (i in 0 until old.length()) {
+            val row = old.optJSONObject(i) ?: continue
+            if (row.optString("uri") != item.optString("uri")) updated.put(row)
+        }
+        updated.put(item)
+        prefs.edit().putString("hfDownloadedModels", updated.toString()).apply()
+    }
+
+    private fun startHfModelDownload(repoId: String, fileName: String, revision: String) {
+        if (modelDownloadJob?.isActive == true) {
+            emit("modelDownloadFailed", JSONObject().put("message", "Another model download is already running."))
+            return
+        }
+        modelDownloadJob = scope.launch(Dispatchers.IO) {
+            var targetUri: Uri? = null
+            var connection: HttpURLConnection? = null
+            val displayName = fileName.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._ -]"), "_")
+            try {
+                require(repoId.matches(Regex("[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"))) { "Invalid Hugging Face repository ID." }
+                require(fileName.lowercase(Locale.ROOT).endsWith(".gguf") && !displayName.lowercase(Locale.ROOT).startsWith("mmproj")) {
+                    "Only main GGUF model files can be downloaded here."
+                }
+                require(fileName.split('/').none { it == ".." || it.isBlank() }) { "Invalid model file path." }
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Root AI")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                targetUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Could not create the model file in Downloads/Root AI.")
+                val encodedPath = fileName.split('/').joinToString("/") { Uri.encode(it) }
+                val encodedRevision = Uri.encode(revision.ifBlank { "main" })
+                val downloadUrl = "https://huggingface.co/" + repoId + "/resolve/" + encodedRevision + "/" + encodedPath + "?download=true"
+                connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 30000
+                    readTimeout = 60000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "RootAI-Android/1.0")
+                    setRequestProperty("Accept-Encoding", "identity")
+                }
+                val code = connection.responseCode
+                if (code !in 200..299) throw IllegalStateException("Hugging Face download failed with HTTP " + code + ".")
+                val total = connection.contentLengthLong
+                val input = connection.inputStream
+                val output = contentResolver.openOutputStream(targetUri!!, "w")
+                    ?: throw IllegalStateException("Could not open the destination file.")
+                var downloaded = 0L
+                var lastUpdate = 0L
+                input.use { source ->
+                    output.buffered().use { sink ->
+                        val buffer = ByteArray(1024 * 1024)
+                        while (true) {
+                            val count = source.read(buffer)
+                            if (count < 0) break
+                            sink.write(buffer, 0, count)
+                            downloaded += count
+                            val now = System.currentTimeMillis()
+                            if (now - lastUpdate >= 300L) {
+                                emit("modelDownloadProgress", JSONObject()
+                                    .put("name", displayName).put("repoId", repoId)
+                                    .put("downloaded", downloaded).put("total", total)
+                                    .put("percent", if (total > 0L) (downloaded * 100.0 / total).toInt().coerceIn(0, 100) else -1))
+                                lastUpdate = now
+                            }
+                        }
+                    }
+                }
+                require(downloaded > 0L && (total <= 0L || downloaded == total)) { "The downloaded model is incomplete." }
+                val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                contentResolver.update(targetUri!!, ready, null, null)
+                val entry = JSONObject()
+                    .put("name", displayName).put("uri", targetUri.toString())
+                    .put("size", downloaded).put("repoId", repoId)
+                    .put("fileName", fileName).put("revision", revision.ifBlank { "main" })
+                    .put("completedAt", System.currentTimeMillis())
+                rememberHfDownload(entry)
+                appendLog("INFO", "Downloaded Hugging Face model " + repoId + "/" + fileName + " (" + downloaded + " bytes)")
+                emit("modelDownloadComplete", JSONObject().put("download", entry).put("snapshot", snapshot()))
+            } catch (e: Exception) {
+                targetUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+                appendLog("ERROR", "Hugging Face model download failed: " + e.message)
+                emit("modelDownloadFailed", JSONObject().put("name", displayName).put("message", e.message ?: "Download failed"))
+            } finally {
+                connection?.disconnect()
+                modelDownloadJob = null
+            }
+        }
+    }
+
+    private fun launchHfDownloadsFolder() {
+        runOnUiThread {
+            val folder = DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents", "primary:Download/Root AI"
+            )
+            val view = Intent(Intent.ACTION_VIEW).setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                startActivity(view)
+            } catch (_: Exception) {
+                val fallback = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                    putExtra(DocumentsContract.EXTRA_INITIAL_URI, folder)
+                }
+                try { startActivity(fallback) } catch (e: Exception) {
+                    emit("error", JSONObject().put("message", "Could not open the Downloads/Root AI folder: " + e.message))
+                }
+            }
+        }
+    }
+
     private suspend fun importProjector(uri: Uri) {
         try {
             val displayName = queryDisplayName(uri) ?: "mmproj.gguf"
@@ -390,6 +635,8 @@ class MainActivity : AppCompatActivity() {
             .put("availableRam", mem.availMem)
             .put("totalRam", mem.totalMem)
             .put("cpuCores", Runtime.getRuntime().availableProcessors())
+            .put("availableStorage", try { StatFs(Environment.getExternalStorageDirectory().absolutePath).availableBytes } catch (_: Exception) { 0L })
+            .put("downloadedModels", try { JSONArray(prefs.getString("hfDownloadedModels", "[]")) } catch (_: Exception) { JSONArray() })
             .put("serverProfiles", profiles())
             .put("activeServerId", prefs.getString("activeServerId", ""))
             .put("activeServerName", profile?.optString("name", "") ?: "")
@@ -474,6 +721,56 @@ class MainActivity : AppCompatActivity() {
                     emit("snapshot", snapshot())
                 }
             }
+        }
+
+
+        @JavascriptInterface fun searchHuggingFaceModels(capabilitiesJson: String) {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val input = JSONArray(capabilitiesJson)
+                    val selected = (0 until input.length()).map { input.optString(it) }.filter { it.isNotBlank() }.toSet()
+                    val models = searchHuggingFace(selected)
+                    val device = snapshot()
+                    emit("modelRecommendations", JSONObject().put("models", models)
+                        .put("availableRam", device.optLong("availableRam"))
+                        .put("availableStorage", device.optLong("availableStorage"))
+                        .put("cpuCores", device.optInt("cpuCores")))
+                } catch (e: Exception) {
+                    emit("modelRecommendationsFailed", JSONObject().put("message", e.message ?: "Hugging Face search failed"))
+                }
+            }
+        }
+
+        @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, revision: String) {
+            startHfModelDownload(repoId, fileName, revision)
+        }
+
+        @JavascriptInterface fun openHfBrowser(url: String) {
+            runOnUiThread {
+                try {
+                    val uri = Uri.parse(url)
+                    require(uri.scheme == "https" && uri.host == "huggingface.co") { "Only Hugging Face links can be opened." }
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (e: Exception) {
+                    emit("error", JSONObject().put("message", e.message ?: "Could not open Hugging Face."))
+                }
+            }
+        }
+
+        @JavascriptInterface fun openHfDownloadsFolder() {
+            this@MainActivity.launchHfDownloadsFolder()
+        }
+
+        @JavascriptInterface fun loadDownloadedHfModel(uriString: String) {
+            val known = try {
+                val rows = JSONArray(prefs.getString("hfDownloadedModels", "[]"))
+                (0 until rows.length()).any { rows.optJSONObject(it)?.optString("uri") == uriString }
+            } catch (_: Exception) { false }
+            if (!known) {
+                emit("error", JSONObject().put("message", "This downloaded model is not registered by Root AI."))
+                return
+            }
+            scope.launch(Dispatchers.IO) { importModel(Uri.parse(uriString)) }
         }
 
         @JavascriptInterface fun pickModel() {
