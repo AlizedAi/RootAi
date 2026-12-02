@@ -876,7 +876,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, revision: String, projectorFileName: String, projectorSize: String) {
+        @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, revision: String, projectorFileName: String, mainSize: String, projectorSize: String) {
             startHfModelDownload(repoId, fileName, revision, projectorFileName, mainSize.toLongOrNull() ?: 0L, projectorSize.toLongOrNull() ?: 0L)
         }
 
