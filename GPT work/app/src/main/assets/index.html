@@ -289,6 +289,27 @@
      <button class="import-models" id="models-import">Import Models <span>+</span></button>
      <div id="models-list" class="models-list"><div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div></div>
      <div id="models-status" class="models-status" role="status"></div>
+
+     <section class="model-download-section" aria-label="Model Download">
+      <div class="download-section-heading"><span class="models-eyebrow">HUGGING FACE</span><h2>Model Download</h2><p>Find GGUF models that match your needs and device.</p></div>
+      <div class="model-capabilities">
+       <div class="model-capabilities-title">Model Capabilities</div>
+       <div class="model-capability-grid">
+        <label class="model-capability"><input id="model-cap-image" type="checkbox" value="Image"><span>Image</span></label>
+        <label class="model-capability"><input id="model-cap-text" type="checkbox" value="Text" checked><span>Text</span></label>
+        <label class="model-capability"><input id="model-cap-coding" type="checkbox" value="Coding"><span>Coding</span></label>
+        <label class="model-capability"><input id="model-cap-assistant" type="checkbox" value="Assistant" checked><span>Assistant</span></label>
+        <label class="model-capability"><input id="model-cap-chat" type="checkbox" value="Chat" checked><span>Chat</span></label>
+       </div>
+       <button id="models-find" class="models-find-button" type="button">Find Recommended Models</button>
+      </div>
+      <div id="models-recommendations" class="models-recommendations"><div class="models-empty">Choose one or more capabilities, then find recommended models.</div></div>
+      <div id="models-download-progress" class="models-download-progress" hidden></div>
+      <div class="models-downloaded-wrap">
+       <div class="models-downloaded-heading"><strong>Downloaded Models</strong><button id="models-open-downloads" type="button">Open Folder</button></div>
+       <div id="models-downloaded-list" class="models-downloaded-list"><div class="models-empty">No downloaded models yet.</div></div>
+      </div>
+     </section>
     </div>
    </section>
    <nav class="side-nav">
