@@ -392,3 +392,12 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-setting .settings-apply-button{min-width:82px;min-height:34px;padding:7px 16px;border:1px solid rgba(105,225,255,.75);border-radius:10px;background:linear-gradient(135deg,rgba(0,150,255,.48),rgba(0,225,255,.22));color:#effcff;font:600 11px var(--ui-font);letter-spacing:.2px;box-shadow:0 0 12px rgba(0,170,255,.14)}
 #screen-setting .settings-apply-button:active{transform:scale(.97)}
 #screen-setting .settings-apply-button:disabled{opacity:.42;box-shadow:none}
+
+/* Keep the Chat glass frame exactly aligned with the shared page frame. */
+#screen-chat .chat-panel{
+  position:absolute;
+  left:5.83%;
+  top:24.61%;
+  width:65.83%;
+  height:66.1%;
+}
