@@ -195,16 +195,16 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private suspend fun importModel(uri: Uri) {
+    private suspend fun importModel(uri: Uri): Boolean {
         try {
             val displayName = queryDisplayName(uri) ?: "model.gguf"
             if (!displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
                 emit("error", JSONObject().put("message", "Only GGUF model files can be imported."))
-                return
+                return false
             }
             if (displayName.lowercase(Locale.ROOT).startsWith("mmproj")) {
                 emit("error", JSONObject().put("message", "A projector file cannot be imported as the main text model."))
-                return
+                return false
             }
 
             // Reuse the existing streaming GGUF parser before copying a potentially huge file.
@@ -237,9 +237,11 @@ class MainActivity : AppCompatActivity() {
 
             appendLog("INFO", "Imported and parsed GGUF model ${target.name} (${target.length()} bytes)")
             emit("modelImported", JSONObject().put("name", target.name).put("size", target.length()).put("snapshot", snapshot()))
+            return true
         } catch (e: Exception) {
             appendLog("ERROR", "Model import failed: ${e.message}")
             emit("error", JSONObject().put("message", e.message ?: "Model import failed"))
+            return false
         }
     }
 
@@ -351,13 +353,39 @@ class MainActivity : AppCompatActivity() {
                     if (rank < 20) files.add(QuantFile(name, size, quant, rank))
                 }
                 val selectedFile = files.sortedWith(compareBy<QuantFile> { it.rank }.thenBy { it.size }).firstOrNull() ?: continue
-                val estimatedRam = (selectedFile.size * 1.2).toLong()
+                data class ProjectorFile(val name: String, val size: Long, val rank: Int)
+                val projectorFiles = ArrayList<ProjectorFile>()
+                for (j in 0 until siblings.length()) {
+                    val file = siblings.optJSONObject(j) ?: continue
+                    val name = file.optString("rfilename")
+                    val baseName = name.substringAfterLast('/').lowercase(Locale.ROOT)
+                    if (!baseName.startsWith("mmproj") || !baseName.endsWith(".gguf")) continue
+                    val lfs = file.optJSONObject("lfs")
+                    val size = file.optLong("size", lfs?.optLong("size") ?: 0L)
+                    if (size <= 0L) continue
+                    val upper = baseName.uppercase(Locale.ROOT)
+                    val rank = when {
+                        upper.contains("F16") -> 0
+                        upper.contains("BF16") -> 1
+                        upper.contains("Q8") -> 2
+                        upper.contains("Q6") -> 3
+                        upper.contains("Q5") -> 4
+                        upper.contains("Q4") -> 5
+                        upper.contains("F32") -> 6
+                        else -> 10
+                    }
+                    projectorFiles.add(ProjectorFile(name, size, rank))
+                }
+                val selectedProjector = projectorFiles.sortedWith(compareBy<ProjectorFile> { it.rank }.thenBy { it.size }).firstOrNull()
+                val combinedSize = selectedFile.size + (selectedProjector?.size ?: 0L)
+                val estimatedRam = (combinedSize * 1.2).toLong()
                 val fitsRam = availableRam > 0L && estimatedRam <= (availableRam * 0.82).toLong()
-                val fitsStorage = availableStorage > 0L && selectedFile.size <= (availableStorage * 0.85).toLong()
-                val cpuSuitable = cpuCores >= 6 || selectedFile.size <= 2L * 1024L * 1024L * 1024L
+                val fitsStorage = availableStorage > 0L && combinedSize <= (availableStorage * 0.85).toLong()
+                val cpuSuitable = cpuCores >= 6 || combinedSize <= 2L * 1024L * 1024L * 1024L
                 val downloads = detail.optLong("downloads", item.optLong("downloads", 0L))
                 val revision = detail.optString("sha", "main").ifBlank { "main" }
                 val encodedFile = selectedFile.name.split('/').joinToString("/") { Uri.encode(it) }
+                val encodedProjector = selectedProjector?.name?.split('/')?.joinToString("/") { Uri.encode(it) }
                 val row = JSONObject()
                     .put("repoId", id)
                     .put("name", id.substringAfterLast('/'))
@@ -375,6 +403,10 @@ class MainActivity : AppCompatActivity() {
                     .put("cpuSuitable", cpuSuitable)
                     .put("cpuCores", cpuCores)
                     .put("requiresProjector", isVision)
+                    .put("projectorAvailable", selectedProjector != null)
+                    .put("projectorFileName", selectedProjector?.name ?: "")
+                    .put("projectorSize", selectedProjector?.size ?: 0L)
+                    .put("projectorBrowserUrl", if (selectedProjector != null && encodedProjector != null) "https://huggingface.co/" + id + "/resolve/" + revision + "/" + encodedProjector + "?download=true" else "")
                     .put("browserUrl", "https://huggingface.co/" + id + "/resolve/" + revision + "/" + encodedFile + "?download=true")
                     .put("modelUrl", "https://huggingface.co/" + id)
                 candidates.put(row)
@@ -405,84 +437,158 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putString("hfDownloadedModels", updated.toString()).apply()
     }
 
-    private fun startHfModelDownload(repoId: String, fileName: String, revision: String) {
+    private fun downloadHfAsset(
+        repoId: String,
+        fileName: String,
+        revision: String,
+        modelName: String,
+        assetLabel: String,
+        bytesBefore: Long,
+        combinedTotal: Long
+    ): JSONObject {
+        require(fileName.lowercase(Locale.ROOT).endsWith(".gguf")) { "Hugging Face asset is not a GGUF file." }
+        require(fileName.split('/').none { it == ".." || it.isBlank() }) { "Invalid model file path." }
+        val displayName = fileName.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._ -]"), "_")
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Root AI")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val targetUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("Could not create " + displayName + " in Downloads/Root AI.")
+        var connection: HttpURLConnection? = null
+        try {
+            val encodedPath = fileName.split('/').joinToString("/") { Uri.encode(it) }
+            val encodedRevision = Uri.encode(revision.ifBlank { "main" })
+            val downloadUrl = "https://huggingface.co/" + repoId + "/resolve/" + encodedRevision + "/" + encodedPath + "?download=true"
+            connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 30000
+                readTimeout = 60000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "RootAI-Android/1.0")
+                setRequestProperty("Accept-Encoding", "identity")
+            }
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Hugging Face download failed for " + displayName + " with HTTP " + code + ".")
+            val total = connection.contentLengthLong
+            val input = connection.inputStream
+            val output = contentResolver.openOutputStream(targetUri, "w")
+                ?: throw IllegalStateException("Could not open the destination for " + displayName + ".")
+            var downloaded = 0L
+            var lastUpdate = 0L
+            input.use { source ->
+                output.buffered().use { sink ->
+                    val buffer = ByteArray(1024 * 1024)
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        sink.write(buffer, 0, count)
+                        downloaded += count
+                        val now = System.currentTimeMillis()
+                        if (now - lastUpdate >= 300L) {
+                            val aggregate = bytesBefore + downloaded
+                            emit("modelDownloadProgress", JSONObject()
+                                .put("name", modelName)
+                                .put("asset", assetLabel)
+                                .put("assetName", displayName)
+                                .put("repoId", repoId)
+                                .put("downloaded", aggregate)
+                                .put("total", combinedTotal)
+                                .put("assetDownloaded", downloaded)
+                                .put("assetTotal", total)
+                                .put("percent", if (combinedTotal > 0L) (aggregate * 100.0 / combinedTotal).toInt().coerceIn(0, 100) else -1))
+                            lastUpdate = now
+                        }
+                    }
+                }
+            }
+            require(downloaded > 0L && (total <= 0L || downloaded == total)) { "The " + assetLabel + " download is incomplete." }
+            val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            contentResolver.update(targetUri, ready, null, null)
+            return JSONObject()
+                .put("name", displayName)
+                .put("uri", targetUri.toString())
+                .put("size", downloaded)
+                .put("fileName", fileName)
+                .put("revision", revision.ifBlank { "main" })
+                .put("asset", assetLabel)
+        } catch (e: Exception) {
+            try { contentResolver.delete(targetUri, null, null) } catch (_: Exception) {}
+            throw e
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun startHfModelDownload(
+        repoId: String,
+        fileName: String,
+        revision: String,
+        projectorFileName: String,
+        projectorSize: Long
+    ) {
         if (modelDownloadJob?.isActive == true) {
             emit("modelDownloadFailed", JSONObject().put("message", "Another model download is already running."))
             return
         }
         modelDownloadJob = scope.launch(Dispatchers.IO) {
-            var targetUri: Uri? = null
-            var connection: HttpURLConnection? = null
+            var mainUri: Uri? = null
+            var projectorUri: Uri? = null
             val displayName = fileName.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._ -]"), "_")
             try {
                 require(repoId.matches(Regex("[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"))) { "Invalid Hugging Face repository ID." }
                 require(fileName.lowercase(Locale.ROOT).endsWith(".gguf") && !displayName.lowercase(Locale.ROOT).startsWith("mmproj")) {
                     "Only main GGUF model files can be downloaded here."
                 }
-                require(fileName.split('/').none { it == ".." || it.isBlank() }) { "Invalid model file path." }
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Root AI")
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                val hasProjector = projectorFileName.isNotBlank()
+                if (hasProjector) {
+                    require(projectorFileName.substringAfterLast('/').lowercase(Locale.ROOT).startsWith("mmproj") &&
+                        projectorFileName.lowercase(Locale.ROOT).endsWith(".gguf")) { "Invalid multimodal projector file." }
                 }
-                targetUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("Could not create the model file in Downloads/Root AI.")
-                val encodedPath = fileName.split('/').joinToString("/") { Uri.encode(it) }
-                val encodedRevision = Uri.encode(revision.ifBlank { "main" })
-                val downloadUrl = "https://huggingface.co/" + repoId + "/resolve/" + encodedRevision + "/" + encodedPath + "?download=true"
-                connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 30000
-                    readTimeout = 60000
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "RootAI-Android/1.0")
-                    setRequestProperty("Accept-Encoding", "identity")
+                val expectedMain = 0L
+                val expectedProjector = if (hasProjector) projectorSize.coerceAtLeast(0L) else 0L
+                val mainEntry = downloadHfAsset(repoId, fileName, revision, displayName, "model", 0L, expectedMain + expectedProjector)
+                mainUri = Uri.parse(mainEntry.optString("uri"))
+                val mainBytes = mainEntry.optLong("size")
+                var projectorEntry: JSONObject? = null
+                if (hasProjector) {
+                    emit("modelDownloadProgress", JSONObject()
+                        .put("name", displayName).put("asset", "projector")
+                        .put("assetName", projectorFileName.substringAfterLast('/'))
+                        .put("repoId", repoId).put("downloaded", mainBytes)
+                        .put("total", mainBytes + expectedProjector)
+                        .put("percent", if (mainBytes + expectedProjector > 0L) (mainBytes * 100.0 / (mainBytes + expectedProjector)).toInt() else -1))
+                    projectorEntry = downloadHfAsset(
+                        repoId, projectorFileName, revision, displayName, "mmproj",
+                        mainBytes, mainBytes + expectedProjector
+                    )
+                    projectorUri = Uri.parse(projectorEntry.optString("uri"))
                 }
-                val code = connection.responseCode
-                if (code !in 200..299) throw IllegalStateException("Hugging Face download failed with HTTP " + code + ".")
-                val total = connection.contentLengthLong
-                val input = connection.inputStream
-                val output = contentResolver.openOutputStream(targetUri!!, "w")
-                    ?: throw IllegalStateException("Could not open the destination file.")
-                var downloaded = 0L
-                var lastUpdate = 0L
-                input.use { source ->
-                    output.buffered().use { sink ->
-                        val buffer = ByteArray(1024 * 1024)
-                        while (true) {
-                            val count = source.read(buffer)
-                            if (count < 0) break
-                            sink.write(buffer, 0, count)
-                            downloaded += count
-                            val now = System.currentTimeMillis()
-                            if (now - lastUpdate >= 300L) {
-                                emit("modelDownloadProgress", JSONObject()
-                                    .put("name", displayName).put("repoId", repoId)
-                                    .put("downloaded", downloaded).put("total", total)
-                                    .put("percent", if (total > 0L) (downloaded * 100.0 / total).toInt().coerceIn(0, 100) else -1))
-                                lastUpdate = now
-                            }
-                        }
-                    }
-                }
-                require(downloaded > 0L && (total <= 0L || downloaded == total)) { "The downloaded model is incomplete." }
-                val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-                contentResolver.update(targetUri!!, ready, null, null)
-                val entry = JSONObject()
-                    .put("name", displayName).put("uri", targetUri.toString())
-                    .put("size", downloaded).put("repoId", repoId)
-                    .put("fileName", fileName).put("revision", revision.ifBlank { "main" })
+                val entry = JSONObject(mainEntry.toString())
+                    .put("repoId", repoId)
+                    .put("revision", revision.ifBlank { "main" })
                     .put("completedAt", System.currentTimeMillis())
+                if (projectorEntry != null) {
+                    entry.put("projectorUri", projectorEntry.optString("uri"))
+                        .put("projectorName", projectorEntry.optString("name"))
+                        .put("projectorSize", projectorEntry.optLong("size"))
+                        .put("projectorFileName", projectorEntry.optString("fileName"))
+                }
                 rememberHfDownload(entry)
-                appendLog("INFO", "Downloaded Hugging Face model " + repoId + "/" + fileName + " (" + downloaded + " bytes)")
-                emit("modelDownloadComplete", JSONObject().put("download", entry).put("snapshot", snapshot()))
+                appendLog("INFO", "Downloaded Hugging Face model " + repoId + "/" + fileName +
+                    if (projectorEntry != null) " with projector " + projectorEntry.optString("fileName") else "")
+                emit("modelDownloadComplete", JSONObject()
+                    .put("download", entry)
+                    .put("projectorDownloaded", projectorEntry != null)
+                    .put("snapshot", snapshot()))
             } catch (e: Exception) {
-                targetUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
-                appendLog("ERROR", "Hugging Face model download failed: " + e.message)
+                mainUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+                projectorUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+                appendLog("ERROR", "Hugging Face model/projector download failed: " + e.message)
                 emit("modelDownloadFailed", JSONObject().put("name", displayName).put("message", e.message ?: "Download failed"))
             } finally {
-                connection?.disconnect()
                 modelDownloadJob = null
             }
         }
@@ -769,8 +875,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, revision: String) {
-            startHfModelDownload(repoId, fileName, revision)
+        @JavascriptInterface fun downloadHfModel(repoId: String, fileName: String, revision: String, projectorFileName: String, projectorSize: String) {
+            startHfModelDownload(repoId, fileName, revision, projectorFileName, projectorSize.toLongOrNull() ?: 0L)
         }
 
         @JavascriptInterface fun openHfBrowser(url: String) {
@@ -790,15 +896,26 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface fun loadDownloadedHfModel(uriString: String) {
-            val known = try {
+            val downloaded = try {
                 val rows = JSONArray(prefs.getString("hfDownloadedModels", "[]"))
-                (0 until rows.length()).any { rows.optJSONObject(it)?.optString("uri") == uriString }
-            } catch (_: Exception) { false }
-            if (!known) {
+                (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                    .firstOrNull { it.optString("uri") == uriString }
+            } catch (_: Exception) { null }
+            if (downloaded == null) {
                 emit("error", JSONObject().put("message", "This downloaded model is not registered by Root AI."))
                 return
             }
-            scope.launch(Dispatchers.IO) { importModel(Uri.parse(uriString)) }
+            scope.launch(Dispatchers.IO) {
+                val imported = importModel(Uri.parse(uriString))
+                if (imported) {
+                    val projectorUri = downloaded.optString("projectorUri")
+                    if (projectorUri.isNotBlank()) importProjector(Uri.parse(projectorUri))
+                    emit("hfDownloadedModelLoaded", JSONObject()
+                        .put("name", downloaded.optString("name"))
+                        .put("projectorLoaded", projectorUri.isNotBlank())
+                        .put("snapshot", snapshot()))
+                }
+            }
         }
 
         @JavascriptInterface fun pickModel() {
