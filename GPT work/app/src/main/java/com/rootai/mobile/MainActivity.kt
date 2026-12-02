@@ -1134,10 +1134,12 @@ class MainActivity : AppCompatActivity() {
                                 val frameTimes = listOf(0.1, 0.33, 0.66, 0.9).map { (durationMs * it).toLong() * 1000L }
                                 frameTimes.mapNotNull { timeUs ->
                                     retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { bitmap ->
-                                        val scaled = if (bitmap.width > 1280) {
+                                        val scaled = if (bitmap.width > 1280 || bitmap.height > 1600) {
+                                            val scale = minOf(1280f / bitmap.width, 1600f / bitmap.height)
                                             android.graphics.Bitmap.createScaledBitmap(
-                                                bitmap, 1280,
-                                                (bitmap.height * (1280f / bitmap.width)).toInt().coerceAtLeast(1),
+                                                bitmap,
+                                                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                                                (bitmap.height * scale).toInt().coerceAtLeast(1),
                                                 true
                                             ).also { bitmap.recycle() }
                                         } else bitmap
