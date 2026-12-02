@@ -344,7 +344,7 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
  let reducedMotion=false;
  try{
   const saved=JSON.parse(localStorage.getItem('rootai-settings')||'{}');
-  reducedMotion=!!saved.motion;
+  reducedMotion=!saved.motion;
  }catch(_){}
  const setStatus=value=>{if(status)status.textContent=value};
  function showAboutDashboard(){
