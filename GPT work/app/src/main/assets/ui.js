@@ -407,11 +407,13 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
    {left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'},
    {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'}
   ],{duration:920,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'});
-  const reveal=splash.animate([
-   {clipPath:'inset(0 0 0 0)'},
-   {clipPath:'inset(0 0 100% 0)'}
-  ],{duration:1120,easing:'cubic-bezier(.65,0,.25,1)',fill:'forwards'});
-  await Promise.all([logoMove.finished.catch(()=>{}),reveal.finished.catch(()=>{})]);
+  // Fade the full black splash away in sync with the logo transfer.
+  // Keep the overlay full-screen; do not use clip-path or vertical movement.
+  const fadeSplash=splash.animate([
+   {opacity:1},
+   {opacity:0}
+  ],{duration:920,easing:'ease-in-out',fill:'forwards'});
+  await Promise.all([logoMove.finished.catch(()=>{}),fadeSplash.finished.catch(()=>{})]);
   splashLogo.remove();
   brand.style.opacity='1';
   splash.remove();
