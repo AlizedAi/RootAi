@@ -1070,17 +1070,52 @@ class MainActivity : AppCompatActivity() {
 
                     if (mediaType == "file") {
                         val mime = contentResolver.getType(uri).orEmpty().lowercase(Locale.ROOT)
-                        require(mime.startsWith("text/") || mime.contains("json") || mime.contains("xml") || mime.contains("rtf")) {
-                            "This file type is not text-readable yet. Choose a text, JSON, XML or RTF file."
-                        }
-                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: throw IllegalStateException("The selected file could not be opened.")
-                        require(bytes.isNotEmpty() && bytes.size <= 1024 * 1024) { "Text files must be no larger than 1 MB." }
-                        val body = bytes.toString(Charsets.UTF_8)
-                        val prompt = (message.ifBlank { "Please read and analyze this file." } +
-                            "\\n\\n[Attached file: ${queryDisplayName(uri) ?: "document"}]\\n" + body).take(100_000)
-                        engine.sendUserPrompt(prompt, maxTokens).collect { token ->
-                            emit("token", JSONObject().put("token", token))
+                        if (mime == "application/pdf" || (queryDisplayName(uri)?.lowercase(Locale.ROOT)?.endsWith(".pdf") == true)) {
+                            val projector = prefs.getString("projectorPath", null)
+                                ?: throw IllegalStateException("PDF pages need a compatible multimodal model and projector.")
+                            val descriptor = contentResolver.openFileDescriptor(uri, "r")
+                                ?: throw IllegalStateException("The selected PDF could not be opened.")
+                            val pages = ArrayList<ByteArray>()
+                            descriptor.use { fd ->
+                                android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+                                    require(renderer.pageCount > 0) { "The selected PDF has no readable pages." }
+                                    for (index in 0 until minOf(renderer.pageCount, 5)) {
+                                        val page = renderer.openPage(index)
+                                        try {
+                                            val scale = minOf(1f, 1200f / page.width.toFloat())
+                                            val width = (page.width * scale).toInt().coerceAtLeast(1)
+                                            val height = (page.height * scale).toInt().coerceAtLeast(1)
+                                            val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+                                            val canvas = android.graphics.Canvas(bitmap)
+                                            canvas.drawColor(android.graphics.Color.WHITE)
+                                            page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                            val output = java.io.ByteArrayOutputStream()
+                                            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)
+                                            bitmap.recycle()
+                                            pages.add(output.toByteArray())
+                                        } finally {
+                                            page.close()
+                                        }
+                                    }
+                                }
+                            }
+                            val prompt = message.ifBlank { "Read and analyze the attached PDF. It may contain up to five pages." }
+                            engine.sendUserPromptWithMedia(prompt, projector, pages, maxTokens).collect { token ->
+                                emit("token", JSONObject().put("token", token))
+                            }
+                        } else {
+                            require(mime.startsWith("text/") || mime.contains("json") || mime.contains("xml") || mime.contains("rtf")) {
+                                "Choose a text, JSON, XML, RTF or PDF file."
+                            }
+                            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalStateException("The selected file could not be opened.")
+                            require(bytes.isNotEmpty() && bytes.size <= 1024 * 1024) { "Text files must be no larger than 1 MB." }
+                            val body = bytes.toString(Charsets.UTF_8)
+                            val prompt = (message.ifBlank { "Please read and analyze this file." } +
+                                "\\n\\n[Attached file: ${queryDisplayName(uri) ?: "document"}]\\n" + body).take(100_000)
+                            engine.sendUserPrompt(prompt, maxTokens).collect { token ->
+                                emit("token", JSONObject().put("token", token))
+                            }
                         }
                     } else {
                         val projector = prefs.getString("projectorPath", null)
