@@ -489,6 +489,7 @@ function applyLocale(lang){const dict=localeDict[lang]||{};document.documentElem
 let activeSettingsPage=null;
 function setSettingsPage(page){
  activeSettingsPage=page||null;
+ if(activeSettingsPage==='general'){try{updateAssistantLabel(JSON.parse(window.RootAI?.getSnapshot?.()||'{}'))}catch(_){updateAssistantLabel({})}}
  document.getElementById('screen-setting')?.classList.toggle('ui-settings-active',activeSettingsPage==='appearance');
  const home=document.getElementById('settings-home');
  if(home)home.hidden=!!activeSettingsPage;
