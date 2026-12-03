@@ -17,6 +17,10 @@ import android.os.Process
 import android.os.SystemClock
 import android.net.TrafficStats
 import android.os.StatFs
+import android.os.Build
+import android.os.storage.StorageManager
+import android.opengl.EGL14
+import android.opengl.GLES20
 import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -912,8 +916,104 @@ class MainActivity : AppCompatActivity() {
         emit("messageComplete", JSONObject())
     }
 
+    private fun readGpuDeviceName(): String {
+        var display = EGL14.EGL_NO_DISPLAY
+        var context = EGL14.EGL_NO_CONTEXT
+        var surface = EGL14.EGL_NO_SURFACE
+        try {
+            display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            if (display == EGL14.EGL_NO_DISPLAY) return "Not detected"
+            val versions = IntArray(2)
+            if (!EGL14.eglInitialize(display, versions, 0, versions, 1)) return "Not detected"
+            val attributes = intArrayOf(EGL14.EGL_RENDERABLE_TYPE, 4, EGL14.EGL_NONE)
+            val configs = arrayOfNulls<android.opengl.EGLConfig>(1)
+            val count = IntArray(1)
+            if (!EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) || count[0] == 0) return "Not detected"
+            val config = configs[0] ?: return "Not detected"
+            context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
+            if (context == EGL14.EGL_NO_CONTEXT) return "Not detected"
+            surface = EGL14.eglCreatePbufferSurface(display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
+            if (surface == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(display, surface, surface, context)) return "Not detected"
+            val renderer = GLES20.glGetString(GLES20.GL_RENDERER)?.trim().orEmpty()
+            val vendor = GLES20.glGetString(GLES20.GL_VENDOR)?.trim().orEmpty()
+            return listOf(vendor, renderer).filter { it.isNotBlank() }.distinct().joinToString(" · ").ifBlank { "Not detected" }
+        } catch (_: Exception) {
+            return "Not detected"
+        } finally {
+            try { if (display != EGL14.EGL_NO_DISPLAY) { if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface); if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context); EGL14.eglTerminate(display) } } catch (_: Exception) {}
+        }
+    }
+
+    private fun readSystemUiVersion(): String {
+        val oneUiRaw = try {
+            Runtime.getRuntime().exec(arrayOf("getprop", "ro.build.version.oneui")).inputStream.bufferedReader().use { it.readText().trim() }
+        } catch (_: Exception) { "" }
+        val oneUi = oneUiRaw.toIntOrNull()
+        if (oneUi != null && oneUi > 0) return "Samsung One UI ${oneUi / 10000}.${(oneUi % 10000) / 1000}"
+        val display = Build.DISPLAY.orEmpty()
+        val match = Regex("One UI\\s*([0-9.]+)", RegexOption.IGNORE_CASE).find(display)
+        if (match != null) return "Samsung One UI ${match.groupValues[1]}"
+        return when (Build.MANUFACTURER.orEmpty().lowercase(Locale.ROOT)) {
+            "samsung" -> "Samsung One UI (version unavailable)"
+            "google" -> "Google Pixel UI"
+            else -> Build.MANUFACTURER.orEmpty().ifBlank { "Android system UI" }
+        }
+    }
+
+    private fun deviceInformation(): JSONObject {
+        val activityManager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val memory = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memory)
+        val internal = StatFs(Environment.getDataDirectory().absolutePath)
+        val cpuName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL.orEmpty() else ""
+        val cpuFallback = try {
+            File("/proc/cpuinfo").useLines { rows ->
+                rows.firstOrNull { it.startsWith("Hardware", true) || it.startsWith("model name", true) || it.startsWith("Processor", true) }
+                    ?.substringAfter(':')?.trim().orEmpty()
+            }
+        } catch (_: Exception) { "" }
+        val battery = try {
+            registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        } catch (_: Exception) { null }
+        val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val batteryPercent = if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+        val memoryCards = JSONArray()
+        try {
+            val externalDirs = getExternalFilesDirs(null).filterNotNull().filter { Environment.isExternalStorageRemovable(it) }
+            val volumes = (getSystemService(STORAGE_SERVICE) as StorageManager).storageVolumes.filter { it.isRemovable }
+            externalDirs.forEachIndexed { index, directory ->
+                val stats = StatFs(directory.absolutePath)
+                val volume = volumes.getOrNull(index)
+                memoryCards.put(JSONObject()
+                    .put("name", volume?.getDescription(this@MainActivity) ?: volume?.uuid ?: "Memory card ${index + 1}")
+                    .put("totalBytes", stats.totalBytes)
+                    .put("availableBytes", stats.availableBytes))
+            }
+        } catch (_: Exception) {}
+        return JSONObject()
+            .put("device", "${Build.MANUFACTURER} ${Build.MODEL}".trim())
+            .put("cpu", cpuName.ifBlank { cpuFallback.ifBlank { "Not detected" } })
+            .put("cpuCores", Runtime.getRuntime().availableProcessors())
+            .put("gpu", readGpuDeviceName())
+            .put("totalRam", memory.totalMem)
+            .put("internalTotal", internal.totalBytes)
+            .put("internalAvailable", internal.availableBytes)
+            .put("memoryCards", memoryCards)
+            .put("android", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            .put("systemUi", readSystemUiVersion())
+            .put("batteryPercent", if (batteryPercent >= 0) batteryPercent else JSONObject.NULL)
+    }
+
     inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
+
+        @JavascriptInterface fun getDeviceInfo() {
+            scope.launch(Dispatchers.IO) {
+                try { emit("deviceInfo", deviceInformation()) }
+                catch (e: Exception) { emit("deviceInfo", JSONObject().put("error", e.message ?: "Device information unavailable")) }
+            }
+        }
 
         @JavascriptInterface fun refreshBackendInfo() {
             scope.launch(Dispatchers.IO) {
