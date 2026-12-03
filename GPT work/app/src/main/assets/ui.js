@@ -106,6 +106,33 @@
  show(location.hash.slice(1)||'dashboard');
 // Dashboard swipe pager and snapshot readout
 const dp=[...document.querySelectorAll('[data-dash-page]')];let di=0,dx0=0,dy0=0;function dshow(i){di=(i+dp.length)%dp.length;dp.forEach((p,n)=>p.classList.toggle('active',n===di));document.querySelectorAll('.dash-dot').forEach((dot,n)=>{dot.classList.toggle('active',n===di);dot.setAttribute('aria-current',n===di?'page':'false')});let l=document.getElementById('dash-page-label');if(l)l.textContent=['About','Hint','Dashboard'][di]}document.querySelectorAll('.dash-dot').forEach((dot,n)=>dot.addEventListener('click',()=>dshow(n)));const dc=document.getElementById('dashboard-pages');dc?.addEventListener('touchstart',e=>{dx0=e.touches[0].clientX;dy0=e.touches[0].clientY},{passive:true});dc?.addEventListener('touchend',e=>{let x=e.changedTouches[0].clientX-dx0,y=e.changedTouches[0].clientY-dy0;if(Math.abs(x)>55&&Math.abs(x)>Math.abs(y))dshow(x>0?di-1:di+1)},{passive:true});dshow(0);let dashboardInitialOpen=true;document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='dashboard'){dshow(dashboardInitialOpen?0:2);dashboardInitialOpen=false}});function dbfmt(v){if(!Number.isFinite(v)||v<0)return'—';let u=['B','KB','MB','GB','TB'],n=v,i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}function dashboardRefresh(){try{if(!window.RootAI?.getSnapshot)return;let s=JSON.parse(window.RootAI.getSnapshot());const modelStatus=document.getElementById('dash-model-status');if(modelStatus)modelStatus.textContent=s.activeModel?'Loaded: '+s.activeModel:'Not loaded';const ram=Number(s.appRamBytes);document.getElementById('dash-ram').textContent=Number.isFinite(ram)&&ram>=0?dbfmt(ram):'Unavailable';const cpu=Number(s.appCpuPercent);document.getElementById('dash-cpu').textContent=Number.isFinite(cpu)?cpu.toFixed(1)+'%':'Measuring…';const computeMode=String(s.activeComputeMode||'Not loaded').toUpperCase();const computeLabel=computeMode==='CPU + GPU'||computeMode==='CPU/GPU'?'CPU/GPU':computeMode==='CPU'?'CPU':computeMode==='GPU'?'GPU':'Not loaded';document.getElementById('dash-gpu').textContent=computeLabel;const phoneTemp=Number(s.deviceTemperatureC);document.getElementById('dash-temp').textContent=Number.isFinite(phoneTemp)?phoneTemp.toFixed(1)+' °C':'Unavailable';const network=Number(s.appNetworkBytes);document.getElementById('dash-net').textContent=Number.isFinite(network)&&network>=0?dbfmt(network):'Unavailable'}catch(e){console.warn('Dashboard data',e)}}dashboardRefresh();setInterval(dashboardRefresh,3000);document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='dashboard')dashboardRefresh()});document.addEventListener('rootai:deviceupdate',dashboardRefresh);
+const modelStatusCard=document.getElementById('dash-model-status')?.closest('.metric-card');
+if(modelStatusCard){
+ modelStatusCard.setAttribute('role','button');
+ modelStatusCard.setAttribute('tabindex','0');
+ modelStatusCard.setAttribute('aria-label','Open Models and locate the active model or Import Models');
+ modelStatusCard.style.cursor='pointer';
+ const locateModelTarget=()=>{
+  let snap={};try{snap=JSON.parse(window.RootAI?.getSnapshot?.()||'{}')}catch(_){}
+  show('model');
+  requestAnimationFrame(()=>{
+   const target=snap.activeModel
+    ?document.querySelector('#models-list .model-card.loaded .model-card-name')
+    :document.getElementById('models-import');
+   if(!target)return;
+   const card=target.closest('.model-card')||target;
+   card.scrollIntoView({behavior:'smooth',block:'center'});
+   document.querySelectorAll('.model-status-highlight').forEach(el=>el.classList.remove('model-status-highlight'));
+   card.classList.add('model-status-highlight');
+   window.setTimeout(()=>card.classList.remove('model-status-highlight'),2600);
+  });
+ };
+ modelStatusCard.addEventListener('click',locateModelTarget);
+ modelStatusCard.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();locateModelTarget()}});
+ const style=document.createElement('style');
+ style.textContent='@keyframes modelStatusPulse{0%,100%{outline-color:rgba(35,174,255,0);box-shadow:0 0 0 0 rgba(35,174,255,0)}35%,70%{outline-color:rgba(35,210,255,.95);box-shadow:0 0 22px 5px rgba(35,174,255,.42)}}.model-status-highlight{outline:2px solid rgba(35,210,255,.95)!important;animation:modelStatusPulse .85s ease-in-out 2}';
+ document.head.append(style);
+}
 
  // Chat UI: conversation archive, streaming responses, and native controls
  const chatMsgs=document.getElementById('chat-messages'), chatInput=document.getElementById('chat-input');
