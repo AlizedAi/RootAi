@@ -572,6 +572,27 @@ document.addEventListener('keydown',event=>{
   if(repeat)repeat.value='';
   if(status)status.textContent='Password saved.';
  });
+ const micToggle=document.getElementById('permission-microphone-toggle');
+ const micStatus=document.getElementById('permission-microphone-status');
+ function updateMicrophonePermission(granted){
+  if(micToggle)micToggle.setAttribute('aria-checked',String(!!granted));
+  if(micStatus)micStatus.textContent=granted?'Allowed · tap to manage in Android settings':'Not allowed · tap to request';
+ }
+ try{updateMicrophonePermission(!!window.RootAI?.hasMicrophonePermission?.())}catch(_){updateMicrophonePermission(false)}
+ micToggle?.addEventListener('click',()=>{
+  const granted=micToggle.getAttribute('aria-checked')==='true';
+  if(granted)window.RootAI?.openAppPermissionSettings?.();
+  else window.RootAI?.requestMicrophonePermission?.();
+ });
+ const internetToggle=document.getElementById('permission-internet-toggle');
+ if(internetToggle)internetToggle.setAttribute('aria-checked','true');
+ window.RootApp=window.RootApp||{};
+ const previousPermissionEvent=window.RootApp.onNativeEvent;
+ window.RootApp.onNativeEvent=function(name,data){
+  if(typeof previousPermissionEvent==='function')previousPermissionEvent(name,data);
+  if(name==='microphonePermission')updateMicrophonePermission(!!data?.granted);
+  if(name==='devicePermissionStatus')updateMicrophonePermission(!!data?.microphone);
+ };
 })();
 function updateAssistantLabel(snapshot){const field=document.getElementById('setting-assistant-name');if(!field)return;const active=String(snapshot?.activeModel||'').trim();if(!active){field.value='Root Ai';return}const file=active.split(/[\\/]/).pop().replace(/\.gguf$/i,'');const token=(file.match(/^(gemma|qwen|llama|phi|mistral|deepseek|granite|command-r|smollm|falcon|internlm|yi|aya)/i)||[])[0];const short=token?token.split(/[-_.]/)[0]:file.split(/[-_. ]/)[0];field.value=short?short.charAt(0).toUpperCase()+short.slice(1).toLowerCase():'Root Ai';settingValues.assistantName=field.value}
  function settingInit(){
