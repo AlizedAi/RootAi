@@ -375,7 +375,15 @@ function setSettingsPage(page){
 function settingsBack(){if(!activeSettingsPage)return false;setSettingsPage(null);return true}
 document.addEventListener('click',event=>{
  const open=event.target.closest('[data-settings-open]');
- if(open){setSettingsPage(open.dataset.settingsOpen);if(open.dataset.settingsOpen==='general')window.RootAI?.getDeviceInfo?.();return}
+ if(open){
+  const destination=open.dataset.settingsOpen;
+  if(destination==='exit'){window.RootAI?.exitApp?.();return}
+  if(destination==='logs'){show('log');return}
+  if(destination==='about'){show('dashboard');dshow(0);return}
+  setSettingsPage(destination);
+  if(destination==='general')window.RootAI?.getDeviceInfo?.();
+  return;
+ }
  if(event.target.closest('.settings-back'))settingsBack();
 });
 document.addEventListener('rootai:screenchange',event=>{if(event.detail?.screen==='setting')setSettingsPage(null)});
@@ -395,8 +403,8 @@ function settingInit(){
  document.getElementById('settings-apply')?.addEventListener('click',applySettings);
  document.getElementById('setting-clear-chats')?.addEventListener('click',()=>{if(confirm('Delete all saved conversations?')){localStorage.removeItem('rootai-chat-history');chatConversations=[];chatCurrent=null;chatStreaming=null;if(chatMsgs)chatMsgs.innerHTML='';if(chatHistoryList)chatHistoryList.innerHTML='';window.RootAI?.resetConversation?.();renderChat();document.getElementById('settings-status').textContent='Conversation history cleared'}});
  document.getElementById('setting-reset')?.addEventListener('click',()=>{if(confirm('Reset all app preferences to defaults?')){settingValues={...settingDefaults};settingSave();location.reload()}});
- document.getElementById('setting-exit')?.addEventListener('click',()=>{if(confirm('Exit Root AI?'))window.RootAI?.exitApp?.()});
- document.querySelectorAll('[data-settings-go]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.settingsGo;window.RootAiUI?.show?.(target)}));
+ document.getElementById('setting-exit')?.addEventListener('click',()=>window.RootAI?.exitApp?.());
+ document.querySelectorAll('[data-settings-go]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.settingsGo;if(target==='dashboard'){show('dashboard');dshow(0)}else show(target)}));
  if(!settingValues.savechats||settingValues.private){chatConversations=[];chatCurrent=null;try{localStorage.removeItem('rootai-chat-history')}catch(_){}renderChat()}
  applySettingEffects(null);
  const start=settingValues.startup;if(names.has(start)&&start!=='dashboard')show(start);
