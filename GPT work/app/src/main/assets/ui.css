@@ -398,6 +398,7 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .settings-detail-head h2{margin:0;color:#f0f8ff;font-size:15px;font-weight:600}
 .settings-detail-head p{margin:3px 0 0;color:#a7c7e4;font-size:8.5px}
 .settings-detail-content{padding:0 2px 16px}
+.settings-device-info{padding-top:10px}.settings-device-info h3{margin:8px 3px;color:#7fe4ff;font-size:11px;font-weight:600}.settings-device-info .setting-row>strong{flex:0 1 58%;min-width:0;text-align:right;overflow-wrap:anywhere;line-height:1.45;color:#d9efff}.rtl-layout .settings-device-info .setting-row>strong{text-align:left}
 .settings-detail-group{border:0;border-radius:0;padding:0;margin:0;background:transparent}
 .settings-detail-group .setting-row{min-height:49px;padding:9px 3px;border-top:1px solid rgba(180,215,250,.13);gap:8px}
 .settings-detail-group .setting-row:first-child{border-top:0}
