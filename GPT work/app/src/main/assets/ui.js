@@ -520,8 +520,9 @@ function applyLocale(lang){
   if(prefixes.length){const key=prefixes.sort((a,b)=>b.length-a.length)[0];return value.replace(key,dict[key]);}
   return value;
  };
+ const protectedTextSelectors='.chat-bubble,.chat-history-item,.chat-recent-item,.chat-attachment-name,.log-line,.model-card-name,.downloaded-model-name,.hf-model-name,#server-profile-list';
  const translateNode=node=>{
-  if(node.nodeType===Node.TEXT_NODE){const next=translateText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;return;}
+  if(node.nodeType===Node.TEXT_NODE){if(node.parentElement?.closest(protectedTextSelectors))return;const next=translateText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;return;}
   if(node.nodeType!==Node.ELEMENT_NODE)return;
   for(const attr of ['placeholder','aria-label','title','alt']){
    const value=node.getAttribute(attr);if(value){const next=translateText(value);if(next!==value)node.setAttribute(attr,next);}
