@@ -278,3 +278,8 @@ Dashboard در مرحله پیاده‌سازی اولیه قرار دارد و 
 - The microphone key now requests Android RECORD_AUDIO permission when needed and starts speech recognition directly; it no longer depends on the separate Microphone option toggle.
 - The `+` menu routes Image, Video and File selections to Android document pickers. Images use the multimodal image path, videos are sampled into frames for multimodal input, PDFs are rendered as page images, and text/JSON/XML/RTF files are passed as text.
 - Image/video/PDF processing requires a compatible loaded multimodal model and projector. Text document input requires a loaded model. Text files are limited to 1 MB; up to five PDF pages and four video frames are sampled.
+
+
+## Startup microphone permission correction
+- Removed the microphone permission request from the black startup screen. App launch and the welcome animation no longer inspect, request, or display microphone permission status.
+- Android `RECORD_AUDIO` permission is requested only after the user taps the microphone button in Chat. The microphone feature remains available; only the unsolicited startup prompt/warning was removed.
