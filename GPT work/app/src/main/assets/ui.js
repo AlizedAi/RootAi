@@ -503,8 +503,13 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   if(startupFinished)return;
   startupFinished=true;
   showAboutDashboard();
+  if(!splash)return;
+  if(reducedMotion||!splashLogo||!brand){
+   finishStartupScreen();
+   try{await animateNavigation()}catch(error){console.warn('Root AI navigation animation skipped:',error);resetNav()}
+   return;
+  }
   try{
-   if(!splash||reducedMotion||!splashLogo||!brand)return;
    const source=splashLogo.getBoundingClientRect();
    const target=brand.getBoundingClientRect();
    if(!source.width||!source.height||!target.width||!target.height)return;
