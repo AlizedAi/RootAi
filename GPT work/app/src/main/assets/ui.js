@@ -512,6 +512,23 @@ document.addEventListener('click',event=>{
  if(event.target.closest('.settings-back'))settingsBack();
 });
 document.addEventListener('rootai:screenchange',event=>{if(event.detail?.screen==='setting')setSettingsPage(null)});
+document.addEventListener('click',event=>{
+ const shortcut=event.target.closest('[data-open-connection]');
+ if(!shortcut)return;
+ const section=shortcut.dataset.openConnection;
+ const targetId={agent:'connection-agent-tools-group',api:'connection-api-tools-group',mcp:'connection-mcp-tools-group'}[section];
+ if(!targetId)return;
+ show('setting');
+ setSettingsPage('connections');
+ requestAnimationFrame(()=>document.getElementById(targetId)?.scrollIntoView({block:'start',behavior:'smooth'}));
+});
+document.addEventListener('keydown',event=>{
+ if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-open-connection]')){
+  event.preventDefault();
+  event.target.click();
+ }
+});
+
 function updateAssistantLabel(snapshot){const field=document.getElementById('setting-assistant-name');if(!field)return;const active=String(snapshot?.activeModel||'').trim();if(!active){field.value='Root Ai';return}const file=active.split(/[\\/]/).pop().replace(/\.gguf$/i,'');const token=(file.match(/^(gemma|qwen|llama|phi|mistral|deepseek|granite|command-r|smollm|falcon|internlm|yi|aya)/i)||[])[0];const short=token?token.split(/[-_.]/)[0]:file.split(/[-_. ]/)[0];field.value=short?short.charAt(0).toUpperCase()+short.slice(1).toLowerCase():'Root Ai';settingValues.assistantName=field.value}
  function settingInit(){
  const fields={language:'setting-language',startup:'setting-startup',context:'setting-context',temperature:'setting-temperature',opacity:'setting-opacity',username:'setting-username',assistantName:'setting-assistant-name',instructions:'setting-instructions',welcomeTime:'setting-welcome-time',flyAnimationTime:'setting-fly-animation-time',blurTone:'setting-blur-tone',font:'setting-font',fontSize:'setting-font-size',fontColor:'setting-font-color'};
