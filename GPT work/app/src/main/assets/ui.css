@@ -198,7 +198,7 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{tr
 #screen-chat .conversation-bar button{min-width:32px;height:100%;border:0;background:transparent;color:#fff;font-size:25px}
 #screen-chat .chat-top{position:relative;inset:auto;width:100%;height:36px;min-height:36px;flex:none;padding:0 2px;gap:9px;font-size:14px}
 #screen-chat .chat-top #chat-log-shortcut{width:32px;height:32px;margin:0;border:0;border-radius:8px;background:transparent;box-shadow:none;font-size:23px}
-#screen-chat .chat-top #chat-model-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#screen-chat .chat-top #chat-model-label{position:absolute;left:50%;transform:translateX(-50%);width:55%;max-width:55%;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
 #screen-chat .chat-options-panel{left:8px;right:8px;top:82px;width:auto;height:calc(100% - 170px);max-height:calc(100% - 170px)}
 #screen-chat .chat-messages{top:78px;bottom:76px;left:4%;right:4%;padding:8px 2px}
 #screen-chat .chat-composer{left:3%;right:3%;bottom:5%;min-height:54px;max-height:88px;height:auto;padding:5px;gap:4px;align-items:center;border-radius:14px}
