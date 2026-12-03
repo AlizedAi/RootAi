@@ -228,8 +228,8 @@ class MainActivity : AppCompatActivity() {
             seed = m.optInt("seed", -1),
             maxTokens = m.optInt("maxTokens", settings().optInt("maxTokens", 512)).coerceIn(16, 8192),
             systemPrompt = m.optString("systemPrompt", ""),
-            computeMode = settings().optString("computeMode", "auto"),
-            gpuLayers = settings().optInt("gpuLayers", 20).coerceIn(1, 999),
+            computeMode = m.optString("computeMode", settings().optString("computeMode", "auto")),
+            gpuLayers = m.optInt("gpuLayers", settings().optInt("gpuLayers", 20)).coerceIn(0, 999),
             fallbackToCpu = settings().optBoolean("gpuFallbackToCpu", true),
             gpuBackend = settings().optString("gpuBackend", "auto")
         )
@@ -722,8 +722,8 @@ class MainActivity : AppCompatActivity() {
         val gpuAvailable = backendDetected && (config.gpuBackend.equals("auto", true) || backend.contains(config.gpuBackend, true))
         val activeComputeMode = when (config.computeMode.lowercase(Locale.ROOT)) {
             "gpu" -> if (gpuAvailable) "GPU" else "CPU"
-            "hybrid" -> if (gpuAvailable) "CPU + GPU" else "CPU"
-            "auto" -> if (gpuAvailable) "CPU + GPU" else "CPU"
+            "hybrid" -> if (gpuAvailable && config.gpuLayers > 0) "CPU + GPU" else "CPU"
+            "auto" -> if (gpuAvailable && config.gpuLayers > 0) "CPU + GPU" else "CPU"
             else -> "CPU"
         }
         val activeGpuLayers = when (activeComputeMode) {
