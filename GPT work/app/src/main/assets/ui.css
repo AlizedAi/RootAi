@@ -773,3 +773,17 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .rtl-layout #screen-chat .chat-options-panel{direction:rtl;text-align:right}
 .rtl-layout #screen-model .model-card-actions,
 .rtl-layout #screen-api .tools-option-row{direction:rtl}
+
+
+/* General feedback controls: compact dark-glass sliders and independent switches. */
+#screen-setting .general-feedback-setting{padding:12px 5px 13px;border-top:1px solid rgba(180,215,250,.13)}
+#screen-setting .general-feedback-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+#screen-setting .general-feedback-head>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+#screen-setting .general-feedback-head strong{font-size:12px;color:#e4f5ff;font-weight:650}
+#screen-setting .general-feedback-head small{font-size:9px;color:rgba(214,233,250,.65);line-height:1.35}
+#screen-setting .general-feedback-level{display:grid;grid-template-columns:58px minmax(0,1fr) 22px;align-items:center;gap:9px;margin-top:8px}
+#screen-setting .general-feedback-level label{font-size:10px;color:#b8d8ee}
+#screen-setting .general-feedback-level input[type=range]{width:100%;min-width:0;accent-color:#36baff;cursor:pointer}
+#screen-setting .general-feedback-level output{font-size:11px;color:#e8f7ff;text-align:center;font-variant-numeric:tabular-nums}
+.rtl-layout #screen-setting .general-feedback-head{direction:rtl}
+.rtl-layout #screen-setting .general-feedback-level{direction:rtl}
