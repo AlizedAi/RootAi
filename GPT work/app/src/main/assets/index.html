@@ -278,6 +278,12 @@
      <p id="security-password-status" aria-live="polite"></p>
     </div>
    </div>
+   <div class="settings-detail-group device-permissions-group">
+    <h3 class="device-permissions-title">Device Permissions</h3>
+    <div class="device-permission-row"><div class="device-permission-copy"><strong>Microphone</strong><small id="permission-microphone-status">Checking permission…</small></div><button type="button" class="tools-switch device-permission-switch" id="permission-microphone-toggle" role="switch" aria-label="Microphone permission" aria-checked="false"></button></div>
+    <div class="device-permission-row"><div class="device-permission-copy"><strong>Internet / Wi-Fi</strong><small>Required for downloads and remote connections · managed by Android</small></div><button type="button" class="tools-switch device-permission-switch" id="permission-internet-toggle" role="switch" aria-label="Internet access" aria-checked="true" disabled></button></div>
+    <p class="device-permissions-note">Files are selected through Android’s secure file picker, so Root AI does not need broad storage access. Camera and notification permissions are not requested because this version does not currently use them. Battery and background activity are managed separately by Android, not as app permissions.</p>
+   </div>
   </div>
  </section>
 <section class="settings-detail" data-settings-page="about" hidden>
