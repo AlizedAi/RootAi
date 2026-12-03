@@ -149,6 +149,18 @@
       <div class="setting-row"><div><strong>Assistant name</strong><small>Personalize the assistant label</small></div><input id="setting-assistant-name" type="text" maxlength="40" value="Root AI"></div>
       <div class="setting-row"><div><strong>Startup page</strong><small>Page shown when the app opens</small></div><select id="setting-startup"><option value="dashboard">Dashboard</option><option value="chat">Chat</option><option value="model">Models</option><option value="server">Server</option><option value="api">API Tools</option></select></div>
       <div class="setting-row"><div><strong>Keep screen awake</strong><small>Prevent screen timeout while Root AI is open</small></div><button class="setting-toggle" id="setting-awake" role="switch" aria-checked="false"></button></div>
+      <div class="settings-device-info">
+       <h3>Device Information</h3>
+       <div class="setting-row"><div><strong>Device</strong><small>Manufacturer and model</small></div><strong id="device-info-model">Loading…</strong></div>
+       <div class="setting-row"><div><strong>CPU</strong><small>Processor model and cores</small></div><strong id="device-info-cpu">Loading…</strong></div>
+       <div class="setting-row"><div><strong>GPU</strong><small>Graphics processor</small></div><strong id="device-info-gpu">Loading…</strong></div>
+       <div class="setting-row"><div><strong>Total RAM</strong><small>Physical memory</small></div><strong id="device-info-ram">Loading…</strong></div>
+       <div class="setting-row"><div><strong>Internal Storage</strong><small>Total and available space</small></div><strong id="device-info-internal">Loading…</strong></div>
+       <div class="setting-row"><div><strong>Memory Card</strong><small>Name, total and available space</small></div><strong id="device-info-sd">Loading…</strong></div>
+       <div class="setting-row"><div><strong>Android</strong><small>Operating system version</small></div><strong id="device-info-android">Loading…</strong></div>
+       <div class="setting-row"><div><strong>System Interface</strong><small>Manufacturer UI and version</small></div><strong id="device-info-ui">Loading…</strong></div>
+       <div class="setting-row"><div><strong>Battery</strong><small>Current charge level</small></div><strong id="device-info-battery">Loading…</strong></div>
+      </div>
      </div></div>
  </section>
 <section class="settings-detail" data-settings-page="appearance" hidden>
