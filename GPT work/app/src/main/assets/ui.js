@@ -418,14 +418,37 @@ if(serverPanel&&!serverPanel.querySelector('#server-manager')){
 
 
 // API key controls: generated key is local-only; this build does not expose an API endpoint.
-const apiKeyInput=document.getElementById('api-key'),apiGen=document.querySelector('#screen-api .action-generate'),apiMcp=document.querySelector('#screen-api .mcp-row .switch'),apiTools=document.querySelector('#screen-api .api-secondary');
-const apiReveal=document.querySelector('#screen-api .field-row .switch');apiReveal?.addEventListener('click',()=>{if(apiKeyInput){apiKeyInput.type=apiKeyInput.type==='password'?'text':'password';apiReveal.setAttribute('aria-label',apiKeyInput.type==='text'?'Hide API key':'Show API key')}});
-if(apiTools){apiTools.innerHTML='<div style="padding:12px;color:#d5eaff;font:12px var(--ui-font);line-height:1.6"><strong style="color:#8ee8ff">MCP runtime</strong><p>Tool execution and MCP server connections are not implemented in this build. This switch is a UI preference only.</p><p id="api-capability-status">Local API endpoint is not exposed.</p><button id="api-copy-key" style="padding:8px">Copy key</button><button id="api-save-key" style="padding:8px">Save key</button></div>'}
+const apiKeyInput=document.getElementById('api-key'),apiGen=document.querySelector('#screen-api .action-generate');
+const apiCapabilityStatus=document.getElementById('api-capability-status');
+const toolsDefaults={enabled:{agent:false,api:false,mcp:false},agent:{mode:'hybrid',permissions:[],requireApprovalForExternalActions:true,maxSteps:12,maxToolOutputChars:12000}};
+let toolsConfig=(()=>{try{return {...toolsDefaults,...JSON.parse(localStorage.getItem('rootai-tools-config')||'{}'),enabled:{...toolsDefaults.enabled,...(JSON.parse(localStorage.getItem('rootai-tools-config')||'{}').enabled||{})},agent:{...toolsDefaults.agent,...(JSON.parse(localStorage.getItem('rootai-tools-config')||'{}').agent||{})}}}catch(_){return JSON.parse(JSON.stringify(toolsDefaults))}})();
+function saveToolsConfig(){try{localStorage.setItem('rootai-tools-config',JSON.stringify(toolsConfig))}catch(_){}}
+function setToolsToggle(button,on){if(!button)return;button.setAttribute('aria-checked',String(!!on));}
+document.querySelectorAll('[data-tools-toggle]').forEach(button=>{
+ const key=button.dataset.toolsToggle;
+ const panel=document.getElementById(key+'-tools-settings');
+ setToolsToggle(button,!!toolsConfig.enabled[key]);if(panel)panel.hidden=!toolsConfig.enabled[key];
+ button.addEventListener('click',()=>{toolsConfig.enabled[key]=!toolsConfig.enabled[key];setToolsToggle(button,toolsConfig.enabled[key]);if(panel)panel.hidden=!toolsConfig.enabled[key];saveToolsConfig()});
+});
+const agentMode=document.getElementById('agent-execution-mode');
+if(agentMode){agentMode.value=toolsConfig.agent.mode;agentMode.addEventListener('change',()=>{toolsConfig.agent.mode=agentMode.value;saveToolsConfig()})}
+document.querySelectorAll('[data-agent-permission]').forEach(button=>{
+ const permission=button.dataset.agentPermission;
+ setToolsToggle(button,toolsConfig.agent.permissions.includes(permission));
+ button.addEventListener('click',()=>{const set=new Set(toolsConfig.agent.permissions);if(set.has(permission))set.delete(permission);else set.add(permission);toolsConfig.agent.permissions=[...set];setToolsToggle(button,set.has(permission));saveToolsConfig()});
+});
+const approvalToggle=document.getElementById('agent-require-approval');
+setToolsToggle(approvalToggle,toolsConfig.agent.requireApprovalForExternalActions);
+approvalToggle?.addEventListener('click',()=>{toolsConfig.agent.requireApprovalForExternalActions=!toolsConfig.agent.requireApprovalForExternalActions;setToolsToggle(approvalToggle,toolsConfig.agent.requireApprovalForExternalActions);saveToolsConfig()});
+function bindAgentRange(id,key,outId){const el=document.getElementById(id),out=document.getElementById(outId);if(!el)return;el.value=String(toolsConfig.agent[key]);if(out)out.textContent=el.value;el.addEventListener('input',()=>{toolsConfig.agent[key]=Number(el.value);if(out)out.textContent=el.value;saveToolsConfig()})}
+bindAgentRange('agent-max-steps','maxSteps','agent-max-steps-value');
+bindAgentRange('agent-max-output','maxToolOutputChars','agent-max-output-value');
+const apiReveal=document.getElementById('api-key-reveal');
+apiReveal?.addEventListener('click',()=>{if(apiKeyInput){const visible=apiKeyInput.type==='password';apiKeyInput.type=visible?'text':'password';setToolsToggle(apiReveal,visible);apiReveal.setAttribute('aria-label',visible?'Hide API key':'Show API key')}});
 function apiRefresh(){try{const s=JSON.parse(window.RootAI?.getSnapshot?.()||'{}');if(apiKeyInput&&s.generatedApiKey&&!apiKeyInput.value)apiKeyInput.value=s.generatedApiKey}catch(_){}}
-apiGen?.addEventListener('click',()=>{const key=window.RootAI?.generateApiKey?.();if(apiKeyInput&&key){apiKeyInput.value=key;const st=document.getElementById('api-capability-status');if(st)st.textContent='Key generated and stored locally. Endpoint not exposed in this build.'}});
-document.getElementById('api-copy-key')?.addEventListener('click',()=>{if(apiKeyInput?.value)window.RootAI?.copyText?.(apiKeyInput.value);else{const st=document.getElementById('api-capability-status');if(st)st.textContent='Generate or enter a key first'}});
-document.getElementById('api-save-key')?.addEventListener('click',()=>{const st=document.getElementById('api-capability-status');if(st)st.textContent='Generated key storage is handled by the Native Generate action; manually entered keys are not persisted.'});
-apiMcp?.addEventListener('click',()=>{apiMcp.classList.toggle('on');const st=document.getElementById('api-capability-status');if(st)st.textContent='MCP execution is not implemented. Toggle state is visual only.'});
+apiGen?.addEventListener('click',()=>{const key=window.RootAI?.generateApiKey?.();if(apiKeyInput&&key){apiKeyInput.value=key;if(apiCapabilityStatus)apiCapabilityStatus.textContent='Key generated and stored locally. Endpoint not exposed in this build.'}});
+document.getElementById('api-copy-key')?.addEventListener('click',()=>{if(apiKeyInput?.value)window.RootAI?.copyText?.(apiKeyInput.value);else if(apiCapabilityStatus)apiCapabilityStatus.textContent='Generate or enter a key first'});
+document.getElementById('api-save-key')?.addEventListener('click',()=>{if(apiCapabilityStatus)apiCapabilityStatus.textContent='Generated key storage is handled by the Native Generate action; manually entered keys are not persisted.'});
 apiRefresh();
 
 // Basic localization and text-direction controls.
