@@ -647,9 +647,9 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .tools-range-row output{color:#7fe9ff;font-variant-numeric:tabular-nums}
 .tools-range-row input{width:100%;accent-color:#22bdf4}
 .tools-note{margin:11px 1px 2px;color:#9ebbd6;font-size:11px;line-height:1.55}
-#screen-api .field-row{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;padding:0 5px 0 10px;border:1px solid rgba(170,215,255,.24);border-radius:11px;background:rgba(1,13,31,.55)}
-#screen-api .field-row input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f0f8ff;font:13px var(--ui-font)}
-#screen-api .action-generate{display:block;width:100%;min-height:40px;margin-top:10px;border:1px solid rgba(87,208,255,.42);border-radius:10px;background:rgba(22,126,194,.25);color:#a7efff;font:13px var(--ui-font)}
+#screen-setting .field-row{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;padding:0 5px 0 10px;border:1px solid rgba(170,215,255,.24);border-radius:11px;background:rgba(1,13,31,.55)}
+#screen-setting .field-row input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f0f8ff;font:13px var(--ui-font)}
+#screen-setting .action-generate{display:block;width:100%;min-height:40px;margin-top:10px;border:1px solid rgba(87,208,255,.42);border-radius:10px;background:rgba(22,126,194,.25);color:#a7efff;font:13px var(--ui-font)}
 .api-key-actions{display:flex;gap:8px;margin-top:9px}
 .api-key-actions button{flex:1;min-height:36px;border:1px solid rgba(170,215,255,.25);border-radius:9px;background:rgba(50,99,150,.22);color:#dff5ff;font:12px var(--ui-font)}
 @media(max-width:360px){.tools-permission-grid{grid-template-columns:1fr}}
@@ -669,3 +669,11 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-setting .device-info-card strong{font-size:10px;font-weight:650;color:#a9eaff;line-height:1.2}
 #screen-setting .device-info-card span{width:100%;font-size:8.5px;line-height:1.35;color:#e0efff;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .rtl-layout #screen-setting .device-info-card{direction:rtl}
+
+/* Shared tool settings are managed from Settings > Connections. */
+#screen-setting .connection-tools-content{height:auto;min-height:100%;padding:0;gap:11px}
+#screen-setting .connection-tools-content .tools-group{min-height:58px}
+#screen-setting .connection-tools-content .tools-settings{display:block}
+#screen-setting .connection-tools-content .tools-settings[hidden]{display:none}
+#screen-setting .connection-tools-content .field-row{margin-top:12px}
+#screen-setting .connection-tools-content .action-generate{display:block;width:100%;min-height:40px;margin-top:10px;border:1px solid rgba(87,208,255,.42);border-radius:10px;background:rgba(22,126,194,.25);color:#a7efff;font:13px var(--ui-font)}
