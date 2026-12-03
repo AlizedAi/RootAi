@@ -362,6 +362,49 @@ if(serverPanel&&!serverPanel.querySelector('#server-manager')){
  box.innerHTML='<h2 style="color:#8ee8ff">Remote server profiles</h2><p style="color:#b8d8f4;font-size:11px">Configure a compatible OpenAI-style server. Test connectivity before selecting it for remote chat.</p><div id="server-profile-list"></div><div style="border:1px solid rgba(180,220,255,.3);border-radius:12px;padding:10px;margin-top:10px"><label style="display:block;margin:7px 0">Name<input id="server-name" style="display:block;width:100%;padding:8px;margin-top:5px"></label><label style="display:block;margin:7px 0">URL<input id="server-url" placeholder="http://192.168.1.10:8080/v1" style="display:block;width:100%;padding:8px;margin-top:5px"></label><label style="display:block;margin:7px 0">API key (optional)<input id="server-key" type="password" style="display:block;width:100%;padding:8px;margin-top:5px"></label><button id="server-save" style="padding:9px;margin:5px">Save profile</button><button id="server-test" style="padding:9px;margin:5px">Test connection</button><button id="server-new" style="padding:9px;margin:5px">New / clear form</button></div><p id="server-status" style="color:#8ee8ff;overflow-wrap:anywhere"></p>';
  serverPanel.append(box);
  const list=box.querySelector('#server-profile-list'),status=box.querySelector('#server-status'),nameEl=box.querySelector('#server-name'),urlEl=box.querySelector('#server-url'),keyEl=box.querySelector('#server-key');let profiles=[],activeId='',editingId='';
+ const serverApp=document.getElementById('app'),serverStage=document.getElementById('stage');
+ let serverBaseHeight=0,serverBaseWidth=0;
+ function syncServerKeyboard(){
+  if(!serverApp?.classList.contains('server-keyboard-open'))return;
+  const vv=window.visualViewport;
+  const visibleHeight=vv?vv.height:window.innerHeight;
+  const keyboardHeight=Math.max(0,serverBaseHeight-visibleHeight);
+  serverApp.style.setProperty('--server-keyboard-height',keyboardHeight+'px');
+  box.style.height='calc(100% - var(--server-keyboard-height, 0px))';
+  const field=document.activeElement;
+  if(field&&box.contains(field)&&field.matches('input,textarea,select')){
+   const fieldRect=field.getBoundingClientRect(),boxRect=box.getBoundingClientRect();
+   const margin=18;
+   if(fieldRect.bottom>boxRect.bottom-margin)box.scrollTop+=fieldRect.bottom-boxRect.bottom+margin;
+   else if(fieldRect.top<boxRect.top+margin)box.scrollTop-=boxRect.top+margin-fieldRect.top;
+  }
+ }
+ box.addEventListener('focusin',e=>{
+  if(!e.target.matches('input,textarea,select'))return;
+  if(!serverApp.classList.contains('server-keyboard-open')){
+   const r=serverStage.getBoundingClientRect();
+   serverBaseHeight=window.innerHeight;
+   serverBaseWidth=r.width;
+   serverApp.style.setProperty('--server-base-height',serverBaseHeight+'px');
+   serverApp.style.setProperty('--server-base-width',serverBaseWidth+'px');
+   serverApp.classList.add('server-keyboard-open');
+  }
+  syncServerKeyboard();
+ });
+ box.addEventListener('focusout',()=>{
+  requestAnimationFrame(()=>{
+   if(box.contains(document.activeElement))return;
+   serverApp.classList.remove('server-keyboard-open');
+   serverApp.style.removeProperty('--server-keyboard-height');
+   box.style.height='';
+  });
+ });
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',syncServerKeyboard);
+  window.visualViewport.addEventListener('scroll',syncServerKeyboard);
+ }
+ window.addEventListener('resize',syncServerKeyboard);
+
  function loadServerSnapshot(){try{let s=JSON.parse(window.RootAI?.getSnapshot?.()||'{}');profiles=Array.from(s.serverProfiles||[]);activeId=s.activeServerId||''}catch(_){profiles=[];activeId=''}}
  function renderServer(){list.innerHTML='';profiles.forEach(p=>{const row=document.createElement('div');row.style.cssText='border:1px solid rgba(180,220,255,.25);border-radius:10px;padding:9px;margin:7px 0';const title=document.createElement('strong');title.textContent=p.name||'Server';const url=document.createElement('div');url.textContent=p.url||'';url.style.cssText='font-size:10px;color:#b8d8f4;overflow-wrap:anywhere;margin:5px 0';const actions=document.createElement('div');const choose=document.createElement('button');choose.textContent=p.id===activeId?'Selected':'Select';choose.onclick=()=>{activeId=p.id;saveServerProfiles()};const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{editingId=p.id;nameEl.value=p.name||'';urlEl.value=p.url||'';keyEl.value=p.apiKey||'';status.textContent='Editing '+p.name};const remove=document.createElement('button');remove.textContent='Delete';remove.onclick=()=>{if(confirm('Delete server profile '+(p.name||'')+'?')){profiles=profiles.filter(x=>x.id!==p.id);if(activeId===p.id)activeId='';saveServerProfiles()}};actions.append(choose,edit,remove);row.append(title,url,actions);list.append(row)})}
  function saveServerProfiles(){if(window.RootAI?.saveServerProfiles){window.RootAI.saveServerProfiles(JSON.stringify(profiles),activeId);status.textContent='Profiles saved'}else status.textContent='Native bridge unavailable';renderServer()}
