@@ -509,7 +509,7 @@ document.addEventListener('click',event=>{
 let warningFeedbackLastAt=0;
 const warningFeedbackObserver=new MutationObserver(records=>{
  const now=Date.now();if(now-warningFeedbackLastAt<1400)return;
- const warningWords=/(warning|caution|failed|failure|error|denied|could not|cannot|unavailable|not supported|not allowed|هشدار|ناموفق|خطا|مجاز نیست|در دسترس نیست|فشل|خطأ|غير متاح|fehlgeschlagen|fehler|nicht verfügbar|échec|erreur|indisponible|falló|error|no se pudo|falha|erro|indisponível)/i;
+ const warningWords=/(warning|warnung|avertissement|advertencia|aviso|警告|경고|تحذير|هشدار|caution|failed|failure|error|denied|could not|cannot|unavailable|not supported|not allowed|هشدار|ناموفق|خطا|مجاز نیست|در دسترس نیست|فشل|خطأ|غير متاح|fehlgeschlagen|fehler|nicht verfügbar|échec|erreur|indisponible|falló|error|no se pudo|falha|erro|indisponível)/i;
  for(const record of records){
   const node=record.target.nodeType===Node.TEXT_NODE?record.target.parentElement:record.target;
   const message=(node?.textContent||'').trim();
