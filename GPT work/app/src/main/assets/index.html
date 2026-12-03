@@ -132,9 +132,9 @@
   <span class="settings-category-copy"><strong>Logs</strong><small>Application activity and diagnostics</small></span>
   <span class="settings-chevron" aria-hidden="true">›</span>
  </button>
-<button type="button" class="settings-category" data-settings-open="privacy">
-  <span class="settings-category-icon" aria-hidden="true">▣</span>
-  <span class="settings-category-copy"><strong>Privacy & Storage</strong><small>Chat history and stored preferences</small></span>
+<button type="button" class="settings-category" id="setting-restore-defaults">
+  <span class="settings-category-icon" aria-hidden="true">↺</span>
+  <span class="settings-category-copy"><strong>Restore Setting</strong><small>Restore original settings and clear chats</small></span>
   <span class="settings-chevron" aria-hidden="true">›</span>
  </button>
 <button type="button" class="settings-category" data-settings-open="exit">
@@ -299,13 +299,6 @@
    <div><h2>Logs</h2><p>Application activity and diagnostics</p></div>
   </div>
   <div class="settings-detail-content"><div class="settings-detail-group"><div class="settings-note">Review application events, warnings and errors.</div><button class="setting-action" data-settings-go="log">Open full log</button></div></div>
- </section>
-<section class="settings-detail" data-settings-page="privacy" hidden>
-  <div class="settings-detail-head">
-   <button type="button" class="settings-back" aria-label="Back to Settings">‹</button>
-   <div><h2>Privacy & Storage</h2><p>Chat history and stored preferences</p></div>
-  </div>
-  <div class="settings-detail-content"><div class="settings-detail-group"><div class="setting-row"><div><strong>Clear chat history</strong><small>Remove saved conversations from this device</small></div><button class="setting-action" id="setting-clear-chats">Clear</button></div><div class="setting-row"><div><strong>Reset preferences</strong><small>Restore default settings</small></div><button class="setting-action" id="setting-reset">Reset</button></div></div></div>
  </section>
 <section class="settings-detail" data-settings-page="exit" hidden>
   <div class="settings-detail-head">
