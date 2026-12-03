@@ -499,7 +499,7 @@ function applyLocale(lang){
  const translateText=value=>{
   if(!value)return value;
   const trimmed=value.trim();
-  const recommendationCount=trimmed.match(/^(\\d+) model recommendations found$/);
+  const recommendationCount=trimmed.match(/^(\d+) model recommendations found$/);
   if(recommendationCount){
    const count=recommendationCount[1];
    const templates={
