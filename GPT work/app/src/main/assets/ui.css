@@ -555,3 +555,15 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
   text-indent:1px;
 }
 #screen-chat .conversation-bar.chat-composer #chat-send:disabled{opacity:.45}
+
+
+/* Chat composer: physical order from right to left is send, mic, message, attach. */
+#screen-chat .conversation-bar.chat-composer{direction:ltr;min-height:46px;}
+#screen-chat .conversation-bar.chat-composer #chat-attach-toggle{order:1;}
+#screen-chat .conversation-bar.chat-composer #chat-input{order:2;min-height:28px;padding-top:4px;padding-bottom:4px;}
+#screen-chat .conversation-bar.chat-composer #chat-voice{order:3;}
+#screen-chat .conversation-bar.chat-composer #chat-send{order:4;}
+/* Move the composer about 4 mm closer to the keyboard without clipping it. */
+#screen-chat.keyboard-open .chat-panel{
+  height:calc(100% - 24.61% - var(--chat-keyboard-obstruction,0px) + 7px);
+}
