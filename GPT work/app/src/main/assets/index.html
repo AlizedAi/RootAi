@@ -402,6 +402,7 @@
  const hintLink=document.getElementById('startup-hint-link');
  const hintValue=document.getElementById('startup-hint-value');
  const lockError=document.getElementById('startup-lock-error');
+ const startupStatus=document.getElementById('startup-status');
  let started=false;
  function loadApplication(){
   if(started)return;
@@ -466,10 +467,18 @@
   if(hintValue){hintValue.textContent=hint;hintValue.hidden=!hintValue.hidden}
  });
  function initialize(){
+  if(!window.RootAI||typeof window.RootAI.isAppPasswordEnabled!=='function'){
+   if(lockError)lockError.textContent='Security check unavailable. Please restart Root AI.';
+   return;
+  }
   let enabled=false;
-  try{enabled=!!window.RootAI?.isAppPasswordEnabled?.()}catch(_){}
+  try{enabled=!!window.RootAI.isAppPasswordEnabled()}catch(_){
+   if(lockError)lockError.textContent='Security check unavailable. Please restart Root AI.';
+   return;
+  }
   if(enabled){
    if(lock)lock.hidden=false;
+   if(startupStatus)startupStatus.hidden=true;
    refreshHintState();
   }else start();
  }
