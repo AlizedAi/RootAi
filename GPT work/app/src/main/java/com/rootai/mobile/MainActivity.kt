@@ -749,6 +749,7 @@ class MainActivity : AppCompatActivity() {
             .putString("activeComputeMode", activeComputeMode)
             .putInt("activeGpuLayers", activeGpuLayers).apply()
         appendLog("INFO", "Loaded model ${name} using ${config.computeMode.uppercase(Locale.ROOT)}")
+        startGpuDeviceDetection()
         emit("modelLoaded", JSONObject().put("name", name).put("snapshot", snapshot()))
     }
 
@@ -860,10 +861,12 @@ class MainActivity : AppCompatActivity() {
         val batteryTemperatureC = if (batteryTemperatureTenths != Int.MIN_VALUE) batteryTemperatureTenths / 10.0 else null
         val profile = activeProfile()
         val engineState = inference?.state?.value?.javaClass?.simpleName ?: "NotInitialized"
-        val backendInfo = try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
-        val backendDetected = backendInfo.isNotBlank() && !backendInfo.equals("CPU only", true) && !backendInfo.equals("CPU", true) && !backendInfo.equals("Unavailable", true) && !backendInfo.equals("Not initialized", true)
+        val backendInfo = if (loaded) {
+            try { inference?.backendInfo() ?: "Not initialized" } catch (_: Exception) { "Unavailable" }
+        } else "Not initialized"
+        val backendDetected = loaded && backendInfo.isNotBlank() && !backendInfo.equals("CPU only", true) && !backendInfo.equals("CPU", true) && !backendInfo.equals("Unavailable", true) && !backendInfo.equals("Not initialized", true)
         val selectedBackend = settings().optString("gpuBackend", "auto")
-        val gpuAvailable = backendDetected && (selectedBackend.equals("auto", true) || backendInfo.contains(selectedBackend, true))
+        val gpuAvailable = loaded && backendDetected && (selectedBackend.equals("auto", true) || backendInfo.contains(selectedBackend, true))
         val result = JSONObject()
             .put("models", modelRows)
             .put("activeModel", if (loaded) lastModel else "")
@@ -1047,15 +1050,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startGpuDeviceDetection() {
+        if (inference?.state?.value?.isModelLoaded != true) return
         val shouldStart = synchronized(this) {
             if (gpuDetectionStarted) false else { gpuDetectionStarted = true; true }
         }
         if (!shouldStart) return
         scope.launch(Dispatchers.IO) {
+            if (inference?.state?.value?.isModelLoaded != true) {
+                synchronized(this@MainActivity) { gpuDetectionStarted = false }
+                return@launch
+            }
             val detected = try { readGpuDeviceName().ifBlank { "Not detected" } }
             catch (e: Exception) {
                 appendLog("WARN", "GPU device detection failed: ${e.message}")
                 "Not detected"
+            }
+            if (inference?.state?.value?.isModelLoaded != true) {
+                synchronized(this@MainActivity) { gpuDetectionStarted = false }
+                return@launch
             }
             gpuDeviceName = detected
             appendLog("INFO", "GPU device detection completed: $detected")
@@ -1136,6 +1148,10 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun refreshBackendInfo() {
             scope.launch(Dispatchers.IO) {
+                if (inference?.state?.value?.isModelLoaded != true) {
+                    emit("snapshot", snapshot())
+                    return@launch
+                }
                 try {
                     readyEngine()
                     appendLog("INFO", "GPU backend capability scan completed")
