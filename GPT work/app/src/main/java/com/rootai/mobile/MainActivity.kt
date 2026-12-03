@@ -715,7 +715,7 @@ class MainActivity : AppCompatActivity() {
             !backend.equals("Not initialized", true)
         val gpuAvailable = backendDetected && (config.gpuBackend.equals("auto", true) || backend.contains(config.gpuBackend, true))
         val activeComputeMode = when (config.computeMode.lowercase(Locale.ROOT)) {
-            "gpu" -> "GPU"
+            "gpu" -> if (gpuAvailable) "GPU" else "CPU"
             "hybrid" -> if (gpuAvailable) "CPU + GPU" else "CPU"
             "auto" -> if (gpuAvailable) "CPU + GPU" else "CPU"
             else -> "CPU"
