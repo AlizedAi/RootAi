@@ -134,6 +134,38 @@ if(modelStatusCard){
  document.head.append(style);
 }
 
+
+ // Dashboard RAM and CPU cards open their matching rows in Settings > Resources.
+function bindResourceShortcut(metricId,resourceId,label){
+ const card=document.getElementById(metricId)?.closest('.metric-card');
+ if(!card)return;
+ card.classList.add('dash-ram-resource-shortcut');
+ card.setAttribute('role','button');
+ card.setAttribute('tabindex','0');
+ card.setAttribute('aria-label','Open '+label+' in Settings Resources');
+ card.style.cursor='pointer';
+ const openResource=()=>{
+  show('setting');
+  setSettingsPage('resources');
+  requestAnimationFrame(()=>{
+   const value=document.getElementById(resourceId);
+   const row=value?.closest('.setting-row');
+   if(!row)return;
+   row.scrollIntoView({behavior:'smooth',block:'center'});
+   document.querySelectorAll('.resource-shortcut-highlight').forEach(el=>el.classList.remove('resource-shortcut-highlight'));
+   row.classList.add('resource-shortcut-highlight');
+   window.setTimeout(()=>row.classList.remove('resource-shortcut-highlight'),2600);
+  });
+ };
+ card.addEventListener('click',openResource);
+ card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openResource()}});
+}
+bindResourceShortcut('dash-ram','resource-ram-total','RAM');
+bindResourceShortcut('dash-cpu','resource-cpu-model','CPU');
+const resourceShortcutStyle=document.createElement('style');
+resourceShortcutStyle.textContent='@keyframes resourceShortcutPulse{0%,100%{outline-color:rgba(35,174,255,0);box-shadow:0 0 0 0 rgba(35,174,255,0)}35%,70%{outline-color:rgba(35,210,255,.95);box-shadow:0 0 22px 5px rgba(35,174,255,.38)}}.resource-shortcut-highlight{outline:2px solid rgba(35,210,255,.95)!important;animation:resourceShortcutPulse .85s ease-in-out 2;border-radius:12px}';
+document.head.append(resourceShortcutStyle);
+
  // Chat UI: conversation archive, streaming responses, and native controls
  const chatMsgs=document.getElementById('chat-messages'), chatInput=document.getElementById('chat-input');
  const chatStatus=document.getElementById('chat-status'), chatDrawer=document.getElementById('chat-history-drawer');
