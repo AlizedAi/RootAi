@@ -206,10 +206,10 @@
   </div>
   <div class="settings-detail-content"><div class="settings-detail-group">
       <div class="setting-row"><div><strong>Resource monitoring</strong><small>Show device resource information</small></div><button class="setting-toggle" id="setting-resource-monitor" role="switch" aria-checked="true"></button></div>
-      <div class="setting-row"><div><strong>Device RAM</strong><small id="setting-ram">Reading device information…</small></div><span class="setting-value" id="setting-ram-value">—</span></div>
-      <div class="setting-row"><div><strong>CPU cores</strong><small>Available processor cores</small></div><span class="setting-value" id="setting-cpu-value">—</span></div>
-      <div class="setting-row"><div><strong>GPU / Backend</strong><small>Detected inference backend</small></div><span class="setting-value" id="setting-gpu-value">—</span></div>
-      <div class="setting-row"><div><strong>Storage</strong><small>Model storage location</small></div><span class="setting-value">App storage</span></div>
+      <div class="setting-row setting-stack"><div><strong>RAM · <span id="resource-ram-total">—</span></strong><small>Used: <span id="resource-ram-used">—</span> · Free: <span id="resource-ram-free">—</span></small></div></div>
+      <div class="setting-row setting-stack"><div><strong>CPU · <span id="resource-cpu-model">—</span></strong><small>Used: <span id="resource-cpu-used">—</span> · Free: <span id="resource-cpu-free">—</span> · <span id="resource-cpu-cores">—</span> cores</small></div></div>
+      <div class="setting-row setting-stack" id="resource-gpu-row" hidden><div><strong>GPU · <span id="resource-gpu-model">—</span></strong><small>Usage: <span id="resource-gpu-used">—</span></small></div></div>
+      <div class="setting-row setting-stack"><div><strong>Storage · <span id="resource-storage-total">—</span></strong><small>Used: <span id="resource-storage-used">—</span> · Free: <span id="resource-storage-free">—</span></small></div></div>
      </div></div>
  </section>
 <section class="settings-detail" data-settings-page="connections" hidden>
