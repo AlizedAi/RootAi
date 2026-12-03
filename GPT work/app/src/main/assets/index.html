@@ -24,6 +24,14 @@
   </div>
   <div class="startup-wordmark">RooT <span>Ai</span></div>
   <p id="startup-status" aria-live="polite">Preparing Root AI…</p>
+  <section id="startup-lock" hidden aria-label="Root AI password">
+   <form id="startup-lock-form" autocomplete="off">
+    <input id="startup-password" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" enterkeyhint="go" placeholder="Enter Password" aria-label="Enter Password">
+   </form>
+   <button type="button" id="startup-hint-link">Hint</button>
+   <div id="startup-hint-value" hidden></div>
+   <p id="startup-lock-error" aria-live="polite"></p>
+  </section>
  </div>
 </section>
 <main id="app" aria-label="Root Ai">
@@ -256,7 +264,21 @@
    <button type="button" class="settings-back" aria-label="Back to Settings">‹</button>
    <div><h2>Security</h2><p>Privacy and local data protection</p></div>
   </div>
-  <div class="settings-detail-content"><div class="settings-detail-group"><div class="settings-note">Local model files remain in app storage. Review remote server credentials before connecting. Additional app-lock and permission controls are not available in this build.</div></div></div>
+  <div class="settings-detail-content">
+   <div class="settings-detail-group security-password-group">
+    <div class="security-password-heading">
+     <strong>Set Password for Root Ai</strong>
+     <button type="button" class="tools-switch" id="security-password-toggle" role="switch" aria-label="Set Password for Root Ai" aria-checked="false"></button>
+    </div>
+    <div id="security-password-editor" class="security-password-editor" hidden>
+     <label><span class="visually-hidden">Enter New Pass</span><input id="security-new-pass" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="Enter New Pass"></label>
+     <label><span class="visually-hidden">Repeat Your Pass</span><input id="security-repeat-pass" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="Repeat Your Pass"></label>
+     <label><span class="visually-hidden">Choose Hint For Pass</span><input id="security-pass-hint" type="text" maxlength="80" autocomplete="off" placeholder="Choose Hint For Pass"></label>
+     <button type="button" id="security-password-apply" class="security-password-apply">Apply</button>
+     <p id="security-password-status" aria-live="polite"></p>
+    </div>
+   </div>
+  </div>
  </section>
 <section class="settings-detail" data-settings-page="about" hidden>
   <div class="settings-detail-head">
@@ -375,6 +397,11 @@
  const logo=splash&&splash.querySelector('.startup-logo');
  const content=splash&&splash.querySelector('.startup-content');
  const brand=document.getElementById('brand-mark');
+ const lock=document.getElementById('startup-lock');
+ const passwordInput=document.getElementById('startup-password');
+ const hintLink=document.getElementById('startup-hint-link');
+ const hintValue=document.getElementById('startup-hint-value');
+ const lockError=document.getElementById('startup-lock-error');
  let started=false;
  function loadApplication(){
   if(started)return;
@@ -389,6 +416,7 @@
  }
  function start(){
   if(started)return;
+  if(lock)lock.hidden=true;
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}
   const reduced=prefs.motion===false;
@@ -417,7 +445,35 @@
    Promise.race([Promise.all(animations),new Promise(resolve=>setTimeout(resolve,duration+1000))]).then(loadApplication,loadApplication);
   }catch(_){loadApplication()}
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+ function refreshHintState(){
+  if(hintLink&&window.RootAI?.canShowAppPasswordHint?.())hintLink.classList.add('available');
+ }
+ function unlock(event){
+  event.preventDefault();
+  const password=passwordInput?.value||'';
+  if(!/^[0-9]{4,8}$/.test(password)){if(lockError)lockError.textContent='Enter your 4–8 digit password.';return}
+  const ok=!!window.RootAI?.verifyAppPassword?.(password);
+  if(ok){if(lockError)lockError.textContent='';start();return}
+  if(passwordInput)passwordInput.value='';
+  if(lockError)lockError.textContent='Incorrect password.';
+  refreshHintState();
+ }
+ const lockForm=document.getElementById('startup-lock-form');
+ if(lockForm)lockForm.addEventListener('submit',unlock);
+ if(hintLink)hintLink.addEventListener('click',()=>{
+  if(!window.RootAI?.canShowAppPasswordHint?.())return;
+  const hint=window.RootAI?.getAppPasswordHint?.()||'';
+  if(hintValue){hintValue.textContent=hint;hintValue.hidden=!hintValue.hidden}
+ });
+ function initialize(){
+  let enabled=false;
+  try{enabled=!!window.RootAI?.isAppPasswordEnabled?.()}catch(_){}
+  if(enabled){
+   if(lock)lock.hidden=false;
+   refreshHintState();
+  }else start();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
 })();
 </script>
 </body></html>
