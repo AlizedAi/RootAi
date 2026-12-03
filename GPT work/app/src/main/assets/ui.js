@@ -417,7 +417,6 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
  const brand=document.getElementById('brand-mark');
  const dashboard=document.querySelector('.screen[data-screen="dashboard"]');
  const navButtons=[...(dashboard?.querySelectorAll('.side-nav .nav-pill')||[])];
- let permissionFinished=false;
  let startupFinished=false;
  const reducedMotion=settingValues.motion===false;
  const setStatus=value=>{if(status)status.textContent=value};
@@ -543,49 +542,12 @@ try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.cont
   // Fly Key is a separate, optional phase; it can never hold the splash screen open.
   try{await animateNavigation()}catch(error){console.warn('Root AI navigation animation skipped:',error);resetNav()}
  }
- function finishPermissionFlow(message){
-  if(permissionFinished)return;
-  permissionFinished=true;
-  if(message)setStatus(message);
-  window.setTimeout(runStartupAnimation,420);
- }
- const previous=window.RootApp&&window.RootApp.onNativeEvent;
- if(window.RootApp){
-  window.RootApp.onNativeEvent=function(name,data){
-   if(typeof previous==='function')previous(name,data);
-   if(name==='microphonePermission'){
-    const granted=!!(data&&data.granted);
-    finishPermissionFlow(granted?'Microphone permission granted':'Microphone access not enabled. You can enable it later in Chat settings.');
-   }else if(name==='startupPermissionsComplete'){
-    finishPermissionFlow('Microphone access not enabled. You can enable it later in Chat settings.');
-   }
-  };
- }
- function beginPermissionFlow(){
-  if(!splash){resetNav();return}
-  try{
-   if(window.RootAI?.hasMicrophonePermission?.()){
-    setStatus('Microphone permission already available');
-   }else{
-    setStatus('Requesting microphone permission…');
-   }
-   if(window.RootAI?.requestStartupPermissions){
-    window.RootAI.requestStartupPermissions();
-    // If Android never returns a permission callback, continue instead of staying black forever.
-    window.setTimeout(()=>finishPermissionFlow('Continuing without optional microphone access'),15000);
-   }else{
-    setStatus('Continuing without optional microphone access');
-    finishPermissionFlow();
-   }
-  }catch(error){
-   setStatus('Permission setup unavailable. Continuing without microphone access.');
-   console.warn('Root AI startup permission flow:',error);
-   finishPermissionFlow();
-  }
- }
+ // Microphone access is optional and is requested only after the user taps the Chat microphone.
+ // Startup must never ask for or display microphone permission status.
  // The dashboard/About state is the defined landing state after every cold launch.
  showAboutDashboard();
  navButtons.forEach(button=>{button.style.opacity='0';button.style.transform='translateY(-105vh)'});
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',beginPermissionFlow,{once:true});
- else beginPermissionFlow();
+ const startWhenReady=()=>{runStartupAnimation().catch(error=>{console.warn('Root AI startup animation failed:',error);finishStartupScreen()})};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});
+ else startWhenReady();
 })();
