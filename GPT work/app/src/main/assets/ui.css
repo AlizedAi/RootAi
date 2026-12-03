@@ -738,3 +738,38 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #restore-confirm-no{border:1px solid rgba(88,245,173,.58);background:rgba(16,157,91,.76);color:#eafff3}
 #restore-confirm-yes{border:1px solid rgba(255,125,133,.62);background:rgba(190,37,54,.82);color:#fff0f1}
 .restore-confirm-actions button:active{transform:scale(.97)}
+
+
+/* Complete RTL alignment for Persian and Arabic UI while preserving the chat composer order. */
+.rtl-layout .page-head,
+.rtl-layout .settings-detail-head,
+.rtl-layout .settings-category,
+.rtl-layout .setting-row,
+.rtl-layout .device-permission-row,
+.rtl-layout .security-password-heading,
+.rtl-layout .tools-option-row,
+.rtl-layout .tools-setting-row,
+.rtl-layout .model-card-head,
+.rtl-layout .hf-model-title-row,
+.rtl-layout #server-manager{
+  direction:rtl;
+}
+.rtl-layout .page-head,
+.rtl-layout .settings-home-intro,
+.rtl-layout .settings-category-copy,
+.rtl-layout .settings-detail-head,
+.rtl-layout .settings-detail-group,
+.rtl-layout .device-permission-copy,
+.rtl-layout .tools-settings,
+.rtl-layout .tools-note,
+.rtl-layout #server-manager{
+  text-align:right;
+}
+.rtl-layout .settings-category-icon{margin-inline-start:0;margin-inline-end:2px}
+.rtl-layout .settings-chevron{transform:rotate(180deg)}
+.rtl-layout #screen-chat .conversation-bar.chat-composer{direction:ltr}
+.rtl-layout #screen-chat .conversation-bar.chat-composer #chat-input{direction:rtl;text-align:right}
+.rtl-layout #screen-chat .chat-messages{direction:rtl;text-align:right}
+.rtl-layout #screen-chat .chat-options-panel{direction:rtl;text-align:right}
+.rtl-layout #screen-model .model-card-actions,
+.rtl-layout #screen-api .tools-option-row{direction:rtl}
