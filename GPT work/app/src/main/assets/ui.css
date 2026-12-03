@@ -698,7 +698,8 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .security-password-editor{padding:10px 0 2px;border-top:1px solid rgba(170,215,255,.15)}
 .security-password-editor[hidden]{display:none}
 .security-password-editor label{display:block;margin:10px 0}
-.security-password-editor input{width:100%;min-height:42px;padding:9px 12px;border:1px solid rgba(160,205,245,.28);border-radius:10px;outline:none;background:rgba(1,11,27,.72);color:#f1f8ff;font:12px var(--ui-font)}
-.security-password-editor input::placeholder{color:#a8c3dc}
+.security-password-editor input{display:block;box-sizing:border-box;width:100%;height:46px;min-height:46px;padding:0 13px;border:1px solid rgba(145,195,235,.30);border-radius:11px;outline:none;background:rgba(20,35,55,.62);color:#f1f8ff;font:12px var(--ui-font);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 4px 14px rgba(0,0,0,.12)}
+.security-password-editor input::placeholder{color:rgba(205,226,245,.78);opacity:1;font:12px var(--ui-font)}
+.security-password-editor input:focus{border-color:rgba(75,180,255,.58);background:rgba(24,43,67,.72)}
 .security-password-apply{width:100%;min-height:39px;margin-top:5px;border:1px solid rgba(90,210,255,.48);border-radius:10px;background:rgba(18,128,194,.28);color:#dff8ff;font:600 12px var(--ui-font)}
 #security-password-status{min-height:15px;margin:8px 2px 0;color:#9bdfff;font-size:10px;text-align:center}
