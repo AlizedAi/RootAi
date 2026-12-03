@@ -185,6 +185,17 @@ class MainActivity : AppCompatActivity() {
         if (::webView.isInitialized) webView.post { webView.evaluateJavascript(js, null) }
     }
 
+
+    private fun deriveAppPasswordHash(password: String, salt: ByteArray): ByteArray {
+        val spec = javax.crypto.spec.PBEKeySpec(password.toCharArray(), salt, 120_000, 256)
+        return try {
+            javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
     private fun appendLog(level: String, message: String) {
         val rows = try { JSONArray(prefs.getString("logs", "[]")) } catch (_: Exception) { JSONArray() }
         rows.put(JSONObject().put("time", System.currentTimeMillis()).put("level", level).put("message", message.take(1200)))
@@ -1050,6 +1061,65 @@ class MainActivity : AppCompatActivity() {
             emit("gpuDetected", JSONObject().put("gpu", detected))
         }
     }
+
+
+        @JavascriptInterface fun isAppPasswordEnabled(): Boolean =
+            !prefs.getString("appPasswordSalt", "").isNullOrBlank() &&
+            !prefs.getString("appPasswordHash", "").isNullOrBlank()
+
+        @JavascriptInterface fun setAppPassword(password: String, hint: String): Boolean {
+            if (!password.matches(Regex("^[0-9]{4,8}$"))) return false
+            val safeHint = hint.trim()
+            if (safeHint.isEmpty() || safeHint.length > 80) return false
+            return try {
+                val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                val hash = deriveAppPasswordHash(password, salt)
+                prefs.edit()
+                    .putString("appPasswordSalt", android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+                    .putString("appPasswordHash", android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
+                    .putString("appPasswordHint", safeHint)
+                    .putInt("appPasswordFailedAttempts", 0)
+                    .commit()
+            } catch (failure: Exception) {
+                appendLog("ERROR", "Could not save app password: ${failure.message}")
+                false
+            }
+        }
+
+        @JavascriptInterface fun clearAppPassword(): Boolean =
+            prefs.edit()
+                .remove("appPasswordSalt")
+                .remove("appPasswordHash")
+                .remove("appPasswordHint")
+                .remove("appPasswordFailedAttempts")
+                .commit()
+
+        @JavascriptInterface fun verifyAppPassword(password: String): Boolean {
+            val saltText = prefs.getString("appPasswordSalt", null) ?: return false
+            val hashText = prefs.getString("appPasswordHash", null) ?: return false
+            return try {
+                val salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP)
+                val expected = android.util.Base64.decode(hashText, android.util.Base64.NO_WRAP)
+                val actual = deriveAppPasswordHash(password, salt)
+                val matches = java.security.MessageDigest.isEqual(expected, actual)
+                if (matches) {
+                    prefs.edit().putInt("appPasswordFailedAttempts", 0).commit()
+                } else {
+                    val attempts = prefs.getInt("appPasswordFailedAttempts", 0)
+                    prefs.edit().putInt("appPasswordFailedAttempts", (attempts + 1).coerceAtMost(1000000)).commit()
+                }
+                matches
+            } catch (failure: Exception) {
+                appendLog("ERROR", "App password verification failed: ${failure.message}")
+                false
+            }
+        }
+
+        @JavascriptInterface fun canShowAppPasswordHint(): Boolean =
+            prefs.getInt("appPasswordFailedAttempts", 0) >= 3
+
+        @JavascriptInterface fun getAppPasswordHint(): String =
+            if (canShowAppPasswordHint()) prefs.getString("appPasswordHint", "").orEmpty() else ""
 
     inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
