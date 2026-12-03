@@ -173,25 +173,25 @@
    <button type="button" class="settings-back" aria-label="Back to Settings">‹</button>
    <div><h2>General</h2><p>Language, account and startup</p></div>
   </div>
-  <div class="settings-detail-content"><div class="settings-detail-group">
-      <div class="setting-row"><div><strong>Language</strong><small>App language · direction follows the selected language</small></div><select id="setting-language"><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="fa">فارسی</option></select></div>
-      <div class="setting-row"><div><strong>Your name</strong><small>Name used by the assistant</small></div><input id="setting-username" type="text" maxlength="40" placeholder="User"></div>
-      <div class="setting-row"><div><strong>Assistant name</strong><small>Personalize the assistant label</small></div><input id="setting-assistant-name" type="text" maxlength="40" value="Root AI"></div>
-      <div class="setting-row"><div><strong>Startup page</strong><small>Page shown when the app opens</small></div><select id="setting-startup"><option value="dashboard">Dashboard</option><option value="chat">Chat</option><option value="model">Models</option><option value="server">Server</option><option value="api">API Tools</option></select></div>
-      <div class="setting-row"><div><strong>Keep screen awake</strong><small>Prevent screen timeout while Root AI is open</small></div><button class="setting-toggle" id="setting-awake" role="switch" aria-checked="false"></button></div>
-      <div class="settings-device-info">
-       <h3>Device Information</h3>
-       <div class="setting-row"><div><strong>Device</strong><small>Manufacturer and model</small></div><strong id="device-info-model">Loading…</strong></div>
-       <div class="setting-row"><div><strong>CPU</strong><small>Processor model and cores</small></div><strong id="device-info-cpu">Loading…</strong></div>
-       <div class="setting-row"><div><strong>GPU</strong><small>Graphics processor</small></div><strong id="device-info-gpu">Loading…</strong></div>
-       <div class="setting-row"><div><strong>Total RAM</strong><small>Physical memory</small></div><strong id="device-info-ram">Loading…</strong></div>
-       <div class="setting-row"><div><strong>Internal Storage</strong><small>Total and available space</small></div><strong id="device-info-internal">Loading…</strong></div>
-       <div class="setting-row"><div><strong>Memory Card</strong><small>Name, total and available space</small></div><strong id="device-info-sd">Loading…</strong></div>
-       <div class="setting-row"><div><strong>Android</strong><small>Operating system version</small></div><strong id="device-info-android">Loading…</strong></div>
-       <div class="setting-row"><div><strong>System Interface</strong><small>Manufacturer UI and version</small></div><strong id="device-info-ui">Loading…</strong></div>
-       <div class="setting-row"><div><strong>Battery</strong><small>Current charge level</small></div><strong id="device-info-battery">Loading…</strong></div>
-      </div>
-     </div></div>
+  <div class="settings-detail-content"><div class="settings-detail-group general-detail-group">
+       <div class="setting-row general-setting-row"><div><strong>Language</strong><small>App language · direction follows the selected language</small></div><select id="setting-language"><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="fa">فارسی</option></select></div>
+       <div class="setting-row general-setting-row"><div><strong>Your Name</strong><small>Your name</small></div><input id="setting-username" type="text" maxlength="40" placeholder="Admin"></div>
+       <div class="setting-row general-setting-row"><div><strong>Your Assistant</strong><small>Assistant / loaded model</small></div><input id="setting-assistant-name" type="text" value="Root Ai" readonly aria-readonly="true"></div>
+       <div class="settings-device-info">
+        <h3>Device Information</h3>
+        <div class="device-info-grid">
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="4" width="26" height="40" rx="5"/><path d="M19 9h10M21 38h6"/></svg><strong>Phone</strong><span id="device-info-model">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M17 17h14v14H17zM17 3v6m7-6v6m7-6v6M17 39v6m7-6v6m7-6v6M3 17h6m-6 7h6m-6 7h6m30-14h6m-6 7h6m-6 7h6"/></svg><strong>CPU</strong><span id="device-info-cpu">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 43 15 24 25 5 15 24 5Z"/><path d="m5 24 19 10 19-10M5 33l19 10 19-10"/></svg><strong>GPU</strong><span id="device-info-gpu">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="12" width="34" height="25" rx="4"/><path d="M14 18h20v13H14zM17 8v4m7-4v4m7-4v4m-14 25v4m7-4v4m7-4v4"/></svg><strong>RAM</strong><span id="device-info-ram">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="34" height="32" rx="5"/><path d="M14 15h20v18H14zM18 19h12v10H18z"/></svg><strong>Internal Storage</strong><span id="device-info-internal">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 5h22l4 7v29H9V12l4-7Z"/><path d="M17 5v8m7-8v8m7-8v8M17 22h14v12H17z"/></svg><strong>Memory Card</strong><span id="device-info-sd">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="5" width="28" height="38" rx="5"/><path d="M18 10h12M18 37h12"/></svg><strong>Android</strong><span id="device-info-android">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M17 19h14M17 25h14M17 31h9"/></svg><strong>System Interface</strong><span id="device-info-ui">Loading…</span></article>
+         <article class="device-info-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="15" width="32" height="20" rx="4"/><path d="M40 21h4v8h-4M24 19l-5 7h6l-2 5 7-8h-6l2-4"/></svg><strong>Battery</strong><span id="device-info-battery">Loading…</span></article>
+        </div>
+       </div>
+      </div></div>
  </section>
 <section class="settings-detail" data-settings-page="appearance" hidden>
   <div class="settings-detail-head">
