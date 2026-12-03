@@ -418,7 +418,7 @@ if(serverPanel&&!serverPanel.querySelector('#server-manager')){
 
 
 // API key controls: generated key is local-only; this build does not expose an API endpoint.
-const apiKeyInput=document.getElementById('api-key'),apiGen=document.querySelector('#screen-api .action-generate');
+const apiKeyInput=document.getElementById('api-key'),apiGen=document.getElementById('api-generate');
 const apiCapabilityStatus=document.getElementById('api-capability-status');
 const toolsDefaults={enabled:{agent:false,api:false,mcp:false},agent:{mode:'hybrid',permissions:[],requireApprovalForExternalActions:true,maxSteps:12,maxToolOutputChars:12000}};
 let toolsConfig=(()=>{try{return {...toolsDefaults,...JSON.parse(localStorage.getItem('rootai-tools-config')||'{}'),enabled:{...toolsDefaults.enabled,...(JSON.parse(localStorage.getItem('rootai-tools-config')||'{}').enabled||{})},agent:{...toolsDefaults.agent,...(JSON.parse(localStorage.getItem('rootai-tools-config')||'{}').agent||{})}}}catch(_){return JSON.parse(JSON.stringify(toolsDefaults))}})();
@@ -426,9 +426,8 @@ function saveToolsConfig(){try{localStorage.setItem('rootai-tools-config',JSON.s
 function setToolsToggle(button,on){if(!button)return;button.setAttribute('aria-checked',String(!!on));}
 document.querySelectorAll('[data-tools-toggle]').forEach(button=>{
  const key=button.dataset.toolsToggle;
- const panel=document.getElementById(key+'-tools-settings');
- setToolsToggle(button,!!toolsConfig.enabled[key]);if(panel)panel.hidden=!toolsConfig.enabled[key];
- button.addEventListener('click',()=>{toolsConfig.enabled[key]=!toolsConfig.enabled[key];setToolsToggle(button,toolsConfig.enabled[key]);if(panel)panel.hidden=!toolsConfig.enabled[key];saveToolsConfig()});
+ setToolsToggle(button,!!toolsConfig.enabled[key]);
+ button.addEventListener('click',()=>{toolsConfig.enabled[key]=!toolsConfig.enabled[key];setToolsToggle(button,toolsConfig.enabled[key]);saveToolsConfig()});
 });
 const agentMode=document.getElementById('agent-execution-mode');
 if(agentMode){agentMode.value=toolsConfig.agent.mode;agentMode.addEventListener('change',()=>{toolsConfig.agent.mode=agentMode.value;saveToolsConfig()})}
