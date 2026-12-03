@@ -152,6 +152,14 @@
        <div class="setting-row general-setting-row"><div><strong>Language</strong><small>App language · direction follows the selected language</small></div><select id="setting-language"><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="fa">فارسی</option></select></div>
        <div class="setting-row general-setting-row"><div><strong>Your Name</strong><small>Your name</small></div><input id="setting-username" type="text" maxlength="40" placeholder="Admin"></div>
        <div class="setting-row general-setting-row"><div><strong>Your Assistant</strong><small>Assistant / loaded model</small></div><input id="setting-assistant-name" type="text" value="Root Ai" readonly aria-readonly="true"></div>
+       <section class="general-feedback-setting" aria-labelledby="setting-sound-heading">
+        <div class="general-feedback-head"><div><strong id="setting-sound-heading">Sound</strong><small>Button beeps and page-swipe sound</small></div><button type="button" class="setting-toggle" id="setting-sound-enabled" role="switch" aria-checked="true" aria-label="Sound"></button></div>
+        <div class="general-feedback-level"><label for="setting-sound-level">Volume</label><input id="setting-sound-level" type="range" min="1" max="10" step="1" value="3"><output id="setting-sound-level-value" for="setting-sound-level">3</output></div>
+       </section>
+       <section class="general-feedback-setting" aria-labelledby="setting-vibration-heading">
+        <div class="general-feedback-head"><div><strong id="setting-vibration-heading">Vibration</strong><small>Button taps and app warnings</small></div><button type="button" class="setting-toggle" id="setting-vibration-enabled" role="switch" aria-checked="true" aria-label="Vibration"></button></div>
+        <div class="general-feedback-level"><label for="setting-vibration-level">Intensity</label><input id="setting-vibration-level" type="range" min="1" max="10" step="1" value="3"><output id="setting-vibration-level-value" for="setting-vibration-level">3</output></div>
+       </section>
        <div class="settings-device-info">
         <h3>Device Information</h3>
         <div class="device-info-grid">
