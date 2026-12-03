@@ -681,3 +681,24 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 /* Agent page text shortcuts open the matching Settings > Connections section. */
 #screen-api .connection-shortcut{cursor:pointer;outline-offset:4px}
 #screen-api .connection-shortcut:focus-visible{color:#8ee8ff;text-shadow:0 0 9px rgba(80,205,255,.55)}
+
+/* Root AI password protection on the startup screen and Security settings. */
+#startup-lock{width:min(82vw,310px);display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:3px}
+#startup-lock[hidden]{display:none}
+#startup-lock-form{width:100%;margin:0}
+#startup-password{width:100%;height:43px;padding:0 14px;border:1px solid rgba(115,205,255,.48);border-radius:11px;outline:none;background:rgba(15,35,62,.78);color:#f3faff;text-align:center;font:15px var(--ui-font);letter-spacing:5px;box-shadow:0 0 15px rgba(0,130,255,.12)}
+#startup-password::placeholder{color:rgba(205,224,245,.62);letter-spacing:.3px;font-size:12px}
+#startup-hint-link{padding:1px 5px;border:0;background:transparent;color:rgba(195,220,245,.65);font:10px var(--ui-font);cursor:pointer}
+#startup-hint-link.available{color:#36aaff}
+#startup-hint-value{max-width:100%;padding:6px 12px;border:1px solid rgba(90,170,235,.25);border-radius:8px;background:rgba(10,30,55,.8);color:#c8eaff;font-size:11px;overflow-wrap:anywhere}
+#startup-hint-value[hidden]{display:none}
+#startup-lock-error{min-height:14px;margin:0;color:#ff9eae;font-size:10px}
+.security-password-group{padding:10px 12px;border:1px solid rgba(120,190,245,.22);border-radius:14px;background:rgba(5,22,48,.42)}
+.security-password-heading{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#eaf7ff;font-size:12px}
+.security-password-editor{padding:10px 0 2px;border-top:1px solid rgba(170,215,255,.15)}
+.security-password-editor[hidden]{display:none}
+.security-password-editor label{display:block;margin:10px 0}
+.security-password-editor input{width:100%;min-height:42px;padding:9px 12px;border:1px solid rgba(160,205,245,.28);border-radius:10px;outline:none;background:rgba(1,11,27,.72);color:#f1f8ff;font:12px var(--ui-font)}
+.security-password-editor input::placeholder{color:#a8c3dc}
+.security-password-apply{width:100%;min-height:39px;margin-top:5px;border:1px solid rgba(90,210,255,.48);border-radius:10px;background:rgba(18,128,194,.28);color:#dff8ff;font:600 12px var(--ui-font)}
+#security-password-status{min-height:15px;margin:8px 2px 0;color:#9bdfff;font-size:10px;text-align:center}
