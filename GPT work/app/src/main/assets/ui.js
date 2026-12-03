@@ -609,9 +609,12 @@ function updateAssistantLabel(snapshot){const field=document.getElementById('set
  const toggles={awake:'setting-awake',stream:'setting-stream',enter:'setting-enter',savechats:'setting-savechats',private:'setting-private',memory:'setting-memory',confirm:'setting-confirm',motion:'setting-motion',logoAnimation:'setting-logo-animation',electricityAnimation:'setting-electricity-animation',flyAnimation:'setting-fly-animation',resourceMonitor:'setting-resource-monitor'};
  Object.entries(toggles).forEach(([k,id])=>{const el=document.getElementById(id);if(!el)return;el.setAttribute('aria-checked',String(!!settingValues[k]));el.addEventListener('click',()=>{settingValues[k]=!settingValues[k];if(k==='private'&&settingValues.private){settingValues.savechats=false;const save=document.getElementById('setting-savechats');if(save)save.setAttribute('aria-checked','false')}if(k==='savechats'&&settingValues.savechats&&settingValues.private){settingValues.private=false;document.getElementById('setting-private')?.setAttribute('aria-checked','false')}el.setAttribute('aria-checked',String(!!settingValues[k]));settingMarkPending()})});
  document.getElementById('settings-apply')?.addEventListener('click',applySettings);
- document.getElementById('setting-restore-defaults')?.addEventListener('click',()=>{
+ const restoreOverlay=document.getElementById('restore-confirm-overlay');
+ const closeRestoreConfirm=()=>{if(restoreOverlay)restoreOverlay.hidden=true};
+ const performRestore=()=>{
   const status=document.getElementById('settings-status');
   const started=!!window.RootAI?.restoreDefaultsAndClearChats?.();
+  closeRestoreConfirm();
   if(!started){if(status)status.textContent='Restore could not start. Stop the current response and try again.';return}
   try{['rootai-chat-history','rootai-chat-options','rootai-tools-config'].forEach(key=>localStorage.removeItem(key))}catch(_){}
   settingValues={...settingDefaults};
@@ -619,7 +622,12 @@ function updateAssistantLabel(snapshot){const field=document.getElementById('set
   chatConversations=[];chatCurrent=null;chatStreaming=null;chatOptionState={mic:false,think:false,memory:false,tools:false};
   settingSave();
   if(status)status.textContent='Restoring original settings and clearing conversations…';
+ };
+ document.getElementById('setting-restore-defaults')?.addEventListener('click',()=>{
+  if(restoreOverlay)restoreOverlay.hidden=false;
  });
+ document.getElementById('restore-confirm-no')?.addEventListener('click',closeRestoreConfirm);
+ document.getElementById('restore-confirm-yes')?.addEventListener('click',performRestore);
  document.getElementById('setting-exit')?.addEventListener('click',()=>window.RootAI?.exitApp?.());
  document.querySelectorAll('[data-settings-go]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.settingsGo;if(target==='dashboard'){show('dashboard');dshow(0)}else show(target)}));
  if(!settingValues.savechats||settingValues.private){chatConversations=[];chatCurrent=null;try{localStorage.removeItem('rootai-chat-history')}catch(_){}renderChat()}
