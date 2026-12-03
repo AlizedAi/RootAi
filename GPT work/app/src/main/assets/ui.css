@@ -677,3 +677,7 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-setting .connection-tools-content .tools-settings[hidden]{display:none}
 #screen-setting .connection-tools-content .field-row{margin-top:12px}
 #screen-setting .connection-tools-content .action-generate{display:block;width:100%;min-height:40px;margin-top:10px;border:1px solid rgba(87,208,255,.42);border-radius:10px;background:rgba(22,126,194,.25);color:#a7efff;font:13px var(--ui-font)}
+
+/* Agent page text shortcuts open the matching Settings > Connections section. */
+#screen-api .connection-shortcut{cursor:pointer;outline-offset:4px}
+#screen-api .connection-shortcut:focus-visible{color:#8ee8ff;text-shadow:0 0 9px rgba(80,205,255,.55)}
