@@ -75,6 +75,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var modelDownloadJob: Job? = null
     @Volatile private var lastCpuSampleElapsedMs = 0L
     @Volatile private var lastCpuSampleProcessMs = 0L
+    @Volatile private var lastSystemCpuTotal = 0L
+    @Volatile private var lastSystemCpuIdle = 0L
 
     private val modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) { importModel(uri) }
@@ -791,6 +793,23 @@ class MainActivity : AppCompatActivity() {
         return (processDelta.toDouble() / (elapsedDelta.toDouble() * cores) * 100.0).coerceIn(0.0, 100.0)
     }
 
+    @Synchronized private fun systemCpuUsagePercent(): Double? {
+        return try {
+            val values = File("/proc/stat").useLines { lines ->
+                val row = lines.firstOrNull { it.startsWith("cpu ") } ?: return null
+                val parts = row.trim().split(Regex("\\s+")).drop(1).mapNotNull { it.toLongOrNull() }
+                if (parts.size < 4) return null
+                val idle = parts[3] + (parts.getOrNull(4) ?: 0L)
+                Pair(parts.sum(), idle)
+            }
+            val totalDelta = values.first - lastSystemCpuTotal
+            val idleDelta = values.second - lastSystemCpuIdle
+            lastSystemCpuTotal = values.first
+            lastSystemCpuIdle = values.second
+            if (totalDelta <= 0L) null else (((totalDelta - idleDelta).toDouble() / totalDelta) * 100.0).coerceIn(0.0, 100.0)
+        } catch (_: Exception) { null }
+    }
+
     private fun readAppNetworkBytes(): Long {
         val received = TrafficStats.getUidRxBytes(Process.myUid())
         val sent = TrafficStats.getUidTxBytes(Process.myUid())
@@ -815,6 +834,9 @@ class MainActivity : AppCompatActivity() {
         memory.getMemoryInfo(mem)
         val appRamBytes = Debug.getPss().toLong() * 1024L
         val appCpuPercent = appCpuUsagePercent()
+        val systemCpuPercent = systemCpuUsagePercent()
+        val deviceInfo = deviceInformation()
+        val internalStorage = StatFs(Environment.getDataDirectory().absolutePath)
         val appNetworkBytes = readAppNetworkBytes()
         val batteryTemperatureTenths = try {
             registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -838,13 +860,17 @@ class MainActivity : AppCompatActivity() {
             .put("activeGpuLayers", if (loaded) prefs.getInt("activeGpuLayers", 0) else 0)
             .put("availableRam", mem.availMem)
             .put("totalRam", mem.totalMem)
+            .put("cpuModel", deviceInfo.optString("cpu", "Not detected"))
+            .put("gpuModel", deviceInfo.optString("gpu", "Not detected"))
+            .put("totalStorage", internalStorage.totalBytes)
+            .put("availableStorage", internalStorage.availableBytes)
+            .put("systemCpuPercent", systemCpuPercent ?: JSONObject.NULL)
             .put("appRamBytes", appRamBytes)
             .put("appCpuPercent", appCpuPercent ?: JSONObject.NULL)
             .put("appGpuPercent", JSONObject.NULL)
             .put("appNetworkBytes", if (appNetworkBytes >= 0L) appNetworkBytes else JSONObject.NULL)
             .put("cpuCores", Runtime.getRuntime().availableProcessors())
             .put("deviceTemperatureC", batteryTemperatureC ?: JSONObject.NULL)
-            .put("availableStorage", try { StatFs(Environment.getExternalStorageDirectory().absolutePath).availableBytes } catch (_: Exception) { 0L })
             .put("downloadedModels", try { JSONArray(prefs.getString("hfDownloadedModels", "[]")) } catch (_: Exception) { JSONArray() })
             .put("serverProfiles", profiles())
             .put("activeServerId", prefs.getString("activeServerId", ""))
