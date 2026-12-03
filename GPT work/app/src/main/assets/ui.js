@@ -460,7 +460,7 @@ for (const [source, translations] of Object.entries(localeExtraRows)) {
   for (let i=0;i<localeCodes.length;i++) { const code=localeCodes[i]; if(localeDict[code]) localeDict[code][source]=translations[i]; }
 }
 // Settings screen: keep edits as drafts until the user presses Apply.
-const settingDefaults={language:'en',awake:false,startup:'dashboard',stream:true,enter:true,savechats:true,private:false,memory:false,confirm:false,motion:true,logoAnimation:true,electricityAnimation:true,flyAnimation:true,flyAnimationTime:1.25,welcomeTime:2.5,blurTone:3,context:4096,temperature:0.7,opacity:0.23,font:'Noto Sans',fontSize:1,fontColor:'#F1F7FF',username:'Admin',assistantName:'Root Ai',instructions:'',resourceMonitor:true};
+const settingDefaults={language:'en',awake:false,startup:'dashboard',stream:true,enter:true,savechats:true,private:false,memory:false,confirm:false,motion:true,logoAnimation:true,electricityAnimation:true,flyAnimation:true,flyAnimationTime:1.25,welcomeTime:2.5,blurTone:3,context:4096,temperature:0.7,opacity:0.23,font:'Noto Sans',fontSize:1,fontColor:'#F1F7FF',soundEnabled:true,soundLevel:3,vibrationEnabled:true,vibrationLevel:3,username:'Admin',assistantName:'Root Ai',instructions:'',resourceMonitor:true};
 function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}if(v.welcomeTimeVersion!==1){v.welcomeTime=2.5;v.welcomeTimeVersion=1}return {...settingDefaults,...v,username:(v.username||'Admin'),assistantName:'Root Ai'}}
 let settingValues=settingLoad();
 let appliedSettingValues={...settingValues};
@@ -657,6 +657,16 @@ function updateAssistantLabel(snapshot){const field=document.getElementById('set
  function settingInit(){
  const fields={language:'setting-language',startup:'setting-startup',context:'setting-context',temperature:'setting-temperature',opacity:'setting-opacity',username:'setting-username',assistantName:'setting-assistant-name',instructions:'setting-instructions',welcomeTime:'setting-welcome-time',flyAnimationTime:'setting-fly-animation-time',blurTone:'setting-blur-tone',font:'setting-font',fontSize:'setting-font-size',fontColor:'setting-font-color'};
  Object.entries(fields).forEach(([k,id])=>{const el=document.getElementById(id);if(!el)return;el.value=settingValues[k];el.addEventListener('change',()=>{let v=el.value;if(k==='context')v=Math.max(512,Math.min(32768,Math.round(Number(v)/512)*512));if(k==='temperature')v=Math.max(0,Math.min(2,Number(v)));if(k==='opacity')v=Math.max(.08,Math.min(.5,Number(v)));if(k==='blurTone')v=Math.max(0,Math.min(6,Number(v)));if(k==='fontSize'||k==='welcomeTime'||k==='flyAnimationTime')v=Number(v);settingValues[k]=v;el.value=v;settingMarkPending()})});
+  const feedbackControls=[
+   {key:'sound',toggle:'setting-sound-enabled',level:'setting-sound-level',output:'setting-sound-level-value',enabledKey:'soundEnabled',levelKey:'soundLevel'},
+   {key:'vibration',toggle:'setting-vibration-enabled',level:'setting-vibration-level',output:'setting-vibration-level-value',enabledKey:'vibrationEnabled',levelKey:'vibrationLevel'}
+  ];
+  feedbackControls.forEach(item=>{
+   const toggle=document.getElementById(item.toggle),level=document.getElementById(item.level),output=document.getElementById(item.output);
+   if(toggle){toggle.setAttribute('aria-checked',String(settingValues[item.enabledKey]!==false));toggle.addEventListener('click',()=>{settingValues[item.enabledKey]=toggle.getAttribute('aria-checked')!=='true';toggle.setAttribute('aria-checked',String(settingValues[item.enabledKey]));settingMarkPending();if(item.key==='sound'&&settingValues.soundEnabled)playUiBeep();if(item.key==='vibration'&&settingValues.vibrationEnabled)playUiVibration('tap')})}
+   if(level){level.value=String(Math.max(1,Math.min(10,Number(settingValues[item.levelKey])||3)));if(output)output.value=level.value;level.addEventListener('input',()=>{if(output)output.value=level.value});level.addEventListener('change',()=>{settingValues[item.levelKey]=Number(level.value);settingMarkPending()})}
+  });
+
  const welcomeTimeInput=document.getElementById('setting-welcome-time');
  const welcomeTimeOutput=document.getElementById('setting-welcome-time-value');
  const updateWelcomeTimeLabel=()=>{if(welcomeTimeInput&&welcomeTimeOutput)welcomeTimeOutput.textContent=Number(welcomeTimeInput.value).toFixed(1)+' s'};
