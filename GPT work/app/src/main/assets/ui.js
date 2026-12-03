@@ -529,6 +529,50 @@ document.addEventListener('keydown',event=>{
  }
 });
 
+
+(function(){
+ const toggle=document.getElementById('security-password-toggle');
+ const editor=document.getElementById('security-password-editor');
+ const status=document.getElementById('security-password-status');
+ const pass=document.getElementById('security-new-pass');
+ const repeat=document.getElementById('security-repeat-pass');
+ const hint=document.getElementById('security-pass-hint');
+ if(!toggle||!editor)return;
+ function setEnabled(enabled){
+  toggle.setAttribute('aria-checked',String(!!enabled));
+  editor.hidden=!enabled;
+ }
+ let enabled=false;
+ try{enabled=!!window.RootAI?.isAppPasswordEnabled?.()}catch(_){}
+ setEnabled(enabled);
+ toggle.addEventListener('click',()=>{
+  const next=toggle.getAttribute('aria-checked')!=='true';
+  if(!next){
+   const cleared=!!window.RootAI?.clearAppPassword?.();
+   if(!cleared){if(status)status.textContent='Password could not be disabled.';return}
+   setEnabled(false);
+   if(pass)pass.value='';
+   if(repeat)repeat.value='';
+   if(hint)hint.value='';
+   if(status)status.textContent='Password protection is off.';
+  }else{
+   setEnabled(true);
+   if(status)status.textContent='';
+  }
+ });
+ document.getElementById('security-password-apply')?.addEventListener('click',()=>{
+  const first=pass?.value||'',second=repeat?.value||'',reminder=hint?.value.trim()||'';
+  if(!/^[0-9]{4,8}$/.test(first)){if(status)status.textContent='Password must contain 4–8 digits.';return}
+  if(first!==second){if(status)status.textContent='The passwords do not match.';return}
+  if(!reminder){if(status)status.textContent='Enter a hint for your password.';return}
+  const saved=!!window.RootAI?.setAppPassword?.(first,reminder);
+  if(!saved){if(status)status.textContent='Password could not be saved.';return}
+  setEnabled(true);
+  if(pass)pass.value='';
+  if(repeat)repeat.value='';
+  if(status)status.textContent='Password saved.';
+ });
+})();
 function updateAssistantLabel(snapshot){const field=document.getElementById('setting-assistant-name');if(!field)return;const active=String(snapshot?.activeModel||'').trim();if(!active){field.value='Root Ai';return}const file=active.split(/[\\/]/).pop().replace(/\.gguf$/i,'');const token=(file.match(/^(gemma|qwen|llama|phi|mistral|deepseek|granite|command-r|smollm|falcon|internlm|yi|aya)/i)||[])[0];const short=token?token.split(/[-_.]/)[0]:file.split(/[-_. ]/)[0];field.value=short?short.charAt(0).toUpperCase()+short.slice(1).toLowerCase():'Root Ai';settingValues.assistantName=field.value}
  function settingInit(){
  const fields={language:'setting-language',startup:'setting-startup',context:'setting-context',temperature:'setting-temperature',opacity:'setting-opacity',username:'setting-username',assistantName:'setting-assistant-name',instructions:'setting-instructions',welcomeTime:'setting-welcome-time',flyAnimationTime:'setting-fly-animation-time',blurTone:'setting-blur-tone',font:'setting-font',fontSize:'setting-font-size',fontColor:'setting-font-color'};
