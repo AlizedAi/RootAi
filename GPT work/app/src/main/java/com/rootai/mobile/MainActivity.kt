@@ -67,6 +67,8 @@ class MainActivity : AppCompatActivity() {
     private val modelsDir by lazy { File(filesDir, "models").apply { mkdirs() } }
     private val projectorsDir by lazy { File(filesDir, "projectors").apply { mkdirs() } }
     @Volatile private var inference: InferenceEngine? = null
+    @Volatile private var gpuDeviceName: String = "Not detected"
+    @Volatile private var gpuDetectionStarted = false
     @Volatile private var sending = false
     @Volatile private var pendingChatImageUri: Uri? = null
     @Volatile private var pendingChatVideoUri: Uri? = null
@@ -836,7 +838,7 @@ class MainActivity : AppCompatActivity() {
         val appCpuPercent = appCpuUsagePercent()
         val systemCpuPercent = systemCpuUsagePercent()
         val cpuModel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL.orEmpty() else Build.HARDWARE.orEmpty()
-        val gpuModel = readGpuDeviceName()
+        val gpuModel = gpuDeviceName
         val internalStorage = StatFs(Environment.getDataDirectory().absolutePath)
         val appNetworkBytes = readAppNetworkBytes()
         val batteryTemperatureTenths = try {
@@ -1022,7 +1024,7 @@ class MainActivity : AppCompatActivity() {
             .put("device", "${Build.MANUFACTURER} ${Build.MODEL}".trim())
             .put("cpu", cpuName.ifBlank { cpuFallback.ifBlank { "Not detected" } })
             .put("cpuCores", Runtime.getRuntime().availableProcessors())
-            .put("gpu", readGpuDeviceName())
+            .put("gpu", gpuDeviceName)
             .put("totalRam", memory.totalMem)
             .put("internalTotal", internal.totalBytes)
             .put("internalAvailable", internal.availableBytes)
@@ -1032,8 +1034,27 @@ class MainActivity : AppCompatActivity() {
             .put("batteryPercent", if (batteryPercent >= 0) batteryPercent else JSONObject.NULL)
     }
 
+    private fun startGpuDeviceDetection() {
+        val shouldStart = synchronized(this) {
+            if (gpuDetectionStarted) false else { gpuDetectionStarted = true; true }
+        }
+        if (!shouldStart) return
+        scope.launch(Dispatchers.IO) {
+            val detected = try { readGpuDeviceName().ifBlank { "Not detected" } }
+            catch (e: Exception) {
+                appendLog("WARN", "GPU device detection failed: ${e.message}")
+                "Not detected"
+            }
+            gpuDeviceName = detected
+            appendLog("INFO", "GPU device detection completed: $detected")
+            emit("gpuDetected", JSONObject().put("gpu", detected))
+        }
+    }
+
     inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
+
+        @JavascriptInterface fun detectGpuDevice() = startGpuDeviceDetection()
 
         @JavascriptInterface fun getDeviceInfo() {
             scope.launch(Dispatchers.IO) {
