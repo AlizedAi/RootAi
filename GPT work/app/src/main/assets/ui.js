@@ -496,6 +496,11 @@ function playUiVibration(kind='tap'){
  const amplitude=Math.max(1,Math.min(255,18+level*23));
  try{window.RootAI?.vibrateUi?.(duration,amplitude)}catch(_){}
 }
+const nativeWindowConfirm=window.confirm.bind(window);
+window.confirm=function(message){playUiVibration('warning');return nativeWindowConfirm(message)};
+const nativeWindowAlert=window.alert.bind(window);
+window.alert=function(message){playUiVibration('warning');return nativeWindowAlert(message)};
+
 document.addEventListener('click',event=>{
  const target=event.target.closest('button,[role="button"],[data-go],.dash-dot');
  if(!target||target.disabled||target.getAttribute('aria-disabled')==='true')return;
@@ -504,7 +509,7 @@ document.addEventListener('click',event=>{
 let warningFeedbackLastAt=0;
 const warningFeedbackObserver=new MutationObserver(records=>{
  const now=Date.now();if(now-warningFeedbackLastAt<1400)return;
- const warningWords=/(failed|failure|error|denied|could not|cannot|unavailable|not supported|not allowed|ناموفق|خطا|مجاز نیست|در دسترس نیست|فشل|خطأ|غير متاح|fehlgeschlagen|fehler|nicht verfügbar|échec|erreur|indisponible|falló|error|no se pudo|falha|erro|indisponível)/i;
+ const warningWords=/(warning|caution|failed|failure|error|denied|could not|cannot|unavailable|not supported|not allowed|هشدار|ناموفق|خطا|مجاز نیست|در دسترس نیست|فشل|خطأ|غير متاح|fehlgeschlagen|fehler|nicht verfügbar|échec|erreur|indisponible|falló|error|no se pudo|falha|erro|indisponível)/i;
  for(const record of records){
   const node=record.target.nodeType===Node.TEXT_NODE?record.target.parentElement:record.target;
   const message=(node?.textContent||'').trim();
