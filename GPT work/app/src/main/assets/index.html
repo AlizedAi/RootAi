@@ -53,17 +53,46 @@
   <div class="screen" id="screen-api" data-screen="api" hidden>
    <section class="glass-panel main-panel page-frame api-main-panel" aria-label="API page frame">
     <div class="api-scroll">
-     <div class="api-content">
-      <section class="glass-panel api-panel">
-       <div class="field-row"><label class="visually-hidden" for="api-key">API Key</label><input id="api-key" type="password" placeholder="API Key" aria-label="API Key"><button class="switch on" aria-label="Show or hide API key"></button></div>
-       <button class="action-generate">Generate</button>
+     <div class="api-content tools-content">
+      <section class="tools-group glass-panel" id="agent-tools-group">
+       <div class="tools-option-row"><strong>Agent Tools</strong><button type="button" class="tools-switch" data-tools-toggle="agent" aria-label="Agent Tools" aria-checked="false"></button></div>
+       <div class="tools-settings" id="agent-tools-settings" hidden>
+        <div class="tools-setting-row"><label for="agent-execution-mode">Execution Mode</label><select id="agent-execution-mode"><option value="local">Local</option><option value="hybrid" selected>Hybrid</option><option value="cloud">Cloud</option></select></div>
+        <div class="tools-setting-block"><strong>Permissions</strong>
+         <div class="tools-permission-grid">
+          <label><span>Network</span><button type="button" class="tools-switch" data-agent-permission="NETWORK" aria-checked="false" aria-label="Network permission"></button></label>
+          <label><span>Phone Files</span><button type="button" class="tools-switch" data-agent-permission="PHONE_FILES" aria-checked="false" aria-label="Phone Files permission"></button></label>
+          <label><span>Device Read</span><button type="button" class="tools-switch" data-agent-permission="DEVICE_READ" aria-checked="false" aria-label="Device Read permission"></button></label>
+          <label><span>Device Write</span><button type="button" class="tools-switch" data-agent-permission="DEVICE_WRITE" aria-checked="false" aria-label="Device Write permission"></button></label>
+          <label><span>App Launch</span><button type="button" class="tools-switch" data-agent-permission="APP_LAUNCH" aria-checked="false" aria-label="App Launch permission"></button></label>
+          <label><span>Account Action</span><button type="button" class="tools-switch" data-agent-permission="ACCOUNT_ACTION" aria-checked="false" aria-label="Account Action permission"></button></label>
+         </div>
+        </div>
+        <div class="tools-setting-row"><span>Require approval for external actions</span><button type="button" class="tools-switch" id="agent-require-approval" aria-label="Require approval for external actions" aria-checked="true"></button></div>
+        <div class="tools-setting-row tools-range-row"><label for="agent-max-steps">Maximum Steps <output id="agent-max-steps-value">12</output></label><input id="agent-max-steps" type="range" min="1" max="24" step="1" value="12"></div>
+        <div class="tools-setting-row tools-range-row"><label for="agent-max-output">Maximum Tool Output <output id="agent-max-output-value">12000</output></label><input id="agent-max-output" type="range" min="512" max="24000" step="512" value="12000"></div>
+        <p class="tools-note">Agent Core and planners are present. Android tool registration and approval UI are not connected yet.</p>
+       </div>
       </section>
-      <div class="mcp-row"><span>MCP</span><button class="switch on" aria-label="MCP enabled"></button></div>
-      <section class="glass-panel api-secondary" aria-label="MCP tools panel"></section>
+      <section class="tools-group glass-panel" id="api-tools-group">
+       <div class="tools-option-row"><strong>Api Tools</strong><button type="button" class="tools-switch" data-tools-toggle="api" aria-label="Api Tools" aria-checked="false"></button></div>
+       <div class="tools-settings" id="api-tools-settings" hidden>
+        <div class="field-row"><label class="visually-hidden" for="api-key">API Key</label><input id="api-key" type="password" placeholder="API Key" aria-label="API Key"><button type="button" class="tools-switch" id="api-key-reveal" aria-label="Show or hide API key" aria-checked="false"></button></div>
+        <button type="button" class="action-generate">Generate</button>
+        <div class="api-key-actions"><button type="button" id="api-copy-key">Copy key</button><button type="button" id="api-save-key">Save key</button></div>
+        <p id="api-capability-status" class="tools-note">Local API key tools are available. A local API endpoint is not exposed in this build.</p>
+       </div>
+      </section>
+      <section class="tools-group glass-panel" id="mcp-tools-group">
+       <div class="tools-option-row"><strong>Mcp Tools</strong><button type="button" class="tools-switch" data-tools-toggle="mcp" aria-label="Mcp Tools" aria-checked="false"></button></div>
+       <div class="tools-settings" id="mcp-tools-settings" hidden>
+        <p class="tools-note">MCP client/server connections and tool discovery are not implemented in this build yet.</p>
+       </div>
+      </section>
      </div>
     </div>
    </section>
-   <header class="page-head"><span class="head-icon api-icon"><svg class="head-svg icon-api" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></span><span class="head-title">API Tools</span></header>
+   <header class="page-head"><span class="head-icon api-icon"><svg class="head-svg icon-api" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></span><span class="head-title">Agent/Api/Mcp</span></header>
    <nav class="side-nav">
     <button class="nav-pill" data-go="chat" aria-label="Chat"><svg class="nav-icon icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.98L3 21l1.98-5.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3h0A8.5 8.5 0 0 1 21 11.5Z"/><path d="M8.5 10h8M8.5 14h5"/></svg></button>
     <button class="nav-pill" data-go="model" aria-label="Models"><svg class="nav-icon icon-model" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></button>
