@@ -349,6 +349,8 @@
   if(started)return;
   started=true;
   if(splash){splash.style.display='none';splash.style.pointerEvents='none'}
+  if(logo&&logo.parentElement===document.body)logo.remove();
+  if(brand)brand.style.opacity='1';
   const script=document.createElement('script');
   script.src='ui.js';
   script.onerror=function(){const status=document.getElementById('startup-status');if(status)status.textContent='Unable to load Root AI';if(splash)splash.style.display='flex'};
