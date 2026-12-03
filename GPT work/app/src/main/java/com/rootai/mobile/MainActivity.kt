@@ -123,6 +123,7 @@ class MainActivity : AppCompatActivity() {
 
     private val microphonePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         emit("microphonePermission", JSONObject().put("granted", granted))
+        emit("devicePermissionStatus", JSONObject().put("microphone", granted))
     }
 
     private val speechInputLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -1260,8 +1261,19 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun requestMicrophonePermission() {
             runOnUiThread {
-                if (hasMicrophonePermission()) emit("microphonePermission", JSONObject().put("granted", true))
-                else microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                if (hasMicrophonePermission()) {
+                    emit("microphonePermission", JSONObject().put("granted", true))
+                    emit("devicePermissionStatus", JSONObject().put("microphone", true))
+                } else microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+
+        @JavascriptInterface fun openAppPermissionSettings() {
+            runOnUiThread {
+                val intent = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.fromParts("package", packageName, null)
+                }
+                startActivity(intent)
             }
         }
 
@@ -1581,6 +1593,15 @@ class MainActivity : AppCompatActivity() {
             appendLog("WARN", "Log cleared by user")
             prefs.edit().putString("logs", "[]").apply()
             emit("logsCleared", JSONObject())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.post {
+                emit("devicePermissionStatus", JSONObject().put("microphone", hasMicrophonePermission()))
+            }
         }
     }
 
