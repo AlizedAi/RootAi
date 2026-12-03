@@ -1535,6 +1535,37 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun exitApp() { runOnUiThread { finishAndRemoveTask() } }
 
+        @JavascriptInterface fun restoreDefaultsAndClearChats(): Boolean {
+            if (sending) return false
+            return try {
+                val cleared = prefs.edit()
+                    .remove("settings")
+                    .remove("modelSettings")
+                    .remove("serverProfiles")
+                    .remove("activeServerId")
+                    .remove("generatedApiKey")
+                    .remove("appPasswordSalt")
+                    .remove("appPasswordHash")
+                    .remove("appPasswordHint")
+                    .remove("appPasswordFailedAttempts")
+                    .commit()
+                if (!cleared) return false
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        resetConversation()
+                        appendLog("INFO", "Application settings restored and chat history cleared")
+                        emit("restoreDefaultsComplete", JSONObject())
+                    } catch (failure: Exception) {
+                        emit("restoreDefaultsFailed", JSONObject().put("message", failure.message ?: "Could not clear the active model conversation"))
+                    }
+                }
+                true
+            } catch (failure: Exception) {
+                appendLog("ERROR", "Restore settings failed: ${failure.message}")
+                false
+            }
+        }
+
         @JavascriptInterface fun saveSettings(json: String) {
             try {
                 val value = JSONObject(json)
