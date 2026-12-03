@@ -835,7 +835,8 @@ class MainActivity : AppCompatActivity() {
         val appRamBytes = Debug.getPss().toLong() * 1024L
         val appCpuPercent = appCpuUsagePercent()
         val systemCpuPercent = systemCpuUsagePercent()
-        val deviceInfo = deviceInformation()
+        val cpuModel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL.orEmpty() else Build.HARDWARE.orEmpty()
+        val gpuModel = readGpuDeviceName()
         val internalStorage = StatFs(Environment.getDataDirectory().absolutePath)
         val appNetworkBytes = readAppNetworkBytes()
         val batteryTemperatureTenths = try {
@@ -860,8 +861,8 @@ class MainActivity : AppCompatActivity() {
             .put("activeGpuLayers", if (loaded) prefs.getInt("activeGpuLayers", 0) else 0)
             .put("availableRam", mem.availMem)
             .put("totalRam", mem.totalMem)
-            .put("cpuModel", deviceInfo.optString("cpu", "Not detected"))
-            .put("gpuModel", deviceInfo.optString("gpu", "Not detected"))
+            .put("cpuModel", cpuModel.ifBlank { "Not detected" })
+            .put("gpuModel", gpuModel.ifBlank { "Not detected" })
             .put("totalStorage", internalStorage.totalBytes)
             .put("availableStorage", internalStorage.availableBytes)
             .put("systemCpuPercent", systemCpuPercent ?: JSONObject.NULL)
