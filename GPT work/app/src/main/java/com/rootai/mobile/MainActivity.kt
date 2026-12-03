@@ -787,7 +787,7 @@ class MainActivity : AppCompatActivity() {
         return (processDelta.toDouble() / (elapsedDelta.toDouble() * cores) * 100.0).coerceIn(0.0, 100.0)
     }
 
-    private fun appNetworkBytes(): Long {
+    private fun readAppNetworkBytes(): Long {
         val received = TrafficStats.getUidRxBytes(Process.myUid())
         val sent = TrafficStats.getUidTxBytes(Process.myUid())
         if (received < 0L || sent < 0L) return -1L
@@ -811,7 +811,7 @@ class MainActivity : AppCompatActivity() {
         memory.getMemoryInfo(mem)
         val appRamBytes = Debug.getPss().toLong() * 1024L
         val appCpuPercent = appCpuUsagePercent()
-        val appNetworkBytes = appNetworkBytes()
+        val appNetworkBytes = readAppNetworkBytes()
         val batteryTemperatureTenths = try {
             registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
