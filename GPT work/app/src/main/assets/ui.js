@@ -105,7 +105,7 @@
  };
  show(location.hash.slice(1)||'dashboard');
 // Dashboard swipe pager and snapshot readout
-const dp=[...document.querySelectorAll('[data-dash-page]')];let di=0,dx0=0,dy0=0;function dshow(i){di=(i+dp.length)%dp.length;dp.forEach((p,n)=>p.classList.toggle('active',n===di));document.querySelectorAll('.dash-dot').forEach((dot,n)=>{dot.classList.toggle('active',n===di);dot.setAttribute('aria-current',n===di?'page':'false')});let l=document.getElementById('dash-page-label');if(l)l.textContent=['About','Hint','Dashboard'][di]}document.querySelectorAll('.dash-dot').forEach((dot,n)=>dot.addEventListener('click',()=>dshow(n)));const dc=document.getElementById('dashboard-pages');dc?.addEventListener('touchstart',e=>{dx0=e.touches[0].clientX;dy0=e.touches[0].clientY},{passive:true});dc?.addEventListener('touchend',e=>{let x=e.changedTouches[0].clientX-dx0,y=e.changedTouches[0].clientY-dy0;if(Math.abs(x)>55&&Math.abs(x)>Math.abs(y))dshow(x>0?di-1:di+1)},{passive:true});dshow(0);let dashboardInitialOpen=true;document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='dashboard'){dshow(dashboardInitialOpen?0:2);dashboardInitialOpen=false}});function dbfmt(v){if(!Number.isFinite(v)||v<0)return'—';let u=['B','KB','MB','GB','TB'],n=v,i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}function dashboardRefresh(){try{if(!window.RootAI?.getSnapshot)return;let s=JSON.parse(window.RootAI.getSnapshot());const modelStatus=document.getElementById('dash-model-status');if(modelStatus)modelStatus.textContent=s.activeModel?'Loaded: '+s.activeModel:'Not loaded';const ram=Number(s.appRamBytes);document.getElementById('dash-ram').textContent=Number.isFinite(ram)&&ram>=0?dbfmt(ram):'Unavailable';const cpu=Number(s.appCpuPercent);document.getElementById('dash-cpu').textContent=Number.isFinite(cpu)?cpu.toFixed(1)+'%':'Measuring…';const computeMode=String(s.activeComputeMode||'Not loaded').toUpperCase();const computeLabel=computeMode==='CPU + GPU'||computeMode==='CPU/GPU'?'CPU/GPU':computeMode==='CPU'?'CPU':computeMode==='GPU'?'GPU':'Not loaded';document.getElementById('dash-gpu').textContent=computeLabel;const phoneTemp=Number(s.deviceTemperatureC);document.getElementById('dash-temp').textContent=Number.isFinite(phoneTemp)?phoneTemp.toFixed(1)+' °C':'Unavailable';const network=Number(s.appNetworkBytes);document.getElementById('dash-net').textContent=Number.isFinite(network)&&network>=0?dbfmt(network):'Unavailable'}catch(e){console.warn('Dashboard data',e)}}dashboardRefresh();setInterval(dashboardRefresh,3000);document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='dashboard')dashboardRefresh()});document.addEventListener('rootai:deviceupdate',dashboardRefresh);
+const dp=[...document.querySelectorAll('[data-dash-page]')];let di=0,dx0=0,dy0=0;function dshow(i){di=(i+dp.length)%dp.length;dp.forEach((p,n)=>p.classList.toggle('active',n===di));document.querySelectorAll('.dash-dot').forEach((dot,n)=>{dot.classList.toggle('active',n===di);dot.setAttribute('aria-current',n===di?'page':'false')});let l=document.getElementById('dash-page-label');if(l)l.textContent=['About','Hint','Dashboard'][di]}document.querySelectorAll('.dash-dot').forEach((dot,n)=>dot.addEventListener('click',()=>dshow(n)));const dc=document.getElementById('dashboard-pages');dc?.addEventListener('touchstart',e=>{dx0=e.touches[0].clientX;dy0=e.touches[0].clientY},{passive:true});dc?.addEventListener('touchend',e=>{let x=e.changedTouches[0].clientX-dx0,y=e.changedTouches[0].clientY-dy0;if(Math.abs(x)>55&&Math.abs(x)>Math.abs(y)){playUiScratch();dshow(x>0?di-1:di+1)}},{passive:true});dshow(0);let dashboardInitialOpen=true;document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='dashboard'){dshow(dashboardInitialOpen?0:2);dashboardInitialOpen=false}});function dbfmt(v){if(!Number.isFinite(v)||v<0)return'—';let u=['B','KB','MB','GB','TB'],n=v,i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}function dashboardRefresh(){try{if(!window.RootAI?.getSnapshot)return;let s=JSON.parse(window.RootAI.getSnapshot());const modelStatus=document.getElementById('dash-model-status');if(modelStatus)modelStatus.textContent=s.activeModel?'Loaded: '+s.activeModel:'Not loaded';const ram=Number(s.appRamBytes);document.getElementById('dash-ram').textContent=Number.isFinite(ram)&&ram>=0?dbfmt(ram):'Unavailable';const cpu=Number(s.appCpuPercent);document.getElementById('dash-cpu').textContent=Number.isFinite(cpu)?cpu.toFixed(1)+'%':'Measuring…';const computeMode=String(s.activeComputeMode||'Not loaded').toUpperCase();const computeLabel=computeMode==='CPU + GPU'||computeMode==='CPU/GPU'?'CPU/GPU':computeMode==='CPU'?'CPU':computeMode==='GPU'?'GPU':'Not loaded';document.getElementById('dash-gpu').textContent=computeLabel;const phoneTemp=Number(s.deviceTemperatureC);document.getElementById('dash-temp').textContent=Number.isFinite(phoneTemp)?phoneTemp.toFixed(1)+' °C':'Unavailable';const network=Number(s.appNetworkBytes);document.getElementById('dash-net').textContent=Number.isFinite(network)&&network>=0?dbfmt(network):'Unavailable'}catch(e){console.warn('Dashboard data',e)}}dashboardRefresh();setInterval(dashboardRefresh,3000);document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='dashboard')dashboardRefresh()});document.addEventListener('rootai:deviceupdate',dashboardRefresh);
 const modelStatusCard=document.getElementById('dash-model-status')?.closest('.metric-card');
 if(modelStatusCard){
  modelStatusCard.setAttribute('role','button');
@@ -464,6 +464,54 @@ const settingDefaults={language:'en',awake:false,startup:'dashboard',stream:true
 function settingLoad(){let v={};try{v=JSON.parse(localStorage.getItem('rootai-settings')||'{}')}catch(_){}if(v.welcomeTimeVersion!==1){v.welcomeTime=2.5;v.welcomeTimeVersion=1}return {...settingDefaults,...v,username:(v.username||'Admin'),assistantName:'Root Ai'}}
 let settingValues=settingLoad();
 let appliedSettingValues={...settingValues};
+let uiFeedbackAudio=null;
+function uiFeedbackLevel(){return Math.max(1,Math.min(10,Number(settingValues?.soundLevel)||3))}
+function playUiBeep(){
+ if(settingValues?.soundEnabled===false)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  uiFeedbackAudio=uiFeedbackAudio||new Audio();
+  if(uiFeedbackAudio.state==='suspended')uiFeedbackAudio.resume();
+  const now=uiFeedbackAudio.currentTime,level=uiFeedbackLevel(),volume=0.018+level*0.004;
+  [0,0.105].forEach((offset,index)=>{const osc=uiFeedbackAudio.createOscillator(),gain=uiFeedbackAudio.createGain();osc.type='sine';osc.frequency.value=index?1120:880;gain.gain.setValueAtTime(0.0001,now+offset);gain.gain.exponentialRampToValueAtTime(volume,now+offset+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.075);osc.connect(gain);gain.connect(uiFeedbackAudio.destination);osc.start(now+offset);osc.stop(now+offset+0.08)});
+ }catch(_){}
+}
+function playUiScratch(){
+ if(settingValues?.soundEnabled===false)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  uiFeedbackAudio=uiFeedbackAudio||new Audio();if(uiFeedbackAudio.state==='suspended')uiFeedbackAudio.resume();
+  const ctx=uiFeedbackAudio,level=uiFeedbackLevel(),duration=.14,length=Math.floor(ctx.sampleRate*duration),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+  for(let n=0;n<length;n++)data[n]=(Math.random()*2-1)*(1-n/length);
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime;
+  source.buffer=buffer;filter.type='bandpass';filter.frequency.value=950;filter.Q.value=.7;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.008+level*.002,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now);source.stop(now+duration);
+ }catch(_){}
+}
+function playUiVibration(kind='tap'){
+ if(settingValues?.vibrationEnabled===false)return;
+ const level=Math.max(1,Math.min(10,Number(settingValues?.vibrationLevel)||3));
+ const duration=kind==='warning'?55+level*7:10+level*3;
+ const amplitude=Math.max(1,Math.min(255,18+level*23));
+ try{window.RootAI?.vibrateUi?.(duration,amplitude)}catch(_){}
+}
+document.addEventListener('click',event=>{
+ const target=event.target.closest('button,[role="button"],[data-go],.dash-dot');
+ if(!target||target.disabled||target.getAttribute('aria-disabled')==='true')return;
+ playUiBeep();playUiVibration('tap');
+},true);
+let warningFeedbackLastAt=0;
+const warningFeedbackObserver=new MutationObserver(records=>{
+ const now=Date.now();if(now-warningFeedbackLastAt<1400)return;
+ const warningWords=/(failed|failure|error|denied|could not|cannot|unavailable|not supported|not allowed|ناموفق|خطا|مجاز نیست|در دسترس نیست|فشل|خطأ|غير متاح|fehlgeschlagen|fehler|nicht verfügbar|échec|erreur|indisponible|falló|error|no se pudo|falha|erro|indisponível)/i;
+ for(const record of records){
+  const node=record.target.nodeType===Node.TEXT_NODE?record.target.parentElement:record.target;
+  const message=(node?.textContent||'').trim();
+  if(message.length>0&&message.length<260&&warningWords.test(message)){warningFeedbackLastAt=now;playUiVibration('warning');break}
+ }
+});
+if(document.body)warningFeedbackObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
 function settingStatus(message,pending=false){const st=document.getElementById('settings-status');if(st){st.textContent=message;st.classList.toggle('pending',pending)}const btn=document.getElementById('settings-apply');if(btn)btn.disabled=!pending}
 function settingMarkPending(){if(activeSettingsPage==='appearance'){settingStatus('Changes not applied',true);return}const uiKeys=['motion','logoAnimation','electricityAnimation','flyAnimation','flyAnimationTime','welcomeTime','blurTone','opacity','font','fontSize','fontColor'];const draft={...settingValues};uiKeys.forEach(k=>settingValues[k]=appliedSettingValues[k]);const previous={...appliedSettingValues};settingSave();applySettingEffects(previous);appliedSettingValues={...settingValues};settingValues=draft;settingStatus('Changes saved',false)}
 function settingSave(){try{localStorage.setItem('rootai-settings',JSON.stringify(settingValues))}catch(_){}try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,privateConversation:settingValues.private,memoryEnabled:settingValues.memory,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,reduceMotion:!settingValues.motion,logoAnimation:settingValues.logoAnimation,electricityAnimation:settingValues.electricityAnimation,flyAnimation:settingValues.flyAnimation,welcomeTime:settingValues.welcomeTime,blurTone:settingValues.blurTone,font:settingValues.font,fontSize:settingValues.fontSize,fontColor:settingValues.fontColor,username:settingValues.username,assistantName:settingValues.assistantName,customInstructions:settingValues.instructions,resourceMonitor:settingValues.resourceMonitor}))}catch(_){}}
