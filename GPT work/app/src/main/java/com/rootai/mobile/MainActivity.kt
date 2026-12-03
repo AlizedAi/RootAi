@@ -1600,7 +1600,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (::webView.isInitialized) {
             webView.post {
-                emit("devicePermissionStatus", JSONObject().put("microphone", hasMicrophonePermission()))
+                emit("devicePermissionStatus", JSONObject().put("microphone", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED))
             }
         }
     }
