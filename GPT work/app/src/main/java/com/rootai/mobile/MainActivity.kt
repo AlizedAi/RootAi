@@ -1063,6 +1063,7 @@ class MainActivity : AppCompatActivity() {
     }
 
 
+    inner class RootBridge {
         @JavascriptInterface fun isAppPasswordEnabled(): Boolean =
             !prefs.getString("appPasswordSalt", "").isNullOrBlank() &&
             !prefs.getString("appPasswordHash", "").isNullOrBlank()
@@ -1121,7 +1122,6 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun getAppPasswordHint(): String =
             if (canShowAppPasswordHint()) prefs.getString("appPasswordHint", "").orEmpty() else ""
 
-    inner class RootBridge {
         @JavascriptInterface fun getSnapshot(): String = snapshot().toString()
 
         @JavascriptInterface fun detectGpuDevice() = startGpuDeviceDetection()
