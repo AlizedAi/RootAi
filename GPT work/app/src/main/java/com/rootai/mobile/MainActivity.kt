@@ -1272,6 +1272,31 @@ class MainActivity : AppCompatActivity() {
             pendingChatMediaType = ""
         }
 
+        @JavascriptInterface fun vibrateUi(durationMs: Int, amplitude: Int) {
+            val safeDuration = durationMs.coerceIn(8, 180)
+            val safeAmplitude = amplitude.coerceIn(1, 255)
+            runOnUiThread {
+                try {
+                    val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                        val manager = getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+                        manager.defaultVibrator
+                    } else {
+                        @Suppress("DEPRECATION")
+                        getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+                    }
+                    if (!vibrator.hasVibrator()) return@runOnUiThread
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        vibrator.vibrate(android.os.VibrationEffect.createOneShot(safeDuration.toLong(), safeAmplitude))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vibrator.vibrate(safeDuration.toLong())
+                    }
+                } catch (failure: Exception) {
+                    appendLog("WARN", "UI vibration unavailable: ${failure.message}")
+                }
+            }
+        }
+
         @JavascriptInterface fun hasMicrophonePermission(): Boolean =
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
