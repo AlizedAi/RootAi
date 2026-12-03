@@ -653,3 +653,19 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .api-key-actions{display:flex;gap:8px;margin-top:9px}
 .api-key-actions button{flex:1;min-height:36px;border:1px solid rgba(170,215,255,.25);border-radius:9px;background:rgba(50,99,150,.22);color:#dff5ff;font:12px var(--ui-font)}
 @media(max-width:360px){.tools-permission-grid{grid-template-columns:1fr}}
+
+
+/* General device information: paired square glass cards. */
+#screen-setting .general-detail-group>.general-setting-row{min-height:54px;padding:9px 5px;gap:10px;border-top:1px solid rgba(180,215,250,.13)}
+#screen-setting .general-detail-group>.general-setting-row:first-child{border-top:0}
+#screen-setting .general-detail-group>.general-setting-row>div{flex:1;min-width:0}
+#screen-setting .general-detail-group>.general-setting-row select,
+#screen-setting .general-detail-group>.general-setting-row input{width:46%;min-width:0;max-width:180px}
+#screen-setting .settings-device-info{padding-top:12px}
+#screen-setting .settings-device-info h3{margin:8px 3px 11px;font-size:12px}
+#screen-setting .device-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#screen-setting .device-info-card{aspect-ratio:1/1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 8px;border:1px solid rgba(105,190,255,.24);border-radius:15px;background:linear-gradient(145deg,rgba(35,104,163,.22),rgba(2,15,37,.58));box-shadow:inset 0 1px 0 rgba(220,245,255,.07),0 5px 16px rgba(0,0,0,.13);text-align:center;overflow:hidden}
+#screen-setting .device-info-card svg{width:35px;height:35px;flex:none;fill:none;stroke:#62cfff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(35,173,255,.25))}
+#screen-setting .device-info-card strong{font-size:10px;font-weight:650;color:#a9eaff;line-height:1.2}
+#screen-setting .device-info-card span{width:100%;font-size:8.5px;line-height:1.35;color:#e0efff;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rtl-layout #screen-setting .device-info-card{direction:rtl}
