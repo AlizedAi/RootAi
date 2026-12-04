@@ -376,7 +376,7 @@ if(serverPanel&&!serverPanel.querySelector('#server-manager')){
   const field=document.activeElement;
   if(field&&box.contains(field)&&field.matches('input,textarea,select')){
    const fieldRect=field.getBoundingClientRect(),boxRect=box.getBoundingClientRect();
-   const margin=18;
+   const margin=4;
    if(fieldRect.bottom>boxRect.bottom-margin)box.scrollTop+=fieldRect.bottom-boxRect.bottom+margin;
    else if(fieldRect.top<boxRect.top+margin)box.scrollTop-=boxRect.top+margin-fieldRect.top;
   }
