@@ -428,8 +428,15 @@ function saveToolsConfig(){try{localStorage.setItem('rootai-tools-config',JSON.s
 function setToolsToggle(button,on){if(!button)return;button.setAttribute('aria-checked',String(!!on));}
 document.querySelectorAll('[data-tools-toggle]').forEach(button=>{
  const key=button.dataset.toolsToggle;
+ const settingsPanel=key==='agent'?document.getElementById('agent-tools-settings'):null;
  setToolsToggle(button,!!toolsConfig.enabled[key]);
- button.addEventListener('click',()=>{toolsConfig.enabled[key]=!toolsConfig.enabled[key];setToolsToggle(button,toolsConfig.enabled[key]);saveToolsConfig()});
+ if(settingsPanel)settingsPanel.hidden=!toolsConfig.enabled[key];
+ button.addEventListener('click',()=>{
+  toolsConfig.enabled[key]=!toolsConfig.enabled[key];
+  setToolsToggle(button,toolsConfig.enabled[key]);
+  if(settingsPanel)settingsPanel.hidden=!toolsConfig.enabled[key];
+  saveToolsConfig();
+ });
 });
 const agentMode=document.getElementById('agent-execution-mode');
 if(agentMode){agentMode.value=toolsConfig.agent.mode;agentMode.addEventListener('change',()=>{toolsConfig.agent.mode=agentMode.value;saveToolsConfig()})}
