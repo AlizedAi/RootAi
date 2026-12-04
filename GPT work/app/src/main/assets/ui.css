@@ -739,7 +739,7 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .device-permissions-title{margin:0 0 5px;color:rgba(190,215,240,.62);font-size:9px;font-weight:550;letter-spacing:.25px}
 .device-permission-row{min-height:43px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid rgba(180,215,250,.09)}
 .device-permission-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
-.device-permission-copy strong{color:rgba(225,240,255,.82);font-size:9px;font-weight:500}
+.device-permission-copy strong{color:#eaf7ff;font-size:10px;font-weight:550}
 .device-permission-copy small{color:rgba(158,185,213,.68);font-size:7px;line-height:1.3}
 .device-permission-switch{flex:0 0 auto}
 .device-permission-switch:disabled{opacity:.55;cursor:default}
