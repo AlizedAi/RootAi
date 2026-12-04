@@ -70,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var gpuDeviceName: String = "Not detected"
     @Volatile private var gpuDetectionStarted = false
     @Volatile private var sending = false
+    @Volatile private var chatStopRequested = false
+    @Volatile private var activeRemoteChatConnection: HttpURLConnection? = null
     @Volatile private var pendingChatImageUri: Uri? = null
     @Volatile private var pendingChatVideoUri: Uri? = null
     @Volatile private var pendingChatFileUri: Uri? = null
@@ -938,6 +940,8 @@ class MainActivity : AppCompatActivity() {
             .put("stream", false)
         val result = withContext(Dispatchers.IO) {
             val connection = URL(endpoint).openConnection() as HttpURLConnection
+            activeRemoteChatConnection = connection
+            if (chatStopRequested) connection.disconnect()
             try {
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15000
@@ -954,7 +958,10 @@ class MainActivity : AppCompatActivity() {
                 val json = JSONObject(response)
                 json.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
                     ?: throw IllegalStateException("The server response did not contain choices[0].message.content")
-            } finally { connection.disconnect() }
+            } finally {
+                if (activeRemoteChatConnection === connection) activeRemoteChatConnection = null
+                connection.disconnect()
+            }
         }
         emit("token", JSONObject().put("token", result))
         emit("messageComplete", JSONObject())
@@ -1378,6 +1385,7 @@ class MainActivity : AppCompatActivity() {
             pendingChatMediaType = ""
             val message = text.trim()
             if (sending) return
+            chatStopRequested = false
             sending = true
             scope.launch(Dispatchers.IO) {
                 try {
@@ -1482,10 +1490,16 @@ class MainActivity : AppCompatActivity() {
                     emit("error", JSONObject().put("message", "Generation cancelled"))
                     throw e
                 } catch (e: Exception) {
-                    appendLog("ERROR", "Chat media processing failed: ${e.message}")
-                    emit("error", JSONObject().put("message", e.message ?: "Media processing failed"))
+                    if (chatStopRequested) {
+                        appendLog("INFO", "Chat media generation stopped by user")
+                        emit("messageComplete", JSONObject())
+                    } else {
+                        appendLog("ERROR", "Chat media processing failed: ${e.message}")
+                        emit("error", JSONObject().put("message", e.message ?: "Media processing failed"))
+                    }
                 } finally {
                     sending = false
+                    chatStopRequested = false
                 }
             }
         }
@@ -1567,6 +1581,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {}
             if (message.isEmpty() || sending) return
+            chatStopRequested = false
             sending = true
             scope.launch(Dispatchers.IO) {
                 try {
@@ -1588,15 +1603,30 @@ class MainActivity : AppCompatActivity() {
                     }
                     appendLog("INFO", "Chat turn completed (${message.length} input characters)")
                 } catch (e: CancellationException) {
-                    emit("error", JSONObject().put("message", "Generation cancelled"))
+                    if (chatStopRequested) emit("messageComplete", JSONObject())
+                    else emit("error", JSONObject().put("message", "Generation cancelled"))
                     throw e
                 } catch (e: Exception) {
-                    appendLog("ERROR", "Chat failed: ${e.message}")
-                    emit("error", JSONObject().put("message", e.message ?: "Chat failed"))
+                    if (chatStopRequested) {
+                        appendLog("INFO", "Chat generation stopped by user")
+                        emit("messageComplete", JSONObject())
+                    } else {
+                        appendLog("ERROR", "Chat failed: ${e.message}")
+                        emit("error", JSONObject().put("message", e.message ?: "Chat failed"))
+                    }
                 } finally {
                     sending = false
+                    chatStopRequested = false
                 }
             }
+        }
+
+        @JavascriptInterface fun stopGeneration() {
+            if (!sending) return
+            chatStopRequested = true
+            inference?.stopGeneration()
+            activeRemoteChatConnection?.disconnect()
+            appendLog("INFO", "Chat generation stop requested")
         }
 
          @JavascriptInterface fun setKeepScreenAwake(enabled: Boolean) { runOnUiThread { if(enabled) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }; appendLog("INFO", "Keep screen awake ${if(enabled) "enabled" else "disabled"}") }
