@@ -499,7 +499,7 @@
   if(passwordInput)passwordInput.disabled=locked;
   if(locked){
    if(lockError)lockError.textContent='App Lock for '+Math.ceil(remaining/60000)+' Minutes';
-  }else if(lockError&&/^App Lock for \\d+ Minutes$/.test(lockError.textContent)){
+  }else if(lockError&&/^App Lock for \d+ Minutes$/.test(lockError.textContent)){
    lockError.textContent='';
   }
   refreshHintState();
