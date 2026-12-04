@@ -657,45 +657,75 @@ document.addEventListener('keydown',event=>{
 (function(){
  const toggle=document.getElementById('security-password-toggle');
  const editor=document.getElementById('security-password-editor');
+ const changeButton=document.getElementById('security-change-password');
  const status=document.getElementById('security-password-status');
+ const oldPass=document.getElementById('security-old-pass');
+ const oldRow=document.getElementById('security-old-pass-row');
  const pass=document.getElementById('security-new-pass');
  const repeat=document.getElementById('security-repeat-pass');
+ const repeatRow=document.getElementById('security-repeat-pass-row');
  const hint=document.getElementById('security-pass-hint');
+ const apply=document.getElementById('security-password-apply');
  if(!toggle||!editor)return;
+ let mode='create';
+ function clearFields(){[oldPass,pass,repeat,hint].forEach(field=>{if(field)field.value=''})}
  function setEnabled(enabled){
   toggle.setAttribute('aria-checked',String(!!enabled));
-  editor.hidden=!enabled;
+  if(changeButton)changeButton.hidden=!enabled;
+  if(!enabled)editor.hidden=true;
+ }
+ function setEditorMode(nextMode){
+  mode=nextMode;
+  if(oldRow)oldRow.hidden=mode!=='change';
+  if(repeatRow)repeatRow.hidden=mode==='change';
+  if(oldPass)oldPass.required=mode==='change';
+  if(repeat)repeat.required=mode==='create';
+  clearFields();
+  editor.hidden=false;
+  if(changeButton)changeButton.hidden=true;
+  if(status)status.textContent='';
  }
  let enabled=false;
  try{enabled=!!window.RootAI?.isAppPasswordEnabled?.()}catch(_){}
  setEnabled(enabled);
+ editor.hidden=true;
+ changeButton?.addEventListener('click',()=>setEditorMode('change'));
  toggle.addEventListener('click',()=>{
   const next=toggle.getAttribute('aria-checked')!=='true';
   if(!next){
    const cleared=!!window.RootAI?.clearAppPassword?.();
    if(!cleared){if(status)status.textContent='Password could not be disabled.';return}
    setEnabled(false);
-   if(pass)pass.value='';
-   if(repeat)repeat.value='';
-   if(hint)hint.value='';
+   clearFields();
    if(status)status.textContent='Password protection is off.';
   }else{
    setEnabled(true);
-   if(status)status.textContent='';
+   setEditorMode('create');
   }
  });
- document.getElementById('security-password-apply')?.addEventListener('click',()=>{
-  const first=pass?.value||'',second=repeat?.value||'',reminder=hint?.value.trim()||'';
+ apply?.addEventListener('click',()=>{
+  const current=oldPass?.value||'';
+  const first=pass?.value||'';
+  const second=repeat?.value||'';
+  const reminder=hint?.value.trim()||'';
+  if(mode==='change'){
+   if(!current){if(status)status.textContent='Enter your current password.';return}
+   let verified=false;
+   try{verified=!!window.RootAI?.verifyAppPassword?.(current)}catch(_){}
+   if(!verified){if(status)status.textContent='The current password is incorrect.';return}
+  }
   if(!/^[0-9]{4,8}$/.test(first)){if(status)status.textContent='Password must contain 4–8 digits.';return}
-  if(first!==second){if(status)status.textContent='The passwords do not match.';return}
+  if(mode==='create'&&first!==second){if(status)status.textContent='The passwords do not match.';return}
   if(!reminder){if(status)status.textContent='Enter a hint for your password.';return}
   const saved=!!window.RootAI?.setAppPassword?.(first,reminder);
   if(!saved){if(status)status.textContent='Password could not be saved.';return}
   setEnabled(true);
-  if(pass)pass.value='';
-  if(repeat)repeat.value='';
-  if(status)status.textContent='Password saved.';
+  editor.hidden=true;
+  clearFields();
+  if(status)status.textContent=mode==='change'?'Password changed.':'Password saved.';
+  mode='create';
  });
+})();
  const micToggle=document.getElementById('permission-microphone-toggle');
  const micStatus=document.getElementById('permission-microphone-status');
  function updateMicrophonePermission(granted){
