@@ -66,7 +66,24 @@
    <section class="glass-panel main-panel page-frame api-main-panel" aria-label="API page frame">
     <div class="api-scroll">
      <div class="api-content tools-content">
-       <section class="tools-group glass-panel" id="agent-tools-group"><div class="tools-option-row"><strong class="connection-shortcut" role="button" tabindex="0" data-open-connection="agent">Agent Tools</strong><button type="button" class="tools-switch" data-tools-toggle="agent" aria-label="Agent Tools" aria-checked="false"></button></div></section>
+       <section class="tools-group glass-panel" id="agent-tools-group">
+        <div class="tools-option-row"><strong>Agent Tools</strong><button type="button" class="tools-switch" data-tools-toggle="agent" aria-label="Agent Tools" aria-checked="false"></button></div>
+        <div class="tools-settings" id="agent-tools-settings" hidden>
+         <div class="tools-setting-row"><label for="agent-execution-mode">Execution Mode</label><select id="agent-execution-mode"><option value="local">Local</option><option value="hybrid" selected>Hybrid</option><option value="cloud">Cloud</option></select></div>
+         <div class="tools-setting-block"><strong>Permissions</strong><div class="tools-permission-grid">
+          <label><span>Network</span><button type="button" class="tools-switch" data-agent-permission="NETWORK" aria-checked="false" aria-label="Network permission"></button></label>
+          <label><span>Phone Files</span><button type="button" class="tools-switch" data-agent-permission="PHONE_FILES" aria-checked="false" aria-label="Phone Files permission"></button></label>
+          <label><span>Device Read</span><button type="button" class="tools-switch" data-agent-permission="DEVICE_READ" aria-checked="false" aria-label="Device Read permission"></button></label>
+          <label><span>Device Write</span><button type="button" class="tools-switch" data-agent-permission="DEVICE_WRITE" aria-checked="false" aria-label="Device Write permission"></button></label>
+          <label><span>App Launch</span><button type="button" class="tools-switch" data-agent-permission="APP_LAUNCH" aria-checked="false" aria-label="App Launch permission"></button></label>
+          <label><span>Account Action</span><button type="button" class="tools-switch" data-agent-permission="ACCOUNT_ACTION" aria-checked="false" aria-label="Account Action permission"></button></label>
+         </div></div>
+         <div class="tools-setting-row"><span>Require approval for external actions</span><button type="button" class="tools-switch" id="agent-require-approval" aria-label="Require approval for external actions" aria-checked="true"></button></div>
+         <div class="tools-setting-row tools-range-row"><label for="agent-max-steps">Maximum Steps <output id="agent-max-steps-value">12</output></label><input id="agent-max-steps" type="range" min="1" max="24" step="1" value="12"></div>
+         <div class="tools-setting-row tools-range-row"><label for="agent-max-output">Maximum Tool Output <output id="agent-max-output-value">12000</output></label><input id="agent-max-output" type="range" min="512" max="24000" step="512" value="12000"></div>
+         <p class="tools-note">Agent Core and planners are present. Android tool registration and approval UI are not connected yet.</p>
+        </div>
+       </section>
        <section class="tools-group glass-panel" id="api-tools-group"><div class="tools-option-row"><strong class="connection-shortcut" role="button" tabindex="0" data-open-connection="api">Api Tools</strong><button type="button" class="tools-switch" data-tools-toggle="api" aria-label="Api Tools" aria-checked="false"></button></div></section>
        <section class="tools-group glass-panel" id="mcp-tools-group"><div class="tools-option-row"><strong class="connection-shortcut" role="button" tabindex="0" data-open-connection="mcp">Mcp Tools</strong><button type="button" class="tools-switch" data-tools-toggle="mcp" aria-label="Mcp Tools" aria-checked="false"></button></div></section>
      </div>
@@ -235,24 +252,6 @@
    <div><h2>Connections</h2><p>Servers, API and MCP tools</p></div>
   </div>
   <div class="settings-detail-content"><div class="tools-content connection-tools-content">
-      <section class="tools-group glass-panel" id="connection-agent-tools-group">
-       <div class="tools-option-row"><strong>Agent Tools</strong></div>
-       <div class="tools-settings" id="agent-tools-settings">
-        <div class="tools-setting-row"><label for="agent-execution-mode">Execution Mode</label><select id="agent-execution-mode"><option value="local">Local</option><option value="hybrid" selected>Hybrid</option><option value="cloud">Cloud</option></select></div>
-        <div class="tools-setting-block"><strong>Permissions</strong><div class="tools-permission-grid">
-          <label><span>Network</span><button type="button" class="tools-switch" data-agent-permission="NETWORK" aria-checked="false" aria-label="Network permission"></button></label>
-          <label><span>Phone Files</span><button type="button" class="tools-switch" data-agent-permission="PHONE_FILES" aria-checked="false" aria-label="Phone Files permission"></button></label>
-          <label><span>Device Read</span><button type="button" class="tools-switch" data-agent-permission="DEVICE_READ" aria-checked="false" aria-label="Device Read permission"></button></label>
-          <label><span>Device Write</span><button type="button" class="tools-switch" data-agent-permission="DEVICE_WRITE" aria-checked="false" aria-label="Device Write permission"></button></label>
-          <label><span>App Launch</span><button type="button" class="tools-switch" data-agent-permission="APP_LAUNCH" aria-checked="false" aria-label="App Launch permission"></button></label>
-          <label><span>Account Action</span><button type="button" class="tools-switch" data-agent-permission="ACCOUNT_ACTION" aria-checked="false" aria-label="Account Action permission"></button></label>
-         </div></div>
-        <div class="tools-setting-row"><span>Require approval for external actions</span><button type="button" class="tools-switch" id="agent-require-approval" aria-label="Require approval for external actions" aria-checked="true"></button></div>
-        <div class="tools-setting-row tools-range-row"><label for="agent-max-steps">Maximum Steps <output id="agent-max-steps-value">12</output></label><input id="agent-max-steps" type="range" min="1" max="24" step="1" value="12"></div>
-        <div class="tools-setting-row tools-range-row"><label for="agent-max-output">Maximum Tool Output <output id="agent-max-output-value">12000</output></label><input id="agent-max-output" type="range" min="512" max="24000" step="512" value="12000"></div>
-        <p class="tools-note">Agent Core and planners are present. Android tool registration and approval UI are not connected yet.</p>
-       </div>
-      </section>
       <section class="tools-group glass-panel" id="connection-api-tools-group">
        <div class="tools-option-row"><strong>Api Tools</strong></div>
        <div class="tools-settings" id="api-tools-settings">
