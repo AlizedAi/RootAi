@@ -74,6 +74,12 @@ button{font-family:var(--ui-font)}
 /* Fixed five-slot navigation: Settings always occupies the bottom slot. */
 .side-nav{top:auto!important;bottom:9.29%;height:275px}
 .nav-pill{top:calc(var(--slot,0) * 55px)}
+/* Assign navigation slots in CSS before ui.js loads, preventing first-paint overlap. */
+.nav-pill[data-go="chat"]{--slot:0}
+.nav-pill[data-go="model"]{--slot:1}
+.nav-pill[data-go="server"]{--slot:2}
+.nav-pill[data-go="api"]{--slot:3}
+.nav-pill[data-go="setting"]{--slot:4}
 .log-logo{
  position:absolute;z-index:3;left:38.6%;top:2.5%;width:23.5%;height:7.2%;
  display:block;filter:drop-shadow(0 0 7px #008cff);cursor:pointer;
