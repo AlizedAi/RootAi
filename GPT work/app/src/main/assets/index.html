@@ -490,17 +490,32 @@
   }catch(_){loadApplication()}
  }
  function refreshHintState(){
-  if(hintLink&&window.RootAI?.canShowAppPasswordHint?.())hintLink.classList.add('available');
+  if(!hintLink)return;
+  hintLink.classList.toggle('available',!!window.RootAI?.canShowAppPasswordHint?.());
  }
+ function updateLockState(){
+  const remaining=Math.max(0,Number(window.RootAI?.getAppPasswordLockRemainingMillis?.()||0));
+  const locked=remaining>0;
+  if(passwordInput)passwordInput.disabled=locked;
+  if(locked){
+   if(lockError)lockError.textContent='App Lock for '+Math.ceil(remaining/60000)+' Minutes';
+  }else if(lockError&&/^App Lock for \\d+ Minutes$/.test(lockError.textContent)){
+   lockError.textContent='';
+  }
+  refreshHintState();
+  return locked;
+ }
+ let lockCountdownTimer=null;
  function unlock(event){
   event.preventDefault();
+  if(updateLockState())return;
   const password=passwordInput?.value||'';
   if(!/^[0-9]{4,8}$/.test(password)){if(lockError)lockError.textContent='Enter your 4–8 digit password.';return}
   const ok=!!window.RootAI?.verifyAppPassword?.(password);
   if(ok){if(lockError)lockError.textContent='';start();return}
   if(passwordInput)passwordInput.value='';
-  if(lockError)lockError.textContent='Incorrect password.';
   refreshHintState();
+  if(!updateLockState()&&lockError)lockError.textContent='Incorrect password.';
  }
  const lockForm=document.getElementById('startup-lock-form');
  if(lockForm)lockForm.addEventListener('submit',unlock);
@@ -522,7 +537,9 @@
   if(enabled){
    if(lock)lock.hidden=false;
    if(startupStatus)startupStatus.hidden=true;
-   refreshHintState();
+   updateLockState();
+   if(lockCountdownTimer)clearInterval(lockCountdownTimer);
+   lockCountdownTimer=setInterval(updateLockState,1000);
   }else start();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
