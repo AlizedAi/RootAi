@@ -57,6 +57,9 @@ interface InferenceEngine {
      */
     fun sendUserPrompt(message: String, predictLength: Int = DEFAULT_PREDICT_LENGTH): Flow<String>
 
+    /** Reset cancellation state before a new chat turn. */
+    fun beginGeneration()
+
     /** Request cancellation of the current prompt generation. */
     fun stopGeneration()
 
