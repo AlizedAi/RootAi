@@ -1093,6 +1093,7 @@ class MainActivity : AppCompatActivity() {
                     .putString("appPasswordHash", android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
                     .putString("appPasswordHint", safeHint)
                     .putInt("appPasswordFailedAttempts", 0)
+                    .remove("appPasswordLockUntil")
                     .commit()
             } catch (failure: Exception) {
                 appendLog("ERROR", "Could not save app password: ${failure.message}")
@@ -1106,9 +1107,28 @@ class MainActivity : AppCompatActivity() {
                 .remove("appPasswordHash")
                 .remove("appPasswordHint")
                 .remove("appPasswordFailedAttempts")
+                .remove("appPasswordLockUntil")
                 .commit()
 
+        private fun appPasswordLockRemainingMillis(): Long {
+            val lockUntil = prefs.getLong("appPasswordLockUntil", 0L)
+            if (lockUntil <= 0L) return 0L
+            val remaining = lockUntil - System.currentTimeMillis()
+            if (remaining <= 0L) {
+                prefs.edit()
+                    .remove("appPasswordLockUntil")
+                    .putInt("appPasswordFailedAttempts", 0)
+                    .commit()
+                return 0L
+            }
+            return remaining
+        }
+
+        @JavascriptInterface fun getAppPasswordLockRemainingMillis(): Long =
+            appPasswordLockRemainingMillis()
+
         @JavascriptInterface fun verifyAppPassword(password: String): Boolean {
+            if (appPasswordLockRemainingMillis() > 0L) return false
             val saltText = prefs.getString("appPasswordSalt", null) ?: return false
             val hashText = prefs.getString("appPasswordHash", null) ?: return false
             return try {
@@ -1117,10 +1137,17 @@ class MainActivity : AppCompatActivity() {
                 val actual = deriveAppPasswordHash(password, salt)
                 val matches = java.security.MessageDigest.isEqual(expected, actual)
                 if (matches) {
-                    prefs.edit().putInt("appPasswordFailedAttempts", 0).commit()
+                    prefs.edit()
+                        .putInt("appPasswordFailedAttempts", 0)
+                        .remove("appPasswordLockUntil")
+                        .commit()
                 } else {
-                    val attempts = prefs.getInt("appPasswordFailedAttempts", 0)
-                    prefs.edit().putInt("appPasswordFailedAttempts", (attempts + 1).coerceAtMost(1000000)).commit()
+                    val attempts = (prefs.getInt("appPasswordFailedAttempts", 0) + 1).coerceAtMost(1000000)
+                    val editor = prefs.edit().putInt("appPasswordFailedAttempts", attempts)
+                    if (attempts >= 5) {
+                        editor.putLong("appPasswordLockUntil", System.currentTimeMillis() + 15L * 60L * 1000L)
+                    }
+                    editor.commit()
                 }
                 matches
             } catch (failure: Exception) {
@@ -1130,7 +1157,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface fun canShowAppPasswordHint(): Boolean =
-            prefs.getInt("appPasswordFailedAttempts", 0) >= 3
+            prefs.getInt("appPasswordFailedAttempts", 0) >= 1
 
         @JavascriptInterface fun getAppPasswordHint(): String =
             if (canShowAppPasswordHint()) prefs.getString("appPasswordHint", "").orEmpty() else ""
