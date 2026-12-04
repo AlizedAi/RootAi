@@ -325,10 +325,14 @@ internal class InferenceEngineImpl private constructor(
             _readyForSystemPrompt = false
             _state.value = InferenceEngine.State.ProcessingUserPrompt
 
-            processUserPrompt(message, predictLength).let { result ->
-                if (result != 0) {
-                    throw IOException("Failed to process user prompt (native code $result)")
-                }
+            val promptResult = processUserPrompt(message, predictLength)
+            if (promptResult == 3 && _cancelGeneration) {
+                _cancelGeneration = false
+                _state.value = InferenceEngine.State.ModelReady
+                return@flow
+            }
+            if (promptResult != 0) {
+                throw IOException("Failed to process user prompt (native code $promptResult)")
             }
 
             Log.i(TAG, "User prompt processed. Generating assistant prompt...")
@@ -375,6 +379,11 @@ internal class InferenceEngineImpl private constructor(
             _readyForSystemPrompt = false
             _state.value = InferenceEngine.State.ProcessingUserPrompt
             val result = processUserPromptWithMedia(message, mmprojPath, mediaItems.toTypedArray(), predictLength)
+            if (result == 3 && _cancelGeneration) {
+                _cancelGeneration = false
+                _state.value = InferenceEngine.State.ModelReady
+                return@flow
+            }
             if (result != 0) throw IOException("Multimodal input processing failed (code $result)")
             _state.value = InferenceEngine.State.Generating
             while (!_cancelGeneration) {
