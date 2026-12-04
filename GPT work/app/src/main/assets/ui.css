@@ -126,6 +126,7 @@ button{font-family:var(--ui-font)}
 .chat-actions{display:flex;gap:3px;align-items:center}
 .chat-actions button,.chat-attachment button{border:1px solid rgba(190,220,255,.3);border-radius:11px;background:rgba(85,140,195,.3);color:#dff7ff;min-width:30px;height:30px;font-size:18px;cursor:pointer}
 #chat-send{color:#8dffce}
+#chat-send[data-state="stop"]{color:#ff8585;border-color:rgba(255,110,110,.48);background:rgba(150,35,50,.28)}
 .chat-attachment{position:absolute;bottom:21%;left:5%;right:5%;display:flex;justify-content:space-between;align-items:center;padding:5px 9px;border-radius:10px;background:rgba(60,120,180,.35);font-size:12px}
 .chat-attachment[hidden],.chat-history-drawer[hidden]{display:none}
 .chat-status{position:absolute;left:5%;right:5%;bottom:0;height:3%;font-size:10px;color:#b8d8f4;text-align:center;overflow:hidden}
