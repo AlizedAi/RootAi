@@ -473,10 +473,6 @@ static int decode_tokens_in_batches(
     // Process tokens in batches using the global batch
     LOGd("%s: Decode %d tokens starting at position %d", __func__, (int) tokens.size(), start_pos);
     for (int i = 0; i < (int) tokens.size(); i += g_batch_size) {
-        if (g_stop_generation.load()) {
-            LOGi("%s: Prompt processing stopped by user", __func__);
-            return 3;
-        }
         const int cur_batch_size = std::min((int) tokens.size() - i, g_batch_size);
         batch.clear();
         LOGv("%s: Preparing a batch size of %d starting at: %d", __func__, cur_batch_size, i);
@@ -589,9 +585,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
     }
 
     // Decode user tokens in batches
-    const int decode_result = decode_tokens_in_batches(g_context, g_batch, user_tokens, current_position, true);
-    if (decode_result == 3) return 3;
-    if (decode_result != 0) {
+    if (decode_tokens_in_batches(g_context, g_batch, user_tokens, current_position, true)) {
         LOGe("%s: llama_decode() failed!", __func__);
         return 2;
     }
@@ -760,10 +754,6 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPromptWithMedia(
         media_context.get(), g_context, chunks, current_position, 0,
         g_batch_size, true, &next_position);
     mtmd_input_chunks_free(chunks);
-    if (g_stop_generation.load()) {
-        LOGi("%s: Multimodal prompt processing stopped by user", __func__);
-        return 3;
-    }
     if (eval_result != 0 || next_position <= current_position) {
         LOGe("Multimodal chunk evaluation failed with code=%d", eval_result);
         return 24;
