@@ -394,6 +394,14 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 .settings-chevron{font-size:24px;line-height:1;color:#83b9e8;padding:0 5px}
 .settings-detail{padding:0 10px 22px}
 .settings-detail-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -1px 9px;padding:10px 2px 11px;background:transparent;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* Dedicated Settings > About page layout and copy. */
+#screen-setting .about-settings-head{position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 40px;margin-bottom:12px;direction:ltr}
+#screen-setting .about-settings-head .settings-back{position:absolute;left:2px;top:50%;transform:translateY(-50%)}
+#screen-setting .about-settings-head h2{width:100%;margin:0;text-align:center;color:#eaf8ff;font-size:15px;font-weight:650;letter-spacing:.15px}
+#screen-setting .about-settings-content{padding:4px 8px 22px;direction:ltr;text-align:left}
+#screen-setting .about-settings-content p{margin:0 0 15px;color:#d4e8fa;font-size:11px;line-height:1.75;overflow-wrap:anywhere}
+#screen-setting .about-settings-content .about-thanks{margin-top:20px;color:#8fe5ff;font-weight:650;text-align:center}
 .settings-back{width:32px;height:32px;flex:none;border:1px solid rgba(120,195,255,.22);border-radius:50%;background:rgba(75,145,215,.15);color:#9fe6ff;font-size:25px;line-height:1;cursor:pointer}
 .settings-detail-head h2{margin:0;color:#f0f8ff;font-size:15px;font-weight:600}
 .settings-detail-head p{margin:3px 0 0;color:#a7c7e4;font-size:8.5px}
