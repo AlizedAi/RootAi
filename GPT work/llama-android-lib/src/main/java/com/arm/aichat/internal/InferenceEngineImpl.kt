@@ -337,6 +337,7 @@ internal class InferenceEngineImpl private constructor(
             } else {
                 Log.i(TAG, "Assistant generation complete. Awaiting user prompt...")
             }
+            _cancelGeneration = false
             _state.value = InferenceEngine.State.ModelReady
         } catch (e: CancellationException) {
             Log.i(TAG, "Assistant generation's flow collection cancelled.")
@@ -375,6 +376,7 @@ internal class InferenceEngineImpl private constructor(
                     if (token.isNotEmpty()) emit(token)
                 } ?: break
             }
+            _cancelGeneration = false
             _state.value = InferenceEngine.State.ModelReady
         } catch (e: CancellationException) {
             _state.value = InferenceEngine.State.ModelReady
@@ -386,6 +388,10 @@ internal class InferenceEngineImpl private constructor(
             throw error
         }
     }.flowOn(llamaDispatcher)
+
+    override fun stopGeneration() {
+        _cancelGeneration = true
+    }
 
     /**
      * Benchmark the model
