@@ -89,6 +89,12 @@ button{font-family:var(--ui-font)}
 .dashboard-key svg{width:27px;height:27px;fill:none;stroke:#25dfff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #008dff)}
 .dashboard-key:active,.log-logo:active{transform:scale(.97)}
 
+
+/* Small waving robot for the Agent navigation key. */
+.nav-pill .icon-agent-robot{overflow:visible;}
+.nav-pill .icon-agent-robot .robot-wave-arm{transform-box:view-box;transform-origin:18px 16.5px;animation:agent-robot-wave 1.15s ease-in-out infinite;}
+@keyframes agent-robot-wave{0%,100%{transform:rotate(0deg)}18%,42%{transform:rotate(-28deg)}30%,54%{transform:rotate(9deg)}68%{transform:rotate(-18deg)}82%{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.nav-pill .icon-agent-robot .robot-wave-arm{animation:none!important}}
 /* API content scrolls inside the large frame instead of spilling over it. */
 .side-nav{height:255px}
 .api-main-panel{overflow:hidden}
