@@ -16,6 +16,7 @@
 #include <sstream>
 #include <vector>
 #include <memory>
+#include <atomic>
 
 template<class T>
 static std::string join(const std::vector<T> &values, const std::string &delim) {
@@ -48,6 +49,7 @@ static llama_context                    * g_context;
 static common_batch                       g_batch;
 static common_chat_templates_ptr          g_chat_templates;
 static common_sampler                   * g_sampler;
+static std::atomic<bool>                 g_stop_generation{false};
 
 extern "C"
 JNIEXPORT void JNICALL
@@ -215,6 +217,7 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_prepare(
     g_top_p = std::max(0.01f, std::min(1.0f, (float) top_p));
     g_repeat_penalty = std::max(1.0f, std::min(2.0f, (float) repeat_penalty));
     g_seed = seed < 0 ? LLAMA_DEFAULT_SEED : (uint32_t) seed;
+    g_stop_generation.store(false);
     LOGi("Inference config: context=%d threads=%d temperature=%.3f top_k=%d top_p=%.3f repeat_penalty=%.3f seed=%u",
          g_context_size, g_threads, g_temperature, g_top_k, g_top_p, g_repeat_penalty, g_seed);
 
@@ -470,6 +473,10 @@ static int decode_tokens_in_batches(
     // Process tokens in batches using the global batch
     LOGd("%s: Decode %d tokens starting at position %d", __func__, (int) tokens.size(), start_pos);
     for (int i = 0; i < (int) tokens.size(); i += g_batch_size) {
+        if (g_stop_generation.load()) {
+            LOGi("%s: Prompt processing stopped by user", __func__);
+            return 3;
+        }
         const int cur_batch_size = std::min((int) tokens.size() - i, g_batch_size);
         batch.clear();
         LOGv("%s: Preparing a batch size of %d starting at: %d", __func__, cur_batch_size, i);
@@ -582,7 +589,9 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPrompt(
     }
 
     // Decode user tokens in batches
-    if (decode_tokens_in_batches(g_context, g_batch, user_tokens, current_position, true)) {
+    const int decode_result = decode_tokens_in_batches(g_context, g_batch, user_tokens, current_position, true);
+    if (decode_result == 3) return 3;
+    if (decode_result != 0) {
         LOGe("%s: llama_decode() failed!", __func__);
         return 2;
     }
@@ -793,11 +802,24 @@ static bool is_valid_utf8(const char *string) {
 }
 
 extern "C"
+JNIEXPORT void JNICALL
+Java_com_arm_aichat_internal_InferenceEngineImpl_beginGenerationNative(JNIEnv *, jobject) {
+    g_stop_generation.store(false);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_arm_aichat_internal_InferenceEngineImpl_stopGenerationNative(JNIEnv *, jobject) {
+    g_stop_generation.store(true);
+}
+
+extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_arm_aichat_internal_InferenceEngineImpl_generateNextToken(
         JNIEnv *env,
         jobject /*unused*/
 ) {
+    if (g_stop_generation.load()) return nullptr;
     // Infinite text generation via context shifting
     if (current_position >= g_context_size - OVERFLOW_HEADROOM) {
         LOGw("%s: Context full! Shifting...", __func__);
