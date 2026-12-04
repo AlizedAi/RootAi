@@ -428,10 +428,20 @@
   if(started)return;
   started=true;
   if(splash){splash.style.display='none';splash.style.pointerEvents='none'}
-  if(logo&&logo.parentElement===document.body)logo.remove();
-  if(wordmark&&wordmark.parentElement===document.body)wordmark.remove();
-  if(brand)brand.style.opacity='1';
-  if(brandWordmark)brandWordmark.style.opacity='1';
+  if(brand&&logo){
+   logo.getAnimations().forEach(animation=>animation.cancel());
+   logo.className='brand-mark-logo';
+   logo.removeAttribute('style');
+   brand.replaceChildren(logo);
+   brand.style.visibility='visible';
+  }
+  if(brandWordmark&&wordmark){
+   wordmark.getAnimations().forEach(animation=>animation.cancel());
+   wordmark.className='brand-wordmark-content';
+   wordmark.removeAttribute('style');
+   brandWordmark.replaceChildren(wordmark);
+   brandWordmark.style.visibility='visible';
+  }
   const script=document.createElement('script');
   script.src='ui.js';
   script.onerror=function(){const status=document.getElementById('startup-status');if(status)status.textContent='Unable to load Root AI';if(splash)splash.style.display='flex'};
@@ -450,8 +460,8 @@
    const from=logo.getBoundingClientRect(),to=brand.getBoundingClientRect();
    const wordFrom=wordmark.getBoundingClientRect(),wordTo=brandWordmark.getBoundingClientRect();
    if(!from.width||!from.height||!to.width||!to.height||!wordFrom.width||!wordFrom.height||!wordTo.width||!wordTo.height){loadApplication();return}
-   brand.style.opacity='0';
-   brandWordmark.style.opacity='0';
+   brand.style.visibility='hidden';
+   brandWordmark.style.visibility='hidden';
    [logo,wordmark].forEach((element, index)=>{
     const rect=index===0?from:wordFrom;
     element.style.position='fixed';element.style.left=rect.left+'px';element.style.top=rect.top+'px';
