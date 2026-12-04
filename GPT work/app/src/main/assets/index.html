@@ -280,13 +280,15 @@
      <strong>Set Password for Root Ai</strong>
      <button type="button" class="tools-switch" id="security-password-toggle" role="switch" aria-label="Set Password for Root Ai" aria-checked="false"></button>
     </div>
+    <button type="button" id="security-change-password" class="security-password-change" hidden>Change Password</button>
     <div id="security-password-editor" class="security-password-editor" hidden>
+     <label id="security-old-pass-row" hidden><span class="visually-hidden">Enter Old Password</span><input id="security-old-pass" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" placeholder="Enter Old Password"></label>
      <label><span class="visually-hidden">Enter New Pass</span><input id="security-new-pass" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="Enter New Password"></label>
-     <label><span class="visually-hidden">Repeat Your Pass</span><input id="security-repeat-pass" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="Repeat Your Pass"></label>
+     <label id="security-repeat-pass-row"><span class="visually-hidden">Repeat Your Pass</span><input id="security-repeat-pass" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="Repeat Your Pass"></label>
      <label><span class="visually-hidden">Choose Hint For Pass</span><input id="security-pass-hint" type="text" maxlength="80" autocomplete="off" placeholder="Choose Hint For Pass"></label>
      <button type="button" id="security-password-apply" class="security-password-apply">Apply</button>
-     <p id="security-password-status" aria-live="polite"></p>
     </div>
+    <p id="security-password-status" aria-live="polite"></p>
    </div>
    <div class="settings-detail-group device-permissions-group">
     <h3 class="device-permissions-title">Device Permissions</h3>
