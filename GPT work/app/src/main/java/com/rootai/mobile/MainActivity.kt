@@ -1386,6 +1386,7 @@ class MainActivity : AppCompatActivity() {
             val message = text.trim()
             if (sending) return
             chatStopRequested = false
+            inference?.beginGeneration()
             sending = true
             scope.launch(Dispatchers.IO) {
                 try {
@@ -1582,6 +1583,7 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {}
             if (message.isEmpty() || sending) return
             chatStopRequested = false
+            if (settings().optString("chatMode", "local") != "remote") inference?.beginGeneration()
             sending = true
             scope.launch(Dispatchers.IO) {
                 try {
