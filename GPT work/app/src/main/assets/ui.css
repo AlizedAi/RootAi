@@ -725,6 +725,8 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #startup-lock-error{min-height:14px;margin:0;color:#ff9eae;font-size:10px}
 .security-password-group{padding:10px 12px;border:1px solid rgba(120,190,245,.22);border-radius:14px;background:rgba(5,22,48,.42)}
 .security-password-heading{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#eaf7ff;font-size:12px}
+.security-password-change{width:100%;min-height:36px;margin:2px 0 8px;padding:7px 12px;border:1px solid rgba(90,190,245,.32);border-radius:10px;background:rgba(35,91,145,.24);color:#bfeaff;font:600 11px var(--ui-font);text-align:left}
+.security-password-change[hidden]{display:none}
 .security-password-editor{padding:10px 0 2px;border-top:1px solid rgba(170,215,255,.15)}
 .security-password-editor[hidden]{display:none}
 .security-password-editor label{display:block;margin:10px 0}
