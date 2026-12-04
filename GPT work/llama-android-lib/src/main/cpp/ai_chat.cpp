@@ -750,11 +750,20 @@ Java_com_arm_aichat_internal_InferenceEngineImpl_processUserPromptWithMedia(
         shift_context();
     }
 
+    if (g_stop_generation.load()) {
+        mtmd_input_chunks_free(chunks);
+        LOGi("%s: Multimodal prompt processing stopped by user", __func__);
+        return 3;
+    }
     llama_pos next_position = current_position;
     const int eval_result = mtmd_helper_eval_chunks(
         media_context.get(), g_context, chunks, current_position, 0,
         g_batch_size, true, &next_position);
     mtmd_input_chunks_free(chunks);
+    if (g_stop_generation.load()) {
+        LOGi("%s: Multimodal prompt processing stopped by user", __func__);
+        return 3;
+    }
     if (eval_result != 0 || next_position <= current_position) {
         LOGe("Multimodal chunk evaluation failed with code=%d", eval_result);
         return 24;
