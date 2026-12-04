@@ -325,14 +325,10 @@ internal class InferenceEngineImpl private constructor(
             _readyForSystemPrompt = false
             _state.value = InferenceEngine.State.ProcessingUserPrompt
 
-            val promptResult = processUserPrompt(message, predictLength)
-            if (promptResult == 3 && _cancelGeneration) {
-                _cancelGeneration = false
-                _state.value = InferenceEngine.State.ModelReady
-                return@flow
-            }
-            if (promptResult != 0) {
-                throw IOException("Failed to process user prompt (native code $promptResult)")
+            processUserPrompt(message, predictLength).let { result ->
+                if (result != 0) {
+                    throw IOException("Failed to process user prompt (native code $result)")
+                }
             }
 
             Log.i(TAG, "User prompt processed. Generating assistant prompt...")
