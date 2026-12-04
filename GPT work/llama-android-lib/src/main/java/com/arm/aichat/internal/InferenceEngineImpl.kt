@@ -120,6 +120,12 @@ internal class InferenceEngineImpl private constructor(
     private external fun resetConversationNative(): Int
 
     @FastNative
+    private external fun beginGenerationNative()
+
+    @FastNative
+    private external fun stopGenerationNative()
+
+    @FastNative
     private external fun shutdown()
 
     private val _state =
@@ -389,8 +395,14 @@ internal class InferenceEngineImpl private constructor(
         }
     }.flowOn(llamaDispatcher)
 
+    override fun beginGeneration() {
+        _cancelGeneration = false
+        beginGenerationNative()
+    }
+
     override fun stopGeneration() {
         _cancelGeneration = true
+        stopGenerationNative()
     }
 
     /**
