@@ -811,6 +811,7 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 
 /* Actions shown below each user message in the chat. */
 #screen-chat .chat-user-message{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:94%;width:fit-content;}
+#screen-chat .chat-user-message.assistant-message{align-self:flex-start;align-items:flex-start;}
 #screen-chat .chat-user-message .chat-bubble.user{align-self:auto;max-width:100%;}
 #screen-chat .chat-message-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;padding-right:3px;}
 #screen-chat .chat-message-action{width:22px;height:20px;min-width:22px;padding:0;border:1px solid rgba(160,210,255,.22);border-radius:6px;background:rgba(70,125,185,.18);color:#bfeaff;font:14px/1 var(--ui-font);display:grid;place-items:center;cursor:pointer;}
