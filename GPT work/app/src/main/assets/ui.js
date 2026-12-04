@@ -616,7 +616,6 @@ document.addEventListener('click',event=>{
   const destination=open.dataset.settingsOpen;
   if(destination==='exit'){window.RootAI?.exitApp?.();return}
   if(destination==='logs'){show('log');return}
-  if(destination==='about'){show('dashboard');dshow(0);return}
   setSettingsPage(destination);
   if(destination==='general')window.RootAI?.getDeviceInfo?.();
   return;
