@@ -425,6 +425,7 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-setting .about-settings-content p{margin:0 0 15px;color:#d4e8fa;font-size:11px;line-height:1.75;overflow-wrap:anywhere}
 #screen-setting .about-settings-content .about-thanks{margin-top:20px;color:#8fe5ff;font-weight:650;text-align:center}
 .settings-back{width:32px;height:32px;flex:none;border:1px solid rgba(120,195,255,.22);border-radius:50%;background:rgba(75,145,215,.15);color:#9fe6ff;font-size:25px;line-height:1;cursor:pointer}
+#screen-setting .hint-settings-back{width:auto;min-width:58px;padding:0 10px;border-radius:9px;font-size:10px;font-weight:600;line-height:1}
 .settings-detail-head h2{margin:0;color:#f0f8ff;font-size:15px;font-weight:600}
 .settings-detail-head p{margin:3px 0 0;color:#a7c7e4;font-size:8.5px}
 .settings-detail-content{padding:0 2px 16px}
