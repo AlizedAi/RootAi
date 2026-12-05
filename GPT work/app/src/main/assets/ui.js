@@ -67,12 +67,72 @@
   }
  });
 
+ let navigationTransitionBusy=false;
+ const waitAnimation=animation=>animation.finished.catch(()=>{});
+ function flyIconClone(source,destination,stage,extraClass=''){
+  if(!source||!destination)return null;
+  const from=source.getBoundingClientRect(),to=destination.getBoundingClientRect();
+  if(!from.width||!from.height||!to.width||!to.height)return null;
+  const clone=source.cloneNode(true);
+  clone.classList.add('nav-flight-clone');
+  if(extraClass)clone.classList.add(extraClass);
+  clone.removeAttribute('id');
+  clone.style.position='fixed';clone.style.left=from.left+'px';clone.style.top=from.top+'px';
+  clone.style.width=from.width+'px';clone.style.height=from.height+'px';clone.style.margin='0';
+  clone.style.zIndex='10020';clone.style.pointerEvents='none';clone.style.transformOrigin='center center';
+  document.body.appendChild(clone);
+  const animation=clone.animate([
+   {left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',transform:'rotate(0deg) scale(1)'},
+   {left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px',transform:'rotate(0deg) scale(1)'}
+  ],{duration:480,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
+  return {clone,animation};
+ }
+ async function transitionScreen(fromScreen,toScreen,name){
+  const oldHead=fromScreen.querySelector('.page-head'),newHead=toScreen.querySelector('.page-head');
+  const oldNav=fromScreen.querySelector('.side-nav');
+  const selectedKey=oldNav?.querySelector('.nav-pill[data-go="'+name+'"]')||fromScreen.querySelector('.dashboard-key[data-go="'+name+'"]');
+  const oldIcon=oldHead?.querySelector('.head-icon svg'),newIcon=newHead?.querySelector('.head-icon svg');
+  if(!oldHead||!newHead||!selectedKey||!oldIcon||!newIcon||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   screens.forEach(s=>s.hidden=s!==toScreen);if(brand)brand.hidden=name==='log';return;
+  }
+  navigationTransitionBusy=true;
+  const oldTitle=oldHead.querySelector('.head-title'),newTitle=newHead.querySelector('.head-title');
+  const oldHeadRect=oldHead.getBoundingClientRect(),iconRect=oldIcon.getBoundingClientRect();
+  const compactWidth=Math.max(42,iconRect.right-oldHeadRect.left+12);
+  const collapse=oldHead.animate([{width:oldHeadRect.width+'px'},{width:compactWidth+'px'}],{duration:260,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
+  const titleFade=oldTitle?.animate([{opacity:1,clipPath:'inset(0 0 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)'}],{duration:210,easing:'ease-in',fill:'forwards'});
+  await Promise.all([waitAnimation(collapse),titleFade?waitAnimation(titleFade):Promise.resolve()]);
+  const keyIcon=selectedKey.querySelector('svg');
+  const oldFlight=flyIconClone(oldIcon,selectedKey,document.body,'nav-flight-head-icon');
+  const keyFlight=flyIconClone(keyIcon||selectedKey,newIcon,document.body,'nav-flight-key-icon');
+  if(oldIcon)oldIcon.style.visibility='hidden';
+  if(keyIcon)keyIcon.style.visibility='hidden';
+  if(oldFlight&&keyFlight)await Promise.all([waitAnimation(oldFlight.animation),waitAnimation(keyFlight.animation)]);
+  else await new Promise(resolve=>setTimeout(resolve,480));
+  oldFlight?.clone.remove();keyFlight?.clone.remove();
+  if(oldIcon)oldIcon.style.visibility='';
+  if(keyIcon)keyIcon.style.visibility='';
+  screens.forEach(s=>s.hidden=s!==toScreen);
+  if(brand)brand.hidden=name==='log';
+  newHead.style.clipPath='inset(0 100% 0 0)';
+  if(newTitle)newTitle.style.opacity='0';
+  const expand=newHead.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:300,easing:'cubic-bezier(.2,.75,.2,1)',fill:'both'});
+  const titleReveal=newTitle?.animate([{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)'}],{duration:280,delay:35,easing:'ease-out',fill:'both'});
+  await Promise.all([waitAnimation(expand),titleReveal?waitAnimation(titleReveal):Promise.resolve()]);
+  newHead.style.clipPath='';if(newTitle)newTitle.style.opacity='';
+  navigationTransitionBusy=false;
+ }
  function show(name){
-  if(!names.has(name)) return;
-  screens.forEach(s=>s.hidden=s.dataset.screen!==name);
-  if(brand) brand.hidden=name==='log';
-  history.replaceState(null,'','#'+name);
-  document.dispatchEvent(new CustomEvent('rootai:screenchange',{detail:{screen:name}}));
+  if(!names.has(name)||navigationTransitionBusy)return;
+  const fromScreen=screens.find(s=>!s.hidden);
+  const toScreen=screens.find(s=>s.dataset.screen===name);
+  if(!toScreen||fromScreen===toScreen)return;
+  if(fromScreen)transitionScreen(fromScreen,toScreen,name).then(()=>{
+   history.replaceState(null,'','#'+name);
+   document.dispatchEvent(new CustomEvent('rootai:screenchange',{detail:{screen:name}}));
+  }).catch(()=>{navigationTransitionBusy=false;screens.forEach(s=>s.hidden=s!==toScreen);});
+  else{screens.forEach(s=>s.hidden=s!==toScreen);if(brand)brand.hidden=name==='log';}
+  if(fromScreen){history.replaceState(null,'','#'+name);document.dispatchEvent(new CustomEvent('rootai:screenchange',{detail:{screen:name}}));}
  }
  document.addEventListener('click',e=>{
   const target=e.target.closest('[data-go]');
