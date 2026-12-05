@@ -899,4 +899,41 @@ function updateAssistantLabel(snapshot){const field=document.getElementById('set
 settingInit();applyLocale(settingValues.language);
 // Keep the native inference configuration in sync with the last applied preferences.
 try{window.RootAI?.saveSettings?.(JSON.stringify({contextSize:settingValues.context,temperature:settingValues.temperature,keepScreenAwake:settingValues.awake,streamResponses:settingValues.stream,enterToSend:settingValues.enter,saveConversations:settingValues.savechats,confirmNewChat:settingValues.confirm,startupPage:settingValues.startup,language:settingValues.language,glassOpacity:settingValues.opacity,reduceMotion:!settingValues.motion}))}catch(_){}
+
+// One-time startup entrance for the vertical navigation keys.
+// The order is bottom-to-top: Settings, Agent, Server, Models, Chat.
+function playNavigationKeyEntrance(){
+ const nav=document.querySelector('.screen:not([hidden]) .side-nav');
+ if(!nav||nav.dataset.entrancePlayed==='true')return;
+ nav.dataset.entrancePlayed='true';
+ const order=['setting','api','server','model','chat'];
+ const keys=order.map(name=>nav.querySelector('.nav-pill[data-go="'+name+'"]')).filter(Boolean);
+ const duration=620,stagger=150;
+ keys.forEach((key,index)=>{
+  const previous=keys[index-1];
+  const landing=index===0?12:55;
+  const frames=[
+   {transform:'translateY(-110vh) scale(.96)',opacity:.9,offset:0},
+   {transform:'translateY('+landing+'px) scale(1.02)',opacity:1,offset:.78},
+   {transform:'translateY('+(landing-6)+'px) scale(.99)',opacity:1,offset:.84},
+   {transform:'translateY(-4px) scale(1.01)',opacity:1,offset:.93},
+   {transform:'translateY(0) scale(1)',opacity:1,offset:1}
+  ];
+  const animation=key.animate(frames,{duration,delay:index*stagger,easing:'cubic-bezier(.18,.72,.24,1)',fill:'both'});
+  animation.finished.then(()=>animation.cancel()).catch(()=>{});
+  if(previous){
+   const impactDelay=index*stagger+duration*.78;
+   const shake=previous.animate([
+    {transform:'translateX(0) rotate(0deg)'},
+    {transform:'translateX(-4px) rotate(-1.2deg)',offset:.22},
+    {transform:'translateX(4px) rotate(1.2deg)',offset:.44},
+    {transform:'translateX(-3px) rotate(-.8deg)',offset:.66},
+    {transform:'translateX(2px) rotate(.5deg)',offset:.84},
+    {transform:'translateX(0) rotate(0deg)',offset:1}
+   ],{duration:260,delay:impactDelay,easing:'ease-out'});
+   shake.finished.then(()=>shake.cancel()).catch(()=>{});
+  }
+ });
+}
+playNavigationKeyEntrance();
 })();
