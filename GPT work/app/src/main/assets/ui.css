@@ -902,3 +902,10 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-model .models-library-box .models-empty{padding:14px 5px}
 
 #screen-model .models-add-button:disabled{opacity:.38;cursor:default;filter:saturate(.45)}
+
+#screen-model .model-library-row{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center}
+#screen-model .model-row-select{grid-column:1;grid-row:1}
+#screen-model .model-row-projector{grid-column:2;grid-row:1}
+#screen-model .model-row-id-line{grid-column:1 / -1;display:flex;align-items:center;gap:7px;min-width:0;padding:3px 1px 1px}
+#screen-model .model-row-id-line .model-row-id{flex:1;min-width:0;overflow-wrap:anywhere}
+#screen-model .model-row-id-copy{flex:none;width:27px;height:27px;padding:0;border:1px solid rgba(160,205,240,.3);border-radius:7px;background:rgba(70,130,185,.2);color:#aeeaff;font-size:17px;line-height:1;cursor:pointer}
