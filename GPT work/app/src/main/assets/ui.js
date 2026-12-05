@@ -294,6 +294,7 @@ function renderModels(data){
   let snap=data;
   try{if(!snap&&window.RootAI?.getSnapshot)snap=JSON.parse(window.RootAI.getSnapshot())}catch(_){snap=null}
   const rows=Array.isArray(snap?.models)?snap.models:[],active=snap?.activeModel||'',settings=snap?.modelSettings||{};
+  const importButton=document.getElementById('models-import');if(importButton)importButton.disabled=rows.length>=3;
   if(!rows.some(r=>r.name===selectedModelName))selectedModelName=rows.find(r=>r.name===active)?.name||rows[0]?.name||'';
   modelList.innerHTML='';
   renderDownloadedModels(snap?.downloadedModels||[]);
