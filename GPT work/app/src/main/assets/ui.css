@@ -900,3 +900,5 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-model #models-settings-host:empty{display:none}
 #screen-model #models-settings-host .model-settings-panel{margin:8px 0 12px}
 #screen-model .models-library-box .models-empty{padding:14px 5px}
+
+#screen-model .models-add-button:disabled{opacity:.38;cursor:default;filter:saturate(.45)}
