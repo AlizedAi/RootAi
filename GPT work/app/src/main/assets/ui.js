@@ -320,7 +320,7 @@ function renderModels(data){
    main.addEventListener('click',()=>{selectedModelName=r.name;renderModels(snap)});
    const projector=document.createElement('button');projector.type='button';projector.className='model-row-projector';projector.textContent='+';
    projector.setAttribute('aria-label','Import mmproj for '+r.name);projector.title=r.projectorName?'mmproj: '+r.projectorName:'Import mmproj for this model';
-   projector.addEventListener('click',event=>{event.stopPropagation();selectedModelName=r.name;if(window.RootAI?.pickProjectorForModel){modelStatus.textContent='Select mmproj for '+r.name+'…';window.RootAI.pickProjectorForModel(r.name)}else modelStatus.textContent='Native projector picker is unavailable'});
+   projector.addEventListener('click',event=>{event.stopPropagation();if(window.RootAI?.pickProjectorForModel){modelStatus.textContent='Select mmproj for '+r.name+'…';window.RootAI.pickProjectorForModel(r.name)}else modelStatus.textContent='Native projector picker is unavailable'});
    row.append(main,projector);modelList.append(row);
   });
 
