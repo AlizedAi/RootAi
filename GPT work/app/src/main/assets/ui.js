@@ -237,6 +237,7 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
 
  // Models library view with compact cards and expandable settings.
  const modelList=document.getElementById('models-list'),modelStatus=document.getElementById('models-status');
+ let selectedModelName='';
  function modelSize(n){if(!Number.isFinite(n)||n<0)return '—';let u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 
  function renderDownloadedModels(rows){
@@ -288,12 +289,100 @@ function buildRecentMemorySummary(){const cutoff=Date.now()-3*24*60*60*1000;cons
   card.append(title,track,meta);box.append(card);
  }
 
-function renderModels(data){if(!modelList)return;let snap=data;try{if(!snap&&window.RootAI?.getSnapshot)snap=JSON.parse(window.RootAI.getSnapshot())}catch(_){snap=null}const rows=snap?.models||[],active=snap?.activeModel||'',settings=snap?.modelSettings||{};const projectorEntry=document.getElementById("projector-entry"),projectorName=document.getElementById("projector-name"),projectorDelete=document.getElementById("projector-delete"),activeProjector=snap?.projectorName||"";if(projectorEntry&&projectorName){projectorEntry.hidden=!activeProjector;projectorName.textContent=activeProjector}if(projectorDelete)projectorDelete.hidden=!activeProjector;modelList.innerHTML='';renderDownloadedModels(snap?.downloadedModels||[]);if(!rows.length){modelList.innerHTML='<div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div>';return}rows.forEach(r=>{const cfg=settings[r.name]||{},card=document.createElement('article');card.className='model-card'+(r.name===active?' loaded':'');const head=document.createElement('div');head.className='model-card-head';const nm=document.createElement('div');nm.className='model-card-name';nm.textContent=r.name;head.append(nm);card.append(head);
- const actions=document.createElement('div');actions.className='model-card-actions';const load=document.createElement('button');load.className='primary';load.textContent=r.name===active?'Unload':'Load';load.onclick=()=>{if(window.RootAI){modelStatus.textContent=r.name===active?'Unloading model…':'Loading '+r.name+'…';if(r.name===active)window.RootAI.unloadModel?.();else window.RootAI.loadModel?.(r.name)}else modelStatus.textContent='Native bridge unavailable'};
- const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent='Setting';toggle.onclick=()=>{const open=card.querySelector('.model-settings-panel');if(open){open.remove();toggle.textContent='Setting';return}document.querySelectorAll('.model-settings-panel').forEach(x=>x.remove());document.querySelectorAll('.model-card-actions button.secondary').forEach(x=>x.textContent='Setting');const panel=document.createElement('section');panel.className='model-settings-panel';const title=document.createElement('h3');title.textContent=r.name;panel.append(title);const form=document.createElement('div');form.className='model-config';
- function field(label,key,value,opts){const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');input.type='number';input.min=opts.min;input.max=opts.max;input.step=opts.step;input.value=value??opts.def;input.dataset.setting=key;l.append(input);form.append(l)}
- const computeLabel=document.createElement('label');computeLabel.textContent='Model Compute';const computeSelect=document.createElement('select');computeSelect.dataset.setting='computeMode';[['auto','Automatic'],['cpu','CPU'],['gpu','GPU'],['hybrid','CPU + GPU']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;computeSelect.append(o)});computeSelect.value=cfg.computeMode||'auto';computeLabel.append(computeSelect);form.append(computeLabel);field('GPU Layers','gpuLayers',cfg.gpuLayers,{min:0,max:999,step:1,def:20});const gpuHint=document.createElement('small');gpuHint.textContent='In CPU + GPU mode, these layers are offloaded to GPU; remaining layers stay on CPU.';form.append(gpuHint);computeSelect.addEventListener('change',()=>{gpuHint.textContent=computeSelect.value==='cpu'?'CPU-only mode; GPU layers are ignored.':computeSelect.value==='gpu'?'GPU mode; all supported layers are requested for GPU.':'GPU Layers controls how much of the model is offloaded; remaining layers run on CPU.'});field('Context size','contextSize',cfg.contextSize,{min:512,max:32768,step:512,def:8192});field('Temperature','temperature',cfg.temperature,{min:0,max:2,step:0.05,def:0.3});field('Top K','topK',cfg.topK,{min:0,max:200,step:1,def:40});field('Top P','topP',cfg.topP,{min:0.01,max:1,step:0.01,def:0.95});field('Repeat penalty','repeatPenalty',cfg.repeatPenalty,{min:1,max:2,step:0.01,def:1.05});field('Seed (-1 random)','seed',cfg.seed,{min:-1,max:2147483647,step:1,def:-1});field('Max output tokens','maxTokens',cfg.maxTokens,{min:16,max:8192,step:16,def:512});const pl=document.createElement('label');pl.textContent='System prompt';const prompt=document.createElement('textarea');prompt.dataset.setting='systemPrompt';prompt.value=cfg.systemPrompt||'';prompt.placeholder='Optional instructions for this model';pl.append(prompt);form.append(pl);const save=document.createElement('button');save.className='model-save';save.textContent='Save settings';save.onclick=()=>{const v={};form.querySelectorAll('[data-setting]').forEach(x=>v[x.dataset.setting]=x.tagName==='TEXTAREA'||x.tagName==='SELECT'?x.value:Number(x.value));if(window.RootAI?.saveModelSettings){v.gpuLayers=Math.max(0,Math.min(999,Math.round(Number(v.gpuLayers))));v.contextSize=Math.max(512,Math.min(32768,Math.round(Number(v.contextSize)/512)*512));v.temperature=Math.max(0,Math.min(2,Number(v.temperature)));v.topK=Math.max(0,Math.min(200,Math.round(Number(v.topK))));v.topP=Math.max(0.01,Math.min(1,Number(v.topP)));v.repeatPenalty=Math.max(1,Math.min(2,Number(v.repeatPenalty)));v.maxTokens=Math.max(16,Math.min(8192,Math.round(Number(v.maxTokens))));v.seed=Math.max(-1,Math.min(2147483647,Math.round(Number(v.seed))));window.RootAI.saveModelSettings(r.name,JSON.stringify(v));modelStatus.textContent='Settings saved for '+r.name;panel.remove();toggle.textContent='Setting'}else modelStatus.textContent='Native bridge unavailable'};form.append(save);panel.append(form);card.append(panel);toggle.textContent='Close settings'};
- const remove=document.createElement('button');remove.className='danger';remove.textContent='Delete';remove.onclick=()=>{if(!window.confirm('Delete '+r.name+' from Root AI? The original file in Downloads or another folder will not be affected.'))return;if(window.RootAI?.deleteModel){modelStatus.textContent='Deleting '+r.name+'…';window.RootAI.deleteModel(r.name)}else modelStatus.textContent='Native bridge unavailable'};actions.append(load,toggle,remove);card.append(actions);modelList.append(card)})}
+function renderModels(data){
+  if(!modelList)return;
+  let snap=data;
+  try{if(!snap&&window.RootAI?.getSnapshot)snap=JSON.parse(window.RootAI.getSnapshot())}catch(_){snap=null}
+  const rows=Array.isArray(snap?.models)?snap.models:[],active=snap?.activeModel||'',settings=snap?.modelSettings||{};
+  if(!rows.some(r=>r.name===selectedModelName))selectedModelName=rows.find(r=>r.name===active)?.name||rows[0]?.name||'';
+  modelList.innerHTML='';
+  renderDownloadedModels(snap?.downloadedModels||[]);
+  const actionLoad=document.getElementById('models-selected-load');
+  const actionSetting=document.getElementById('models-selected-setting');
+  const actionDelete=document.getElementById('models-selected-delete');
+  const settingsHost=document.getElementById('models-settings-host');
+  if(settingsHost)settingsHost.innerHTML='';
+  const selected=rows.find(r=>r.name===selectedModelName);
+  [actionLoad,actionSetting,actionDelete].forEach(b=>{if(b)b.disabled=!selected});
+  if(!rows.length){
+   modelList.innerHTML='<div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div>';
+   return;
+  }
+  rows.forEach(r=>{
+   const row=document.createElement('article');
+   row.className='model-card model-library-row'+(r.name===selectedModelName?' selected':'')+(r.name===active?' loaded':'');
+   const main=document.createElement('button');
+   main.type='button';main.className='model-row-select';main.setAttribute('aria-pressed',String(r.name===selectedModelName));
+   const details=document.createElement('span');details.className='model-row-details';
+   const name=document.createElement('strong');name.className='model-card-name';name.textContent=r.name;
+   const id=document.createElement('small');id.className='model-row-id';id.textContent='ID: '+(r.id||r.metadata?.uuid||'Not available');
+   details.append(name,id);main.append(details);
+   main.addEventListener('click',()=>{selectedModelName=r.name;renderModels(snap)});
+   const projector=document.createElement('button');projector.type='button';projector.className='model-row-projector';projector.textContent='+';
+   projector.setAttribute('aria-label','Import mmproj for '+r.name);projector.title=r.projectorName?'mmproj: '+r.projectorName:'Import mmproj for this model';
+   projector.addEventListener('click',event=>{event.stopPropagation();selectedModelName=r.name;if(window.RootAI?.pickProjectorForModel){modelStatus.textContent='Select mmproj for '+r.name+'…';window.RootAI.pickProjectorForModel(r.name)}else modelStatus.textContent='Native projector picker is unavailable'});
+   row.append(main,projector);modelList.append(row);
+  });
+
+  function openSettings(){
+   if(!selected||!settingsHost)return;
+   settingsHost.innerHTML='';
+   const cfg=settings[selected.name]||{};
+   const panel=document.createElement('section');panel.className='model-settings-panel';
+   const title=document.createElement('h3');title.textContent=selected.name;panel.append(title);
+   const form=document.createElement('div');form.className='model-config';
+   function field(label,key,value,opts){
+    const l=document.createElement('label');l.textContent=label;
+    const input=document.createElement('input');input.type='number';input.min=opts.min;input.max=opts.max;input.step=opts.step;input.value=value??opts.def;input.dataset.setting=key;l.append(input);form.append(l);
+   }
+   const computeLabel=document.createElement('label');computeLabel.textContent='Model Compute';
+   const computeSelect=document.createElement('select');computeSelect.dataset.setting='computeMode';
+   [['auto','Automatic'],['cpu','CPU'],['gpu','GPU'],['hybrid','CPU + GPU']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;computeSelect.append(o)});
+   computeSelect.value=cfg.computeMode||'auto';computeLabel.append(computeSelect);form.append(computeLabel);
+   field('GPU Layers','gpuLayers',cfg.gpuLayers,{min:0,max:999,step:1,def:20});
+   const gpuHint=document.createElement('small');gpuHint.textContent='In CPU + GPU mode, these layers are offloaded to GPU; remaining layers stay on CPU.';form.append(gpuHint);
+   computeSelect.addEventListener('change',()=>{gpuHint.textContent=computeSelect.value==='cpu'?'CPU-only mode; GPU layers are ignored.':computeSelect.value==='gpu'?'GPU mode; all supported layers are requested for GPU.':'GPU Layers controls how much of the model is offloaded; remaining layers run on CPU.'});
+   field('Context size','contextSize',cfg.contextSize,{min:512,max:32768,step:512,def:8192});
+   field('Temperature','temperature',cfg.temperature,{min:0,max:2,step:0.05,def:0.3});
+   field('Top K','topK',cfg.topK,{min:0,max:200,step:1,def:40});
+   field('Top P','topP',cfg.topP,{min:0.01,max:1,step:0.01,def:0.95});
+   field('Repeat penalty','repeatPenalty',cfg.repeatPenalty,{min:1,max:2,step:0.01,def:1.05});
+   field('Seed (-1 random)','seed',cfg.seed,{min:-1,max:2147483647,step:1,def:-1});
+   field('Max output tokens','maxTokens',cfg.maxTokens,{min:16,max:8192,step:16,def:512});
+   const pl=document.createElement('label');pl.textContent='System prompt';
+   const prompt=document.createElement('textarea');prompt.dataset.setting='systemPrompt';prompt.value=cfg.systemPrompt||'';prompt.placeholder='Optional instructions for this model';pl.append(prompt);form.append(pl);
+   const save=document.createElement('button');save.className='model-save';save.textContent='Save Setting';
+   save.addEventListener('click',()=>{
+    const v={};form.querySelectorAll('[data-setting]').forEach(x=>v[x.dataset.setting]=x.tagName==='TEXTAREA'||x.tagName==='SELECT'?x.value:Number(x.value));
+    if(!window.RootAI?.saveModelSettings){modelStatus.textContent='Native bridge unavailable';return}
+    v.gpuLayers=Math.max(0,Math.min(999,Math.round(Number(v.gpuLayers))));
+    v.contextSize=Math.max(512,Math.min(32768,Math.round(Number(v.contextSize)/512)*512));
+    v.temperature=Math.max(0,Math.min(2,Number(v.temperature)));
+    v.topK=Math.max(0,Math.min(200,Math.round(Number(v.topK))));
+    v.topP=Math.max(0.01,Math.min(1,Number(v.topP)));
+    v.repeatPenalty=Math.max(1,Math.min(2,Number(v.repeatPenalty)));
+    v.maxTokens=Math.max(16,Math.min(8192,Math.round(Number(v.maxTokens))));
+    v.seed=Math.max(-1,Math.min(2147483647,Math.round(Number(v.seed))));
+    window.RootAI.saveModelSettings(selected.name,JSON.stringify(v));
+    modelStatus.textContent='Settings saved for '+selected.name;
+    settingsHost.innerHTML='';
+   });
+   form.append(save);panel.append(form);settingsHost.append(panel);
+  }
+  if(actionLoad)actionLoad.onclick=()=>{
+   if(!selected)return;
+   if(!window.RootAI){modelStatus.textContent='Native bridge unavailable';return}
+   if(selected.name===active){modelStatus.textContent='Unloading '+selected.name+'…';window.RootAI.unloadModel?.()}
+   else{modelStatus.textContent='Loading '+selected.name+'…';window.RootAI.loadModel?.(selected.name)}
+  };
+  if(actionSetting)actionSetting.onclick=()=>{if(settingsHost?.firstChild)settingsHost.innerHTML='';else openSettings()};
+  if(actionDelete)actionDelete.onclick=()=>{
+   if(!selected)return;
+   if(!window.confirm('Delete '+selected.name+' from Root AI? The original file in Downloads or another folder will not be affected.'))return;
+   if(window.RootAI?.deleteModel){modelStatus.textContent='Deleting '+selected.name+'…';window.RootAI.deleteModel(selected.name)}
+   else modelStatus.textContent='Native bridge unavailable';
+  };
+}
 
  document.getElementById('model-capabilities-toggle')?.addEventListener('click',()=>{
   const panel=document.getElementById('model-capability-options');const button=document.getElementById('model-capabilities-toggle');if(!panel||!button)return;
@@ -309,7 +398,7 @@ function renderModels(data){if(!modelList)return;let snap=data;try{if(!snap&&win
  });
  document.getElementById('models-open-downloads')?.addEventListener('click',()=>window.RootAI?.openHfDownloadsFolder?.());
 
- document.getElementById('models-import')?.addEventListener('click',()=>{if(window.RootAI?.pickModel){modelStatus.textContent='Select a model GGUF file…';window.RootAI.pickModel()}else modelStatus.textContent='Native model picker is unavailable'});document.getElementById('projector-delete')?.addEventListener('click',()=>{const name=document.getElementById('projector-name')?.textContent||'projector';if(!window.confirm('Delete '+name+' from Root AI?'))return;if(window.RootAI?.deleteProjector){modelStatus.textContent='Deleting projector…';window.RootAI.deleteProjector()}else modelStatus.textContent='Native bridge unavailable'});document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});renderModels();
+ document.getElementById('models-import')?.addEventListener('click',()=>{if(window.RootAI?.pickModel){modelStatus.textContent='Select a model GGUF file…';window.RootAI.pickModel()}else modelStatus.textContent='Native model picker is unavailable'});document.getElementById('models-unload')?.addEventListener('click',()=>window.RootAI?.unloadModel());document.addEventListener('rootai:screenchange',e=>{if(e.detail?.screen==='model')renderModels()});renderModels();
  // Grow the restored Conversations bar into a five-line composer.
  const chatScreen=document.getElementById('screen-chat');
  const chatPanel=chatScreen?.querySelector('.chat-panel');
