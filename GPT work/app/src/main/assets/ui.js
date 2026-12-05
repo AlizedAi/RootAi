@@ -295,7 +295,7 @@ function renderModels(data){
   try{if(!snap&&window.RootAI?.getSnapshot)snap=JSON.parse(window.RootAI.getSnapshot())}catch(_){snap=null}
   const rows=Array.isArray(snap?.models)?snap.models:[],active=snap?.activeModel||'',settings=snap?.modelSettings||{};
   const importButton=document.getElementById('models-import');if(importButton)importButton.disabled=rows.length>=3;
-  if(!rows.some(r=>r.name===selectedModelName))selectedModelName=rows.find(r=>r.name===active)?.name||rows[0]?.name||'';
+  if(!rows.some(r=>r.name===selectedModelName))selectedModelName='';
   modelList.innerHTML='';
   renderDownloadedModels(snap?.downloadedModels||[]);
   const actionLoad=document.getElementById('models-selected-load');
@@ -314,15 +314,20 @@ function renderModels(data){
    row.className='model-card model-library-row'+(r.name===selectedModelName?' selected':'')+(r.name===active?' loaded':'');
    const main=document.createElement('button');
    main.type='button';main.className='model-row-select';main.setAttribute('aria-pressed',String(r.name===selectedModelName));
-   const details=document.createElement('span');details.className='model-row-details';
-   const name=document.createElement('strong');name.className='model-card-name';name.textContent=r.name;
-   const id=document.createElement('small');id.className='model-row-id';id.textContent='ID: '+(r.id||r.metadata?.uuid||'Not available');
-   details.append(name,id);main.append(details);
+   const name=document.createElement('strong');name.className='model-card-name';name.textContent=r.name;main.append(name);
    main.addEventListener('click',()=>{selectedModelName=r.name;renderModels(snap)});
    const projector=document.createElement('button');projector.type='button';projector.className='model-row-projector';projector.textContent='+';
    projector.setAttribute('aria-label','Import mmproj for '+r.name);projector.title=r.projectorName?'mmproj: '+r.projectorName:'Import mmproj for this model';
    projector.addEventListener('click',event=>{event.stopPropagation();if(window.RootAI?.pickProjectorForModel){modelStatus.textContent='Select mmproj for '+r.name+'…';window.RootAI.pickProjectorForModel(r.name)}else modelStatus.textContent='Native projector picker is unavailable'});
-   row.append(main,projector);modelList.append(row);
+   row.append(main,projector);
+   if(r.name===selectedModelName){
+    const idLine=document.createElement('div');idLine.className='model-row-id-line';
+    const id=document.createElement('small');id.className='model-row-id';id.textContent='ID: '+(r.id||'Not available');
+    const copy=document.createElement('button');copy.type='button';copy.className='model-row-id-copy';copy.textContent='⧉';copy.title='Copy model ID';copy.setAttribute('aria-label','Copy model ID');
+    copy.addEventListener('click',event=>{event.stopPropagation();if(r.id&&window.RootAI?.copyText){window.RootAI.copyText(r.id);modelStatus.textContent='Model ID copied'}else modelStatus.textContent='Model ID is unavailable'});
+    idLine.append(id,copy);row.append(idLine);
+   }
+   modelList.append(row);
   });
 
   function openSettings(){
