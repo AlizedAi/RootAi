@@ -224,9 +224,9 @@
      borderRadius:arrivingVisual.borderRadius,background:arrivingVisual.background,
      border:arrivingVisual.border,boxShadow:arrivingVisual.boxShadow},
     {left:newHeadRect.left+'px',top:newHeadRect.top+'px',
-     width:newHeadRect.width+'px',height:newHeadRect.height+'px',
-     borderRadius:destinationHeadVisual.borderRadius,background:destinationHeadVisual.background,
-     border:destinationHeadVisual.border,boxShadow:destinationHeadVisual.boxShadow}
+     width:arrivingRect.width+'px',height:arrivingRect.height+'px',
+     borderRadius:arrivingVisual.borderRadius,background:arrivingVisual.background,
+     border:arrivingVisual.border,boxShadow:arrivingVisual.boxShadow}
    ],{duration:520,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
    const destinationIconFlight=iconGeometryFrames(destinationIcon,destinationSvg,arrivingIconBox,newIconBox,520);
    await Promise.all([waitAnimation(oldFlight),waitAnimation(destinationFlight),
