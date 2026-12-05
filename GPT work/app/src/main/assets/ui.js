@@ -130,15 +130,23 @@
   const oldHead=fromScreen.querySelector('.page-head');
   const newHead=toScreen.querySelector('.page-head');
   const oldNav=fromScreen.querySelector('.side-nav');
-  const selectedKey=oldNav?.querySelector('.nav-pill[data-go="'+name+'"]')
+  const newNav=toScreen.querySelector('.side-nav');
+  // The key arriving at the destination is on the current screen.
+  const arrivingKey=oldNav?.querySelector('.nav-pill[data-go="'+name+'"]')
    ||fromScreen.querySelector('.dashboard-key[data-go="'+name+'"]');
+  // The key left behind by the current page is on the destination screen.
+  const departingName=fromScreen.dataset.screen;
+  const departingKey=newNav?.querySelector('.nav-pill[data-go="'+departingName+'"]')
+   ||toScreen.querySelector('.dashboard-key[data-go="'+departingName+'"]');
   const oldHeadIcon=oldHead?.querySelector('.head-icon');
   const oldHeadSvg=oldHeadIcon?.querySelector('svg');
   const newHeadIcon=newHead?.querySelector('.head-icon');
   const newHeadSvg=newHeadIcon?.querySelector('svg');
-  const keySvg=selectedKey?.querySelector('svg');
-  if(!oldHead||!newHead||!selectedKey||!oldHeadIcon||!oldHeadSvg||
-     !newHeadIcon||!newHeadSvg||!keySvg||
+  const arrivingSvg=arrivingKey?.querySelector('svg');
+  const departingSvg=departingKey?.querySelector('svg');
+  if(!oldHead||!newHead||!arrivingKey||!departingKey||
+     !oldHeadIcon||!oldHeadSvg||!newHeadIcon||!newHeadSvg||
+     !arrivingSvg||!departingSvg||
      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
    screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
    if(brand)brand.hidden=name==='log';
@@ -146,22 +154,24 @@
   }
   navigationTransitionBusy=true;
   const oldHeadRect=rectOf(oldHead),newHeadRect=rectOf(newHead);
-  const keyRect=rectOf(selectedKey);
+  const arrivingRect=rectOf(arrivingKey),departingRect=rectOf(departingKey);
   const oldIconBox=iconGeometry(oldHeadIcon,oldHeadSvg,oldHeadRect);
   const newIconBox=iconGeometry(newHeadIcon,newHeadSvg,newHeadRect);
-  const keyIconBox=svgGeometry(keySvg,keyRect);
-  if(!oldHeadRect?.width||!newHeadRect?.width||!keyRect?.width||
-     !oldIconBox||!newIconBox||!keyIconBox){
+  const arrivingIconBox=svgGeometry(arrivingSvg,arrivingRect);
+  const departingIconBox=svgGeometry(departingSvg,departingRect);
+  if(!oldHeadRect?.width||!newHeadRect?.width||!arrivingRect?.width||!departingRect?.width||
+     !oldIconBox||!newIconBox||!arrivingIconBox||!departingIconBox){
    navigationTransitionBusy=false;
    screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
    if(brand)brand.hidden=name==='log';
    return;
   }
-  const oldTitle=headerTitleOf(oldHead);
   let oldClone=null,destinationClone=null;
   try{
    toScreen.hidden=false;
    toScreen.style.visibility='hidden';
+
+   // Clone the WHOLE current header: frame, glass background, icon and title.
    oldClone=makeFlightClone(oldHead,oldHeadRect,'nav-flight-complete-header',10022);
    const oldCloneIcon=oldClone.querySelector('.head-icon');
    const oldCloneSvg=oldCloneIcon?.querySelector('svg');
@@ -169,59 +179,63 @@
    if(!oldCloneIcon||!oldCloneSvg)throw new Error('Current header clone is incomplete');
    setIconGeometry(oldCloneIcon,oldCloneSvg,oldIconBox);
    if(oldCloneTitle){oldCloneTitle.style.opacity='1';oldCloneTitle.style.clipPath='inset(0 0 0 0)'}
-   destinationClone=makeFlightClone(newHead,keyRect,'nav-flight-complete-key',10023);
+
+   // Prepare a complete destination header in the exact bounds of the arriving key.
+   destinationClone=makeFlightClone(newHead,arrivingRect,'nav-flight-complete-key',10023);
    const destinationIcon=destinationClone.querySelector('.head-icon');
    const destinationSvg=destinationIcon?.querySelector('svg');
    const destinationTitle=headerTitleOf(destinationClone);
    if(!destinationIcon||!destinationSvg)throw new Error('Destination header clone is incomplete');
-   setIconGeometry(destinationIcon,destinationSvg,keyIconBox);
+   setIconGeometry(destinationIcon,destinationSvg,arrivingIconBox);
    if(destinationTitle){destinationTitle.style.opacity='0';destinationTitle.style.clipPath='inset(0 100% 0 0)'}
-   const keyVisual=visualStyle(selectedKey);
+   const arrivingVisual=visualStyle(arrivingKey);
    const destinationHeadVisual=visualStyle(newHead);
-   applyVisualStyle(destinationClone,keyVisual);
-   oldHead.style.visibility='hidden';
-   selectedKey.style.visibility='hidden';
+   applyVisualStyle(destinationClone,arrivingVisual);
 
-   // The complete old header contracts into a key-sized object.
-   const compactWidth=keyRect.width;
+   oldHead.style.visibility='hidden';
+   arrivingKey.style.visibility='hidden';
+   departingKey.style.visibility='hidden';
+
+   // The whole old header contracts to the size and icon position of its own page key.
    const collapse=oldClone.animate([
     {width:oldHeadRect.width+'px',height:oldHeadRect.height+'px'},
-    {width:compactWidth+'px',height:keyRect.height+'px'}
+    {width:departingRect.width+'px',height:departingRect.height+'px'}
    ],{duration:270,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
-   const collapseIcon=iconGeometryFrames(oldCloneIcon,oldCloneSvg,oldIconBox,keyIconBox,270);
+   const collapseIcon=iconGeometryFrames(oldCloneIcon,oldCloneSvg,oldIconBox,departingIconBox,270);
    const titleFade=oldCloneTitle?.animate([
     {opacity:1,clipPath:'inset(0 0 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)'}
    ],{duration:220,easing:'ease-in',fill:'forwards'});
    await Promise.all([waitAnimation(collapse),...collapseIcon.map(waitAnimation),waitAnimation(titleFade)]);
 
-   // The complete old header and complete arriving key fly simultaneously.
-   const oldKeyVisual=visualStyle(selectedKey);
+   // Both complete objects fly simultaneously:
+   // old page header -> its own key; destination page key -> destination header.
+   const departingVisual=visualStyle(departingKey);
    const oldFlight=oldClone.animate([
     {left:oldHeadRect.left+'px',top:oldHeadRect.top+'px',
-     width:compactWidth+'px',height:keyRect.height+'px'},
-    {left:keyRect.left+'px',top:keyRect.top+'px',
-     width:keyRect.width+'px',height:keyRect.height+'px',
-     borderRadius:oldKeyVisual.borderRadius,background:oldKeyVisual.background,
-     border:oldKeyVisual.border,boxShadow:oldKeyVisual.boxShadow}
+     width:departingRect.width+'px',height:departingRect.height+'px'},
+    {left:departingRect.left+'px',top:departingRect.top+'px',
+     width:departingRect.width+'px',height:departingRect.height+'px',
+     borderRadius:departingVisual.borderRadius,background:departingVisual.background,
+     border:departingVisual.border,boxShadow:departingVisual.boxShadow}
    ],{duration:520,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
    const destinationFlight=destinationClone.animate([
-    {left:keyRect.left+'px',top:keyRect.top+'px',width:keyRect.width+'px',height:keyRect.height+'px',
-     borderRadius:keyVisual.borderRadius,background:keyVisual.background,border:keyVisual.border,
-     boxShadow:keyVisual.boxShadow},
+    {left:arrivingRect.left+'px',top:arrivingRect.top+'px',
+     width:arrivingRect.width+'px',height:arrivingRect.height+'px',
+     borderRadius:arrivingVisual.borderRadius,background:arrivingVisual.background,
+     border:arrivingVisual.border,boxShadow:arrivingVisual.boxShadow},
     {left:newHeadRect.left+'px',top:newHeadRect.top+'px',
      width:newHeadRect.width+'px',height:newHeadRect.height+'px',
      borderRadius:destinationHeadVisual.borderRadius,background:destinationHeadVisual.background,
      border:destinationHeadVisual.border,boxShadow:destinationHeadVisual.boxShadow}
    ],{duration:520,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
-   const oldIconFlight=iconGeometryFrames(oldCloneIcon,oldCloneSvg,keyIconBox,keyIconBox,520);
-   const destinationIconFlight=iconGeometryFrames(destinationIcon,destinationSvg,keyIconBox,newIconBox,520);
+   const destinationIconFlight=iconGeometryFrames(destinationIcon,destinationSvg,arrivingIconBox,newIconBox,520);
    await Promise.all([waitAnimation(oldFlight),waitAnimation(destinationFlight),
-    ...oldIconFlight.map(waitAnimation),...destinationIconFlight.map(waitAnimation)]);
+    ...destinationIconFlight.map(waitAnimation)]);
 
    // The arriving complete key opens into the destination's complete header.
    const expand=destinationClone.animate([
-    {width:keyRect.width+'px',height:keyRect.height+'px',
-     borderRadius:keyVisual.borderRadius,background:keyVisual.background},
+    {width:arrivingRect.width+'px',height:arrivingRect.height+'px',
+     borderRadius:arrivingVisual.borderRadius,background:arrivingVisual.background},
     {width:newHeadRect.width+'px',height:newHeadRect.height+'px',
      borderRadius:destinationHeadVisual.borderRadius,background:destinationHeadVisual.background}
    ],{duration:350,easing:'cubic-bezier(.2,.75,.2,1)',fill:'forwards'});
@@ -229,15 +243,19 @@
     {opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)'}
    ],{duration:300,delay:55,easing:'ease-out',fill:'forwards'});
    await Promise.all([waitAnimation(expand),waitAnimation(titleReveal)]);
+
    oldClone.remove();oldClone=null;
    destinationClone.remove();destinationClone=null;
    oldHead.style.visibility='';
-   selectedKey.style.visibility='';
+   arrivingKey.style.visibility='';
+   departingKey.style.visibility='';
    screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
    if(brand)brand.hidden=name==='log';
   }catch(error){
    oldClone?.remove();destinationClone?.remove();
-   oldHead.style.visibility='';selectedKey.style.visibility='';
+   oldHead.style.visibility='';
+   arrivingKey.style.visibility='';
+   departingKey.style.visibility='';
    screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
    if(brand)brand.hidden=name==='log';
    throw error;
