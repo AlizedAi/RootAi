@@ -1554,6 +1554,26 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        @JavascriptInterface fun deleteProjector() {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val path = prefs.getString("projectorPath", null)
+                    if (!path.isNullOrBlank()) {
+                        val file = File(path)
+                        require(file.canonicalFile.parentFile == projectorsDir.canonicalFile) { "Invalid projector path" }
+                        if (file.exists()) require(file.isFile && file.delete()) { "Projector file could not be deleted" }
+                    }
+                    prefs.edit().remove("projectorPath").remove("projectorName")
+                        .remove("multimodalProbe").remove("multimodalProbeModel")
+                        .remove("multimodalProbeProjector").apply()
+                    appendLog("INFO", "Deleted active multimodal projector")
+                    emit("snapshot", snapshot())
+                } catch (e: Exception) {
+                    emit("error", JSONObject().put("message", e.message ?: "Projector delete failed"))
+                }
+            }
+        }
+
         @JavascriptInterface fun deleteModel(name: String) {
             scope.launch(Dispatchers.IO) {
                 try {
