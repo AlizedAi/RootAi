@@ -102,8 +102,9 @@
   const collapse=oldHead.animate([{width:oldHeadRect.width+'px'},{width:compactWidth+'px'}],{duration:260,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
   const titleFade=oldTitle?.animate([{opacity:1,clipPath:'inset(0 0 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)'}],{duration:210,easing:'ease-in',fill:'forwards'});
   await Promise.all([waitAnimation(collapse),titleFade?waitAnimation(titleFade):Promise.resolve()]);
+  collapse.cancel();titleFade?.cancel();
   const keyIcon=selectedKey.querySelector('svg');
-  const oldFlight=flyIconClone(oldIcon,selectedKey,document.body,'nav-flight-head-icon');
+  const oldFlight=flyIconClone(oldIcon,keyIcon,document.body,'nav-flight-head-icon');
   const keyFlight=flyIconClone(keyIcon||selectedKey,newIcon,document.body,'nav-flight-key-icon');
   if(oldIcon)oldIcon.style.visibility='hidden';
   if(keyIcon)keyIcon.style.visibility='hidden';
@@ -119,6 +120,7 @@
   const expand=newHead.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:300,easing:'cubic-bezier(.2,.75,.2,1)',fill:'both'});
   const titleReveal=newTitle?.animate([{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)'}],{duration:280,delay:35,easing:'ease-out',fill:'both'});
   await Promise.all([waitAnimation(expand),titleReveal?waitAnimation(titleReveal):Promise.resolve()]);
+  expand.cancel();titleReveal?.cancel();
   newHead.style.clipPath='';if(newTitle)newTitle.style.opacity='';
   navigationTransitionBusy=false;
  }
@@ -132,7 +134,7 @@
    document.dispatchEvent(new CustomEvent('rootai:screenchange',{detail:{screen:name}}));
   }).catch(()=>{navigationTransitionBusy=false;screens.forEach(s=>s.hidden=s!==toScreen);});
   else{screens.forEach(s=>s.hidden=s!==toScreen);if(brand)brand.hidden=name==='log';}
-  if(fromScreen){history.replaceState(null,'','#'+name);document.dispatchEvent(new CustomEvent('rootai:screenchange',{detail:{screen:name}}));}
+
  }
  document.addEventListener('click',e=>{
   const target=e.target.closest('[data-go]');
