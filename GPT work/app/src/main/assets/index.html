@@ -389,8 +389,15 @@
     <div class="models-content">
      <div class="models-heading"><div><span class="models-eyebrow">LOCAL LIBRARY</span><h2>Your Models</h2></div></div>
      <button class="models-add-button" id="models-import" type="button" aria-label="Import model">+</button>
-     <div id="projector-entry" class="projector-entry" hidden><div id="projector-name" class="model-card-name"></div><button id="projector-delete" class="danger" type="button">Delete</button></div>
-     <div id="models-list" class="models-list"><div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div></div>
+     <div class="models-library-box">
+      <div id="models-list" class="models-list"><div class="models-empty">No models imported yet.<br>Tap Import Models to add a GGUF file.</div></div>
+     </div>
+     <div class="models-library-actions">
+      <button id="models-selected-load" class="primary" type="button" disabled>Load/Unload</button>
+      <button id="models-selected-setting" class="secondary" type="button" disabled>Setting</button>
+      <button id="models-selected-delete" class="danger" type="button" disabled>Delete</button>
+     </div>
+     <div id="models-settings-host"></div>
      <div id="models-status" class="models-status" role="status"></div>
 
      <section class="model-download-section" aria-label="Model Download">
