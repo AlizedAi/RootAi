@@ -861,3 +861,14 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
   backdrop-filter:blur(12px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 10px rgba(0,0,0,.22);
 }
+
+/* Center section headings on the Models screen. */
+#screen-model .models-heading{justify-content:center;text-align:center}
+#screen-model .models-heading>div{width:100%;text-align:center}
+#screen-model .download-section-heading{text-align:center}
+#screen-model .model-capabilities-toggle{position:relative;justify-content:center;text-align:center}
+#screen-model .model-capabilities-toggle span{position:absolute;right:1px}
+#screen-model .models-downloaded-heading{position:relative;justify-content:center;text-align:center}
+#screen-model .models-downloaded-heading strong{display:block;text-align:center}
+#screen-model .models-downloaded-heading button{position:absolute;right:0;flex:none;width:auto}
+
