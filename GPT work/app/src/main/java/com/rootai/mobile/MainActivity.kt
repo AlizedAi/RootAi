@@ -875,7 +875,7 @@ class MainActivity : AppCompatActivity() {
             val metadata = allMetadata.optJSONObject(it.name) ?: JSONObject()
             modelRows.put(JSONObject()
                 .put("name", it.name)
-                .put("id", metadata.optString("uuid", ""))
+                .put("id", if (metadata.isNull("uuid")) "" else metadata.optString("uuid", ""))
                 .put("projectorName", modelProjectors.optString(it.name, ""))
                 .put("size", it.length())
                 .put("active", loaded && it.name == lastModel)
