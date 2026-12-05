@@ -149,8 +149,6 @@ button{font-family:var(--ui-font)}
 .models-frame{overflow:hidden}.models-content{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:13px 11px 16px;scrollbar-width:thin;overscroll-behavior:contain}
 .models-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.models-eyebrow{font-size:9px;letter-spacing:2px;color:#6ce7ff}.models-heading h2{margin:2px 0 0;font-size:19px;color:#eaf8ff;font-weight:500}.models-heading button{width:34px;height:34px;border:1px solid rgba(190,220,255,.35);border-radius:50%;background:rgba(100,160,220,.25);color:#8beaff;font-size:22px}
 .models-active{display:flex;align-items:center;gap:9px;border:1px solid rgba(89,232,192,.35);border-radius:13px;background:rgba(28,140,121,.17);padding:10px;margin-bottom:11px}.active-indicator{width:10px;height:10px;flex:none;border-radius:50%;background:#59ffd4;box-shadow:0 0 9px #59ffd4}.models-active div{min-width:0;display:flex;flex-direction:column;gap:3px}.models-active small{font-size:9px;letter-spacing:1.2px;color:#82e7d0}.models-active strong{font-size:12px;overflow-wrap:anywhere;color:#f2fffb}.models-active span:not(.active-indicator){font-size:10px;color:#b5e8df}
-#screen-model .import-models{position:relative;left:auto;top:auto;width:100%;display:flex;justify-content:center;align-items:center;gap:9px;padding:10px;margin:0 0 10px;border:1px solid rgba(205,235,255,.38);border-radius:13px;background:rgba(68,146,220,.25);font-size:16px;color:#a4f7ff;text-shadow:none}
- #screen-model .import-mmproj{margin-top:0}
 #screen-model .projector-entry{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 14px;padding:12px;border:1px solid rgba(205,235,255,.2);border-radius:13px;background:rgba(17,48,88,.22);text-align:center}
 #screen-model .projector-entry[hidden]{display:none}
 #screen-model .projector-entry .model-card-name{max-width:100%;overflow-wrap:anywhere;text-align:center}
@@ -868,8 +866,10 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 }
 
 /* Center section headings on the Models screen. */
-#screen-model .models-heading{justify-content:center;text-align:center}
+#screen-model .models-heading{position:relative;justify-content:center;text-align:center;min-height:36px}
 #screen-model .models-heading>div{width:100%;text-align:center}
+#screen-model .models-heading .models-add-button{position:absolute;right:0;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid rgba(190,220,255,.4);border-radius:50%;background:rgba(65,145,215,.28);color:#8beaff;font:26px/1 var(--ui-font);text-shadow:0 0 9px rgba(80,190,255,.7);cursor:pointer}
+#screen-model .models-heading .models-add-button:active{transform:translateY(-50%) scale(.94);background:rgba(65,165,235,.42)}
 #screen-model .download-section-heading{text-align:center}
 #screen-model .model-capabilities-toggle{position:relative;justify-content:center;text-align:center}
 #screen-model .model-capabilities-toggle span{position:absolute;right:1px}
