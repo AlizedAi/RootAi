@@ -1750,7 +1750,21 @@ class MainActivity : AppCompatActivity() {
                 all.put(name, JSONObject(json))
                 prefs.edit().putString("modelSettings", all.toString()).apply()
                 appendLog("INFO", "Saved settings for $name")
-                emit("modelSettingsSaved", JSONObject().put("name", name))
+                val isLoadedModel = prefs.getString("activeModel", null) == name &&
+                    inference?.state?.value?.isModelLoaded == true
+                if (isLoadedModel) {
+                    emit("modelStatus", JSONObject().put("status", "loading").put("name", name))
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            this@MainActivity.loadModel(name)
+                            emit("modelSettingsSaved", JSONObject().put("name", name).put("reloaded", true))
+                        } catch (failure: Exception) {
+                            emit("error", JSONObject().put("message", failure.message ?: "Saved settings, but the model could not be reloaded."))
+                        }
+                    }
+                } else {
+                    emit("modelSettingsSaved", JSONObject().put("name", name).put("reloaded", false))
+                }
             } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Model settings could not be saved")) }
         }
 
