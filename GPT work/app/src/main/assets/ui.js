@@ -103,7 +103,7 @@
   const svg=clone.querySelector('svg');
   if(svg){
    svg.style.position='absolute';svg.style.left=(fromIcon.left-from.left)+'px';svg.style.top=(fromIcon.top-from.top)+'px';
-   svg.style.width=fromIcon.width+'px';svg.style.height=fromIcon.height+'px';svg.style.margin='0';
+   svg.style.width=fromIcon.width+'px';svg.style.height=fromIcon.height+'px';svg.style.margin='0';svg.style.visibility='visible';
   }
   document.body.appendChild(clone);
   const targetLeft=toIcon.left+(toIcon.width/2)-(fromIcon.left-from.left)-(fromIcon.width/2);
