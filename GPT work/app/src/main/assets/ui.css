@@ -883,3 +883,20 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 #screen-model .models-content>.models-heading h2{margin:2px 0 0}
 #screen-model .models-content>.models-add-button{position:absolute;top:13px;right:13px;z-index:2;width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid rgba(190,220,255,.4);border-radius:50%;background:rgba(65,145,215,.28);color:#8beaff;font:26px/1 var(--ui-font);text-shadow:0 0 9px rgba(80,190,255,.7);cursor:pointer}
 #screen-model .models-content>.models-add-button:active{transform:scale(.94);background:rgba(65,165,235,.42)}
+
+/* Shared model library and selected-model controls */
+#screen-model .models-library-box{margin:8px 0 0;padding:9px;border:1px solid rgba(185,220,255,.28);border-radius:14px;background:rgba(7,28,58,.28)}
+#screen-model .models-library-box .models-list{display:flex;flex-direction:column;gap:7px}
+#screen-model .model-library-row{display:flex;align-items:center;gap:8px;margin:0;padding:8px 9px;border:1px solid rgba(185,220,255,.18);border-radius:10px;background:rgba(12,43,78,.32)}
+#screen-model .model-library-row.selected{border-color:rgba(91,220,255,.78);background:rgba(39,112,160,.28);box-shadow:inset 0 0 0 1px rgba(91,220,255,.12)}
+#screen-model .model-row-select{display:flex;flex:1;min-width:0;align-items:center;padding:2px 0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+#screen-model .model-row-details{display:flex;min-width:0;flex-direction:column;gap:5px}
+#screen-model .model-row-details .model-card-name{overflow-wrap:anywhere;color:#effaff;font-size:13px}
+#screen-model .model-row-id{overflow-wrap:anywhere;color:#9fc4e2;font-size:10px}
+#screen-model .model-row-projector{flex:none;width:32px;height:32px;padding:0;border:1px solid rgba(190,220,255,.4);border-radius:50%;background:rgba(65,145,215,.28);color:#8beaff;font:24px/1 var(--ui-font);cursor:pointer}
+#screen-model .models-library-actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7px;margin:10px 0}
+#screen-model .models-library-actions button{min-width:0;padding:9px 5px;font-size:11px}
+#screen-model .models-library-actions button:disabled{opacity:.42;cursor:default}
+#screen-model #models-settings-host:empty{display:none}
+#screen-model #models-settings-host .model-settings-panel{margin:8px 0 12px}
+#screen-model .models-library-box .models-empty{padding:14px 5px}
