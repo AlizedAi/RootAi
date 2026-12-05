@@ -254,6 +254,26 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun createModelId(modelName: String, allMetadata: JSONObject): String {
+        val rawPrefix = Regex("^[A-Za-z]+").find(File(modelName).nameWithoutExtension)?.value
+            ?: Regex("^[A-Za-z0-9]+").find(File(modelName).nameWithoutExtension)?.value
+            ?: "Model"
+        val prefix = rawPrefix.take(16)
+        val used = mutableSetOf<String>()
+        val keys = allMetadata.keys()
+        while (keys.hasNext()) {
+            val value = allMetadata.optJSONObject(keys.next())?.optString("appId").orEmpty()
+            if (value.isNotBlank()) used.add(value)
+        }
+        var candidate: String
+        do {
+            val suffix = java.lang.Long.toString(System.currentTimeMillis(), 36) +
+                java.lang.Integer.toHexString(SecureRandom().nextInt()).take(6)
+            candidate = "$prefix-$suffix"
+        } while (candidate in used)
+        return candidate
+    }
+
     private suspend fun importModel(uri: Uri): Boolean {
         try {
             val importedCount = modelsDir.listFiles()?.count { it.isFile && it.name.endsWith(".gguf", true) } ?: 0
@@ -294,6 +314,7 @@ class MainActivity : AppCompatActivity() {
             require(target.length() > 8) { "The selected GGUF file is empty or incomplete." }
 
             val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+            metadataJson.put("appId", createModelId(target.name, allMetadata))
             allMetadata.put(target.name, metadataJson)
             prefs.edit().putString("modelMetadata", allMetadata.toString()).apply()
 
@@ -871,16 +892,23 @@ class MainActivity : AppCompatActivity() {
         val loaded = inference?.state?.value?.isModelLoaded == true
         val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
         val modelProjectors = try { JSONObject(prefs.getString("modelProjectors", "{}")) } catch (_: Exception) { JSONObject() }
+        var modelMetadataChanged = false
         modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf", true) }?.sortedBy { it.name.lowercase(Locale.ROOT) }?.forEach {
             val metadata = allMetadata.optJSONObject(it.name) ?: JSONObject()
+            if (metadata.optString("appId").isBlank()) {
+                metadata.put("appId", createModelId(it.name, allMetadata))
+                allMetadata.put(it.name, metadata)
+                modelMetadataChanged = true
+            }
             modelRows.put(JSONObject()
                 .put("name", it.name)
-                .put("id", if (metadata.isNull("uuid")) "" else metadata.optString("uuid", ""))
+                .put("id", metadata.optString("appId", ""))
                 .put("projectorName", modelProjectors.optString(it.name, ""))
                 .put("size", it.length())
                 .put("active", loaded && it.name == lastModel)
                 .put("metadata", metadata))
         }
+        if (modelMetadataChanged) prefs.edit().putString("modelMetadata", allMetadata.toString()).apply()
         val memory = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo()
         memory.getMemoryInfo(mem)
