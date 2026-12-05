@@ -68,118 +68,176 @@
  });
 
  let navigationTransitionBusy=false;
- const waitAnimation=animation=>animation.finished.catch(()=>{});
- function flyIconClone(source,destination,stage,extraClass=''){
-  if(!source||!destination)return null;
-  const from=source.getBoundingClientRect(),to=destination.getBoundingClientRect();
-  if(!from.width||!from.height||!to.width||!to.height)return null;
-  const clone=source.cloneNode(true);
-  clone.classList.add('nav-flight-clone');
-  if(extraClass)clone.classList.add(extraClass);
+ const waitAnimation=animation=>animation?animation.finished.catch(()=>{}):Promise.resolve();
+ const rectOf=element=>element?.getBoundingClientRect?.();
+ function cleanCloneIds(clone){
   clone.removeAttribute('id');
-  clone.style.position='fixed';clone.style.left=from.left+'px';clone.style.top=from.top+'px';
-  clone.style.width=from.width+'px';clone.style.height=from.height+'px';clone.style.margin='0';
-  clone.style.zIndex='10020';clone.style.pointerEvents='none';clone.style.transformOrigin='center center';
-  document.body.appendChild(clone);
-  const animation=clone.animate([
-   {left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',transform:'rotate(0deg) scale(1)'},
-   {left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px',transform:'rotate(0deg) scale(1)'}
-  ],{duration:480,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
-  return {clone,animation};
+  clone.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
  }
- function flySelectedKeyToHeaderIcon(source,targetIcon){
-  if(!source||!targetIcon)return null;
-  const from=source.getBoundingClientRect(),fromIcon=source.querySelector('svg')?.getBoundingClientRect(),toIcon=targetIcon.getBoundingClientRect();
-  if(!from.width||!from.height||!fromIcon?.width||!toIcon.width)return null;
-  const clone=source.cloneNode(true);clone.removeAttribute('id');clone.classList.add('nav-flight-key-icon');
-  clone.style.position='fixed';clone.style.left=from.left+'px';clone.style.top=from.top+'px';
-  clone.style.right='auto';clone.style.bottom='auto';clone.style.width=from.width+'px';clone.style.height=from.height+'px';
-  clone.style.margin='0';clone.style.padding='0';clone.style.transform='none';clone.style.zIndex='10021';
-  clone.style.pointerEvents='none';clone.style.boxSizing='border-box';clone.style.overflow='visible';
-  const svg=clone.querySelector('svg');
-  const iconLeft=fromIcon.left-from.left,iconTop=fromIcon.top-from.top;
-  const endWidth=Math.max(40,toIcon.width+12),endHeight=Math.max(40,toIcon.height+12);
-  const endLeft=toIcon.left+toIcon.width/2-iconLeft-toIcon.width/2;
-  const endTop=toIcon.top+toIcon.height/2-iconTop-toIcon.height/2;
-  if(svg){
-   svg.style.position='absolute';svg.style.left=iconLeft+'px';svg.style.top=iconTop+'px';
-   svg.style.width=fromIcon.width+'px';svg.style.height=fromIcon.height+'px';svg.style.margin='0';svg.style.visibility='visible';
-  }
+ function makeFlightClone(source,rect,className,zIndex){
+  const clone=source.cloneNode(true);
+  cleanCloneIds(clone);
+  clone.classList.add(className);
+  Object.assign(clone.style,{
+   position:'fixed',left:rect.left+'px',top:rect.top+'px',
+   right:'auto',bottom:'auto',width:rect.width+'px',height:rect.height+'px',
+   margin:'0',transform:'none',zIndex:String(zIndex),pointerEvents:'none',
+   boxSizing:'border-box',overflow:'hidden',visibility:'visible'
+  });
   document.body.appendChild(clone);
-  const move=clone.animate([
+  return clone;
+ }
+ function visualStyle(element){
+  const s=getComputedStyle(element);
+  return {border:s.border,borderRadius:s.borderRadius,background:s.background,
+   boxShadow:s.boxShadow,backdropFilter:s.backdropFilter,webkitBackdropFilter:s.webkitBackdropFilter};
+ }
+ function applyVisualStyle(element,style){
+  Object.assign(element.style,{border:style.border,borderRadius:style.borderRadius,
+   background:style.background,boxShadow:style.boxShadow,backdropFilter:style.backdropFilter,
+   webkitBackdropFilter:style.webkitBackdropFilter});
+ }
+ function iconGeometry(icon,iconSvg,parentRect){
+  const ir=rectOf(icon),sr=rectOf(iconSvg);
+  if(!ir||!sr)return null;
+  return {left:ir.left-parentRect.left,top:ir.top-parentRect.top,width:ir.width,height:ir.height,
+   svgWidth:sr.width,svgHeight:sr.height};
+ }
+ function svgGeometry(svg,parentRect){
+  const r=rectOf(svg);
+  if(!r)return null;
+  return {left:r.left-parentRect.left,top:r.top-parentRect.top,width:r.width,height:r.height,
+   svgWidth:r.width,svgHeight:r.height};
+ }
+ function setIconGeometry(icon,svg,g){
+  Object.assign(icon.style,{position:'absolute',left:g.left+'px',top:g.top+'px',
+   width:g.width+'px',height:g.height+'px',transform:'none'});
+  Object.assign(svg.style,{width:g.svgWidth+'px',height:g.svgHeight+'px',display:'block'});
+ }
+ function iconGeometryFrames(icon,svg,from,to,duration){
+  const move=icon.animate([
    {left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'},
-   {left:endLeft+'px',top:endTop+'px',width:endWidth+'px',height:endHeight+'px'}
-  ],{duration:480,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
-  const iconMove=svg?.animate([
-   {left:iconLeft+'px',top:iconTop+'px',width:fromIcon.width+'px',height:fromIcon.height+'px'},
-   {left:(toIcon.left-endLeft)+'px',top:(toIcon.top-endTop)+'px',width:toIcon.width+'px',height:toIcon.height+'px'}
-  ],{duration:480,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
-  return {clone,move,iconMove};
+   {left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px'}
+  ],{duration,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
+  const scale=svg.animate([
+   {width:from.svgWidth+'px',height:from.svgHeight+'px'},
+   {width:to.svgWidth+'px',height:to.svgHeight+'px'}
+  ],{duration,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
+  return [move,scale];
  }
-function createHeaderMorph(header){
-  const rect=header.getBoundingClientRect(),icon=header.querySelector('.head-icon svg');
-  if(!rect.width||!rect.height||!icon)return null;
-  const iconRect=icon.getBoundingClientRect(),compactWidth=Math.max(42,iconRect.right-rect.left+12);
-  const clone=header.cloneNode(true);clone.removeAttribute('id');clone.classList.add('nav-header-morph');
-  clone.style.position='fixed';clone.style.left=rect.left+'px';clone.style.top=rect.top+'px';
-  clone.style.right='auto';clone.style.bottom='auto';clone.style.width=compactWidth+'px';clone.style.height=rect.height+'px';
-  clone.style.margin='0';clone.style.transform='none';clone.style.zIndex='10022';
-  clone.style.pointerEvents='none';clone.style.boxSizing='border-box';clone.style.overflow='hidden';clone.style.visibility='hidden';
-  const title=clone.querySelector('.head-title');
-  if(title){title.style.opacity='0';title.style.clipPath='inset(0 100% 0 0)'}
-  document.body.appendChild(clone);
-  return {clone,title,icon:clone.querySelector('.head-icon svg'),compactWidth,fullWidth:rect.width};
- }
-async function transitionScreen(fromScreen,toScreen,name){
-  const oldHead=fromScreen.querySelector('.page-head'),newHead=toScreen.querySelector('.page-head');
+ function headerTitleOf(header){return header.querySelector('.head-title')}
+ async function transitionScreen(fromScreen,toScreen,name){
+  const oldHead=fromScreen.querySelector('.page-head');
+  const newHead=toScreen.querySelector('.page-head');
   const oldNav=fromScreen.querySelector('.side-nav');
-  const selectedKey=oldNav?.querySelector('.nav-pill[data-go="'+name+'"]')||fromScreen.querySelector('.dashboard-key[data-go="'+name+'"]');
-  const oldIcon=oldHead?.querySelector('.head-icon svg'),newIcon=newHead?.querySelector('.head-icon svg');
-  if(!oldHead||!newHead||!selectedKey||!oldIcon||!newIcon||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-   screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});if(brand)brand.hidden=name==='log';return;
-  }
-  navigationTransitionBusy=true;
-  const oldTitle=oldHead.querySelector('.head-title'),keyIcon=selectedKey.querySelector('svg');
-  const oldHeadRect=oldHead.getBoundingClientRect(),oldIconRect=oldIcon.getBoundingClientRect();
-  const compactOldWidth=Math.max(42,oldIconRect.right-oldHeadRect.left+12);
-  let oldFlight=null,keyFlight=null,morph=null;
-  try{
-   toScreen.hidden=false;toScreen.style.visibility='hidden';
-   morph=createHeaderMorph(newHead);
-   if(!morph?.icon)throw new Error('Destination header icon unavailable');
-   const collapse=oldHead.animate([{width:oldHeadRect.width+'px'},{width:compactOldWidth+'px'}],{duration:260,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
-   const titleFade=oldTitle?.animate([{opacity:1,clipPath:'inset(0 0 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)'}],{duration:210,easing:'ease-in',fill:'forwards'});
-   await Promise.all([waitAnimation(collapse),titleFade?waitAnimation(titleFade):Promise.resolve()]);
-   collapse.cancel();titleFade?.cancel();oldHead.style.width=compactOldWidth+'px';if(oldTitle)oldTitle.style.opacity='0';
-
-   // Both keys fly simultaneously, with their icon centers precisely aligned at their destinations.
-   oldFlight=flyIconClone(oldIcon,keyIcon,document.body,'nav-flight-head-icon');
-   keyFlight=flySelectedKeyToHeaderIcon(selectedKey,morph.icon);
-   oldIcon.style.visibility='hidden';if(keyIcon)keyIcon.style.visibility='hidden';
-   selectedKey.style.visibility='hidden';
-   if(oldFlight&&keyFlight){
-    await Promise.all([waitAnimation(oldFlight.animation),waitAnimation(keyFlight.move),keyFlight.iconMove?waitAnimation(keyFlight.iconMove):Promise.resolve()]);
-   }else await new Promise(resolve=>setTimeout(resolve,480));
-   oldFlight?.clone.remove();oldFlight=null;keyFlight?.clone.remove();keyFlight=null;
-
-   // The arriving key changes into the compact header, then the header opens from left to right.
-   morph.clone.style.visibility='visible';
-   const expand=morph.clone.animate([{width:morph.compactWidth+'px'},{width:morph.fullWidth+'px'}],{duration:330,easing:'cubic-bezier(.2,.75,.2,1)',fill:'forwards'});
-   const titleReveal=morph.title?.animate([
-    {opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)'}
-   ],{duration:270,delay:70,easing:'ease-out',fill:'forwards'});
-   await Promise.all([waitAnimation(expand),titleReveal?waitAnimation(titleReveal):Promise.resolve()]);
-   morph.clone.remove();morph=null;
-
-   // Only now is the destination page made visible.
+  const selectedKey=oldNav?.querySelector('.nav-pill[data-go="'+name+'"]')
+   ||fromScreen.querySelector('.dashboard-key[data-go="'+name+'"]');
+  const oldHeadIcon=oldHead?.querySelector('.head-icon');
+  const oldHeadSvg=oldHeadIcon?.querySelector('svg');
+  const newHeadIcon=newHead?.querySelector('.head-icon');
+  const newHeadSvg=newHeadIcon?.querySelector('svg');
+  const keySvg=selectedKey?.querySelector('svg');
+  if(!oldHead||!newHead||!selectedKey||!oldHeadIcon||!oldHeadSvg||
+     !newHeadIcon||!newHeadSvg||!keySvg||
+     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
    screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
    if(brand)brand.hidden=name==='log';
-   oldHead.style.width='';if(oldTitle)oldTitle.style.opacity='';
-   oldIcon.style.visibility='';if(keyIcon)keyIcon.style.visibility='';selectedKey.style.visibility='';
+   return;
+  }
+  navigationTransitionBusy=true;
+  const oldHeadRect=rectOf(oldHead),newHeadRect=rectOf(newHead);
+  const keyRect=rectOf(selectedKey);
+  const oldIconBox=iconGeometry(oldHeadIcon,oldHeadSvg,oldHeadRect);
+  const newIconBox=iconGeometry(newHeadIcon,newHeadSvg,newHeadRect);
+  const keyIconBox=svgGeometry(keySvg,keyRect);
+  if(!oldHeadRect?.width||!newHeadRect?.width||!keyRect?.width||
+     !oldIconBox||!newIconBox||!keyIconBox){
+   navigationTransitionBusy=false;
+   screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
+   if(brand)brand.hidden=name==='log';
+   return;
+  }
+  const oldTitle=headerTitleOf(oldHead);
+  let oldClone=null,destinationClone=null;
+  try{
+   toScreen.hidden=false;
+   toScreen.style.visibility='hidden';
+   oldClone=makeFlightClone(oldHead,oldHeadRect,'nav-flight-complete-header',10022);
+   const oldCloneIcon=oldClone.querySelector('.head-icon');
+   const oldCloneSvg=oldCloneIcon?.querySelector('svg');
+   const oldCloneTitle=headerTitleOf(oldClone);
+   if(!oldCloneIcon||!oldCloneSvg)throw new Error('Current header clone is incomplete');
+   setIconGeometry(oldCloneIcon,oldCloneSvg,oldIconBox);
+   if(oldCloneTitle){oldCloneTitle.style.opacity='1';oldCloneTitle.style.clipPath='inset(0 0 0 0)'}
+   destinationClone=makeFlightClone(newHead,keyRect,'nav-flight-complete-key',10023);
+   const destinationIcon=destinationClone.querySelector('.head-icon');
+   const destinationSvg=destinationIcon?.querySelector('svg');
+   const destinationTitle=headerTitleOf(destinationClone);
+   if(!destinationIcon||!destinationSvg)throw new Error('Destination header clone is incomplete');
+   setIconGeometry(destinationIcon,destinationSvg,keyIconBox);
+   if(destinationTitle){destinationTitle.style.opacity='0';destinationTitle.style.clipPath='inset(0 100% 0 0)'}
+   const keyVisual=visualStyle(selectedKey);
+   const destinationHeadVisual=visualStyle(newHead);
+   applyVisualStyle(destinationClone,keyVisual);
+   oldHead.style.visibility='hidden';
+   selectedKey.style.visibility='hidden';
+
+   // The complete old header contracts into a key-sized object.
+   const compactWidth=keyRect.width;
+   const collapse=oldClone.animate([
+    {width:oldHeadRect.width+'px',height:oldHeadRect.height+'px'},
+    {width:compactWidth+'px',height:keyRect.height+'px'}
+   ],{duration:270,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
+   const collapseIcon=iconGeometryFrames(oldCloneIcon,oldCloneSvg,oldIconBox,keyIconBox,270);
+   const titleFade=oldCloneTitle?.animate([
+    {opacity:1,clipPath:'inset(0 0 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)'}
+   ],{duration:220,easing:'ease-in',fill:'forwards'});
+   await Promise.all([waitAnimation(collapse),...collapseIcon.map(waitAnimation),waitAnimation(titleFade)]);
+
+   // The complete old header and complete arriving key fly simultaneously.
+   const oldKeyVisual=visualStyle(selectedKey);
+   const oldFlight=oldClone.animate([
+    {left:oldHeadRect.left+'px',top:oldHeadRect.top+'px',
+     width:compactWidth+'px',height:keyRect.height+'px'},
+    {left:keyRect.left+'px',top:keyRect.top+'px',
+     width:keyRect.width+'px',height:keyRect.height+'px',
+     borderRadius:oldKeyVisual.borderRadius,background:oldKeyVisual.background,
+     border:oldKeyVisual.border,boxShadow:oldKeyVisual.boxShadow}
+   ],{duration:520,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
+   const destinationFlight=destinationClone.animate([
+    {left:keyRect.left+'px',top:keyRect.top+'px',width:keyRect.width+'px',height:keyRect.height+'px',
+     borderRadius:keyVisual.borderRadius,background:keyVisual.background,border:keyVisual.border,
+     boxShadow:keyVisual.boxShadow},
+    {left:newHeadRect.left+'px',top:newHeadRect.top+'px',
+     width:newHeadRect.width+'px',height:newHeadRect.height+'px',
+     borderRadius:destinationHeadVisual.borderRadius,background:destinationHeadVisual.background,
+     border:destinationHeadVisual.border,boxShadow:destinationHeadVisual.boxShadow}
+   ],{duration:520,easing:'cubic-bezier(.2,.72,.22,1)',fill:'forwards'});
+   const oldIconFlight=iconGeometryFrames(oldCloneIcon,oldCloneSvg,keyIconBox,keyIconBox,520);
+   const destinationIconFlight=iconGeometryFrames(destinationIcon,destinationSvg,keyIconBox,newIconBox,520);
+   await Promise.all([waitAnimation(oldFlight),waitAnimation(destinationFlight),
+    ...oldIconFlight.map(waitAnimation),...destinationIconFlight.map(waitAnimation)]);
+
+   // The arriving complete key opens into the destination's complete header.
+   const expand=destinationClone.animate([
+    {width:keyRect.width+'px',height:keyRect.height+'px',
+     borderRadius:keyVisual.borderRadius,background:keyVisual.background},
+    {width:newHeadRect.width+'px',height:newHeadRect.height+'px',
+     borderRadius:destinationHeadVisual.borderRadius,background:destinationHeadVisual.background}
+   ],{duration:350,easing:'cubic-bezier(.2,.75,.2,1)',fill:'forwards'});
+   const titleReveal=destinationTitle?.animate([
+    {opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)'}
+   ],{duration:300,delay:55,easing:'ease-out',fill:'forwards'});
+   await Promise.all([waitAnimation(expand),waitAnimation(titleReveal)]);
+   oldClone.remove();oldClone=null;
+   destinationClone.remove();destinationClone=null;
+   oldHead.style.visibility='';
+   selectedKey.style.visibility='';
+   screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
+   if(brand)brand.hidden=name==='log';
   }catch(error){
-   oldFlight?.clone.remove();keyFlight?.clone.remove();morph?.clone.remove();
-   oldHead.style.width='';if(oldTitle)oldTitle.style.opacity='';
-   oldIcon.style.visibility='';if(keyIcon)keyIcon.style.visibility='';selectedKey.style.visibility='';
+   oldClone?.remove();destinationClone?.remove();
+   oldHead.style.visibility='';selectedKey.style.visibility='';
    screens.forEach(s=>{s.hidden=s!==toScreen;s.style.visibility=''});
    if(brand)brand.hidden=name==='log';
    throw error;
