@@ -76,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var pendingChatVideoUri: Uri? = null
     @Volatile private var pendingChatFileUri: Uri? = null
     @Volatile private var pendingChatMediaType: String = ""
+    @Volatile private var pendingProjectorModelName: String? = null
     @Volatile private var modelDownloadJob: Job? = null
     @Volatile private var lastCpuSampleElapsedMs = 0L
     @Volatile private var lastCpuSampleProcessMs = 0L
@@ -87,7 +88,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val projectorPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch(Dispatchers.IO) { importProjector(uri) }
+        val modelName = pendingProjectorModelName
+        pendingProjectorModelName = null
+        if (uri != null) scope.launch(Dispatchers.IO) { importProjector(uri, modelName) }
     }
 
     private val chatImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -253,6 +256,8 @@ class MainActivity : AppCompatActivity() {
 
     private suspend fun importModel(uri: Uri): Boolean {
         try {
+            val importedCount = modelsDir.listFiles()?.count { it.isFile && it.name.endsWith(".gguf", true) } ?: 0
+            require(importedCount < 3) { "Root AI supports a maximum of 3 imported models." }
             val displayName = queryDisplayName(uri) ?: "model.gguf"
             if (!displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
                 emit("error", JSONObject().put("message", "Only GGUF model files can be imported."))
@@ -268,6 +273,7 @@ class MainActivity : AppCompatActivity() {
                 GgufMetadataReader.create().readStructuredMetadata(it)
             } ?: throw IllegalStateException("Android could not open the selected file.")
             val metadataJson = JSONObject()
+                .put("uuid", metadata.basic.uuid ?: JSONObject.NULL)
                 .put("version", metadata.version.label)
                 .put("architecture", metadata.architecture?.architecture ?: JSONObject.NULL)
                 .put("quantization", FileType.fromCode(metadata.architecture?.fileType).label)
@@ -671,11 +677,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun importProjector(uri: Uri): Boolean {
+    private suspend fun importProjector(uri: Uri, modelName: String? = null): Boolean {
         try {
             val displayName = queryDisplayName(uri) ?: "mmproj.gguf"
             require(displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
                 "Projector must be a GGUF file (usually named mmproj-*.gguf)."
+            }
+            if (!modelName.isNullOrBlank()) {
+                val modelFile = File(modelsDir, modelName)
+                require(modelFile.canonicalFile.parentFile == modelsDir.canonicalFile && modelFile.isFile) {
+                    "The model for this projector no longer exists."
+                }
             }
             val safeName = displayName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
             val target = File(projectorsDir, safeNameWithoutCollision(safeName, projectorsDir))
@@ -684,11 +696,18 @@ class MainActivity : AppCompatActivity() {
             } ?: throw IllegalStateException("Android could not open the selected projector.")
             require(target.length() > 8) { "The selected projector file is empty or incomplete." }
 
-            // Keep previously imported projectors intact; only switch the active selection.
-            prefs.edit().putString("projectorPath", target.absolutePath)
-                .putString("projectorName", target.name).remove("multimodalProbe")
-                .remove("multimodalProbeModel").remove("multimodalProbeProjector").apply()
-            appendLog("INFO", "Imported multimodal projector ${target.name} (${target.length()} bytes)")
+            if (!modelName.isNullOrBlank()) {
+                val associations = try { JSONObject(prefs.getString("modelProjectors", "{}")) } catch (_: Exception) { JSONObject() }
+                associations.put(modelName, target.name)
+                prefs.edit().putString("modelProjectors", associations.toString()).apply()
+                appendLog("INFO", "Imported mmproj ${target.name} for model $modelName (${target.length()} bytes)")
+            } else {
+                prefs.edit().putString("projectorPath", target.absolutePath)
+                    .putString("projectorName", target.name).apply()
+                appendLog("INFO", "Imported multimodal projector ${target.name} (${target.length()} bytes)")
+            }
+            prefs.edit().remove("multimodalProbe").remove("multimodalProbeModel")
+                .remove("multimodalProbeProjector").apply()
             emit("projectorImported", snapshot())
             return true
         } catch (e: Exception) {
@@ -696,6 +715,18 @@ class MainActivity : AppCompatActivity() {
             emit("error", JSONObject().put("message", e.message ?: "Projector import failed"))
             return false
         }
+    }
+
+    private fun projectorPathForModel(modelName: String): String? {
+        val associations = try { JSONObject(prefs.getString("modelProjectors", "{}")) } catch (_: Exception) { JSONObject() }
+        val mappedName = associations.optString(modelName, "")
+        if (mappedName.isNotBlank()) {
+            val file = File(projectorsDir, mappedName)
+            return if (file.canonicalFile.parentFile == projectorsDir.canonicalFile && file.isFile) file.absolutePath else null
+        }
+        // Preserve the legacy single-projector setup only until per-model mappings exist.
+        if (associations.length() == 0) return prefs.getString("projectorPath", null)
+        return null
     }
 
     private fun safeNameWithoutCollision(name: String, directory: File): String {
@@ -839,12 +870,16 @@ class MainActivity : AppCompatActivity() {
         val lastModel = prefs.getString("activeModel", "") ?: ""
         val loaded = inference?.state?.value?.isModelLoaded == true
         val allMetadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
+        val modelProjectors = try { JSONObject(prefs.getString("modelProjectors", "{}")) } catch (_: Exception) { JSONObject() }
         modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf", true) }?.sortedBy { it.name.lowercase(Locale.ROOT) }?.forEach {
+            val metadata = allMetadata.optJSONObject(it.name) ?: JSONObject()
             modelRows.put(JSONObject()
                 .put("name", it.name)
+                .put("id", metadata.optString("uuid", ""))
+                .put("projectorName", modelProjectors.optString(it.name, ""))
                 .put("size", it.length())
                 .put("active", loaded && it.name == lastModel)
-                .put("metadata", allMetadata.optJSONObject(it.name) ?: JSONObject()))
+                .put("metadata", metadata))
         }
         val memory = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo()
@@ -1270,6 +1305,17 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface fun pickProjector() {
+            pendingProjectorModelName = null
+            runOnUiThread { projectorPicker.launch(arrayOf("*/*")) }
+        }
+
+        @JavascriptInterface fun pickProjectorForModel(modelName: String) {
+            val modelFile = File(modelsDir, modelName)
+            if (modelFile.canonicalFile.parentFile != modelsDir.canonicalFile || !modelFile.isFile) {
+                emit("error", JSONObject().put("message", "The selected model could not be found."))
+                return
+            }
+            pendingProjectorModelName = modelName
             runOnUiThread { projectorPicker.launch(arrayOf("*/*")) }
         }
 
@@ -1399,8 +1445,8 @@ class MainActivity : AppCompatActivity() {
                     if (mediaType == "file") {
                         val mime = contentResolver.getType(uri).orEmpty().lowercase(Locale.ROOT)
                         if (mime == "application/pdf" || (queryDisplayName(uri)?.lowercase(Locale.ROOT)?.endsWith(".pdf") == true)) {
-                            val projector = prefs.getString("projectorPath", null)
-                                ?: throw IllegalStateException("PDF pages need a compatible multimodal model and projector.")
+                            val projector = projectorPathForModel(activeName)
+                                ?: throw IllegalStateException("Import an mmproj for the loaded model before attaching a PDF.")
                             val descriptor = contentResolver.openFileDescriptor(uri, "r")
                                 ?: throw IllegalStateException("The selected PDF could not be opened.")
                             val pages = ArrayList<ByteArray>()
@@ -1446,8 +1492,8 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     } else {
-                        val projector = prefs.getString("projectorPath", null)
-                            ?: throw IllegalStateException("Import a multimodal projector and verify compatibility first.")
+                        val projector = projectorPathForModel(activeName)
+                            ?: throw IllegalStateException("Import an mmproj for the loaded model before attaching an image.")
                         val images = if (mediaType == "image") {
                             val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                 ?: throw IllegalStateException("The selected image could not be opened.")
@@ -1508,15 +1554,15 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun probeMultimodal() {
             scope.launch {
                 try {
-                    val path = prefs.getString("projectorPath", null)
-                        ?: throw IllegalStateException("Import a multimodal projector first.")
+                    val activeName = prefs.getString("activeModel", "") ?: ""
+                    val path = projectorPathForModel(activeName)
+                        ?: throw IllegalStateException("Import an mmproj for the loaded model first.")
                     val engine = inference ?: throw IllegalStateException("Load a text model before probing projector compatibility.")
                     if (engine.state.value !is InferenceEngine.State.ModelReady) {
                         throw IllegalStateException("The text model must be loaded and idle before probing.")
                     }
                     val result = withContext(Dispatchers.IO) { JSONObject(engine.probeMultimodal(path)) }
-                    val activeName = prefs.getString("activeModel", "") ?: ""
-                    val projectorName = prefs.getString("projectorName", "") ?: ""
+                    val projectorName = File(path).name
                     prefs.edit().putString("multimodalProbe", result.toString())
                         .putString("multimodalProbeModel", activeName)
                         .putString("multimodalProbeProjector", projectorName).apply()
@@ -1584,7 +1630,10 @@ class MainActivity : AppCompatActivity() {
                     require(file.delete()) { "Model file could not be deleted" }
                     val metadata = try { JSONObject(prefs.getString("modelMetadata", "{}")) } catch (_: Exception) { JSONObject() }
                     metadata.remove(name)
-                    prefs.edit().putString("modelMetadata", metadata.toString()).apply()
+                    val associations = try { JSONObject(prefs.getString("modelProjectors", "{}")) } catch (_: Exception) { JSONObject() }
+                    associations.remove(name)
+                    prefs.edit().putString("modelMetadata", metadata.toString())
+                        .putString("modelProjectors", associations.toString()).apply()
                     appendLog("INFO", "Deleted model $name")
                     emit("snapshot", snapshot())
                 } catch (e: Exception) { emit("error", JSONObject().put("message", e.message ?: "Delete failed")) }
