@@ -866,10 +866,10 @@ html.reduce-motion #startup-screen,html.reduce-motion #startup-screen *{animatio
 }
 
 /* Center section headings on the Models screen. */
-#screen-model .models-heading{position:relative;justify-content:center;text-align:center;min-height:36px}
+#screen-model .models-heading{justify-content:center;text-align:center;min-height:36px}
 #screen-model .models-heading>div{width:100%;text-align:center}
-#screen-model .models-heading .models-add-button{position:absolute;right:0;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid rgba(190,220,255,.4);border-radius:50%;background:rgba(65,145,215,.28);color:#8beaff;font:26px/1 var(--ui-font);text-shadow:0 0 9px rgba(80,190,255,.7);cursor:pointer}
-#screen-model .models-heading .models-add-button:active{transform:translateY(-50%) scale(.94);background:rgba(65,165,235,.42)}
+#screen-model .models-content>.models-add-button{position:absolute;top:13px;right:13px;width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid rgba(190,220,255,.4);border-radius:50%;background:rgba(65,145,215,.28);color:#8beaff;font:26px/1 var(--ui-font);text-shadow:0 0 9px rgba(80,190,255,.7);cursor:pointer}
+#screen-model .models-content>.models-add-button:active{transform:scale(.94);background:rgba(65,165,235,.42)}
 #screen-model .download-section-heading{text-align:center}
 #screen-model .model-capabilities-toggle{position:relative;justify-content:center;text-align:center}
 #screen-model .model-capabilities-toggle span{position:absolute;right:1px}
